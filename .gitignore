@@ -1,0 +1,50 @@
+# ---- Secrets and local environment (never commit) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+auth.json
+
+# ---- Dependencies ----
+node_modules/
+vendor/
+
+# ---- Build output and caches ----
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+.phpunit.result.cache
+.phpunit.cache/
+
+# ---- Laravel runtime (apps/api, added in the Docker phase of M0) ----
+apps/api/storage/*.key
+apps/api/storage/logs/*
+apps/api/storage/framework/cache/*
+apps/api/storage/framework/sessions/*
+apps/api/storage/framework/views/*
+apps/api/bootstrap/cache/*.php
+
+# ---- Local Docker data (volumes are named; this guards bind mounts) ----
+infrastructure/docker/data/
+
+# ---- Logs ----
+*.log
+npm-debug.log*
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# ---- Claude Code local settings ----
+.claude/settings.local.json
