@@ -6,10 +6,18 @@ import { cn } from "@/lib/utils";
 /**
  * Text-based wordmark. A placeholder until IAZ supplies an approved logo asset.
  */
-export function Logo({ className, tone = "light" }: { className?: string; tone?: "light" | "dark" }) {
+export function Logo({
+  className,
+  tone = "light",
+  href = "/",
+}: {
+  className?: string;
+  tone?: "light" | "dark";
+  href?: string;
+}) {
   return (
     <Link
-      href="/"
+      href={href}
       className={cn("flex items-center gap-2.5 rounded-md", className)}
       aria-label={`${site.name}, ${site.poweredBy}, home`}
     >

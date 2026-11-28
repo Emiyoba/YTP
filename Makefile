@@ -8,7 +8,7 @@ WEB_DIR := apps/web
 DC      := docker compose
 ARTISAN := $(DC) exec api php artisan
 
-.PHONY: help up down restart ps logs migrate api-test api-pint api-shell \
+.PHONY: help up down restart ps logs migrate super-admin api-test api-pint api-shell e2e \
         check web-install web-dev web-lint web-typecheck web-test web-build web-check
 
 help: ## List available targets
@@ -30,8 +30,11 @@ ps: ## Show service status and health
 logs: ## Follow logs of all services (Ctrl+C to stop)
 	$(DC) logs -f --tail=100
 
-migrate: ## Run database migrations (development database)
-	$(ARTISAN) migrate
+migrate: ## Run database migrations and sync roles/permissions (development database)
+	$(ARTISAN) migrate --seed
+
+super-admin: ## Create an IAZ super administrator (interactive)
+	$(ARTISAN) ytp:create-super-admin
 
 api-test: ## Run API tests (Unit, Feature, Integration) against ytp_test
 	$(ARTISAN) test
@@ -62,6 +65,9 @@ web-test: ## Run web unit/component tests
 
 web-build: ## Production build of the web app
 	cd $(WEB_DIR) && npm run build
+
+e2e: ## Playwright end-to-end tests against the running stack
+	cd $(WEB_DIR) && npm run e2e
 
 web-check: ## Lint, type-check, test and build the web app
 	cd $(WEB_DIR) && npm run check

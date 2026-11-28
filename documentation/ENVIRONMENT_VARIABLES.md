@@ -56,17 +56,19 @@ When the web app runs in Docker, `docker-compose.yml` sets these instead.
 
 | Variable | Local value | Secret | Notes |
 |---|---|---|---|
-| `APP_NAME` | `"YTP API"` | No | |
+| `APP_NAME` | `"Youth Talent Portal"` | No | Shown in emails |
 | `APP_KEY` | generated | **Yes** | `php artisan key:generate`; never shared or committed |
 | `APP_DEBUG` | `true` | No | Local only. **Must be `false` in production** (M11 checklist H-2) |
 | `APP_URL` | `http://localhost:8000` | No | |
 | `APP_VERSION` | `0.1.0` | No | Reported by `/api/v1/health` |
-| `FRONTEND_URL` | `http://localhost:3000` | No | Default CORS allowed origin |
+| `FRONTEND_URL` | `http://localhost:3000` | No | Default CORS origin; links in verification and reset emails |
 | `CORS_ALLOWED_ORIGINS` | unset | No | Optional comma-separated override of `FRONTEND_URL` |
 | `LOG_CHANNEL`, `LOG_STDERR_FORMATTER`, `LOG_LEVEL` | `stderr`, JSON, `debug` | No | Structured logs to `docker compose logs` |
 | `SESSION_DRIVER` | `redis` | No | |
+| `SESSION_COOKIE` | `ytp_session` | No | Session cookie name (`apps/web/src/proxy.ts` checks for it) |
+| `HASH_DRIVER` | `argon2id` | No | Password hashing (D-023) |
 | `SESSION_ENCRYPT`, `SESSION_DOMAIN`, `SESSION_SAME_SITE`, `SESSION_SECURE_COOKIE` | `true`, `localhost`, `lax`, `false` | No | Secure cookie must be `true` in production (HTTPS) |
-| `SANCTUM_STATEFUL_DOMAINS` | `localhost:3000,127.0.0.1:3000` | No | SPA cookie auth (M1) |
+| `SANCTUM_STATEFUL_DOMAINS` | `localhost:3000,127.0.0.1:3000` | No | Web app hosts that get cookie sessions (D-022) |
 | `CACHE_STORE`, `QUEUE_CONNECTION` | `redis` | No | |
 | `REDIS_CLIENT`, `REDIS_PREFIX`, `CACHE_PREFIX` | `phpredis`, `ytp-`, `ytp-cache-` | No | |
 | `REDIS_TIMEOUT`, `REDIS_READ_TIMEOUT` | defaults 2 s / 5 s | No | Optional |

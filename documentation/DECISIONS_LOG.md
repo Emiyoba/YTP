@@ -172,3 +172,149 @@ details are logged and never returned. Checks: database (`select 1`), Redis
 (`PING`), storage (`HeadBucket` on the private bucket, no writes). Container
 health checks use Laravel's `/up`, so a dependency outage does not mark the
 web server itself unhealthy.
+
+---
+
+## M1 — Identity, roles and user management
+
+### D-020 — Custom role and permission tables
+**Date:** 2026-11-28 · **Status:** Accepted (approved by IAZ)
+**Decision:** Own `roles`, `permissions`, `permission_role` and `role_user`
+tables (UUID keys) instead of a package. `apps/api/config/rbac.php` is the single
+source of truth; `RbacSeeder` syncs it idempotently. One Laravel gate per
+permission; unknown abilities are denied.
+**Why:** No new dependency, UUID-native, and the workspace and rank rules fit directly.
+
+### D-021 — Roles, workspaces and who may grant what
+**Date:** 2026-11-28 · **Status:** Accepted (approved by IAZ); self-registration part superseded by D-030
+**Decision:** Seven roles. `youth` → Talent, `employer`, `client` and `mentor`
+each open their own workspace. `iaz_staff` (view users, audit log),
+`iaz_admin` (also suspend/reactivate and assign non-staff roles) and
+`super_admin` (everything, including staff roles) all open the IAZ Administration workspace.
+- ~~People may self-register as Youth, Employer, Client and/or Mentor.~~
+  **Superseded by D-030** (who may self-register, and role requests).
+- Users may hold several roles and switch between authorised workspaces; the
+  last choice is remembered server-side (`users.active_workspace`).
+- Nobody changes their own roles or status through admin actions. An actor
+  manages only users ranked strictly below them (super admins may manage
+  other super admins). Staff-level roles are granted or removed only by a
+  super admin. The last active super admin cannot be suspended or demoted
+  (enforced in a locked transaction).
+- The first super admin is created with `php artisan ytp:create-super-admin`
+  (interactive). No administrator credentials exist in code or seeders.
+
+### D-022 — Authentication flow between Next.js and Laravel
+**Date:** 2026-11-28 · **Status:** Accepted
+**Decision:** Sanctum SPA cookie sessions (Redis), as planned in D-002.
+- The browser calls the API directly with `credentials: "include"`. State-changing
+  requests carry `X-XSRF-TOKEN`; Laravel's same-site shortcut stays **off**, so the
+  token is always required (verified over real HTTP: 419 without it).
+- The Next.js server forwards the browser's cookies to `GET /api/v1/me` over the
+  internal network to protect and render `/app` pages. This relies on the web
+  app and API sharing a cookie domain (`localhost` locally; a shared parent
+  domain in production).
+- `src/proxy.ts` only redirects requests with no session cookie (optimistic).
+  The security boundary is the API plus the server-side session check on every
+  `/app` page; a forged cookie gets nothing.
+- Session id is regenerated on login. A password change ends every other session
+  (Sanctum `AuthenticateSession`) and rotates the remember-me token.
+- Suspended users are signed out on their next request.
+- Post-login `?next=` accepts only `/app` paths (no open redirect).
+
+### D-023 — Password hashing and policy
+**Date:** 2026-11-28 · **Status:** Accepted
+**Decision:** argon2id (`HASH_DRIVER=argon2id`), avoiding bcrypt's 72-byte limit.
+Passwords 10–128 characters with no composition rules (NIST SP 800-63B). The
+breached-password check (external k-anonymity call) runs **in production only**.
+Tests use cheaper argon2 parameters (`phpunit.xml`).
+
+### D-024 — Entry page; Phase A information pages kept but unlinked
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ decision)
+**Decision:** YTP is an application, not an organisational website (IAZ has
+one). `/` is a simple entry page with Log in and Register. The public header
+shows only those two links. `/about`, `/opportunities`, `/marketplace`, `/mentorship`
+and `/learning` still exist but are not linked anywhere.
+
+### D-025 — Email verification before any workspace
+**Date:** 2026-11-28 · **Status:** Accepted
+**Decision:** Users can sign in before confirming their email but are sent to
+`/verify-email`; workspace and admin endpoints require a verified email
+(`verified` middleware). The emailed link opens the web app
+(`/verify-email/confirm`), which posts the signed parameters to the API. It
+works without being signed in (it may be opened on another device), and
+signature, expiry and email hash are all checked. Changing the email address
+requires re-verification. A completed password reset marks the email verified.
+
+### D-026 — Login brute-force protection counts failures only
+**Date:** 2026-11-28 · **Status:** Accepted
+**Context:** The first version throttled every login (5/min per email+IP), which
+also locked out people signing in normally several times (found by the E2E suite).
+**Decision:** 5 **failed** attempts per email + IP per minute (cleared on success,
+audited as `auth.login_throttled`, `Retry-After` returned), plus 20 login
+requests per minute per IP. Registration 5/min per IP; password reset 3/min
+per email+IP; verification resend and account changes 6/min per user.
+Unknown and wrong-password logins get the same message, and a dummy hash check
+equalises timing. Forgot-password always answers the same way.
+**Known trade-off:** registration still reports "email already taken" (standard
+behaviour, rate-limited). Hiding it would need a different sign-up flow.
+
+### D-027 — Audit events in M1
+**Date:** 2026-11-28 · **Status:** Accepted
+**Decision:** Append-only `audit_logs` (database trigger blocks UPDATE, DELETE
+and TRUNCATE; no FK to users, so entries survive account removal). Recorded:
+`auth.registered`, `auth.login`, `auth.login_failed` (includes the attempted
+email), `auth.login_blocked`, `auth.login_throttled`, `auth.logout`,
+`auth.password_reset_requested`, `auth.password_reset`, `auth.email_verified`,
+`account.profile_updated`, `account.email_changed`, `account.password_changed`,
+`admin.user_suspended` (with reason), `admin.user_reactivated`,
+`admin.roles_changed` (before/after, added/removed), `admin.super_admin_created`.
+Passwords and tokens are never logged (tested).
+**Open:** IAZ to set a retention period for audit entries (they contain IP
+addresses and email addresses).
+
+### D-028 — End-to-end tests with Playwright
+**Date:** 2026-11-28 · **Status:** Accepted (approved by IAZ)
+**Decision:** `@playwright/test@1.65.1` (dev only, Chromium in `node_modules` on
+the project drive). The tests run against the local stack, with real email through
+Mailpit. Each run creates its own super admin through the real interactive
+command (answered via stdin) and accounts on the reserved `e2e.ytp.test` domain,
+all deleted afterwards. Their audit entries stay, because the log is append-only.
+
+### D-029 — Module layout in the API
+**Date:** 2026-11-28 · **Status:** Accepted
+**Decision:** Code lives in `app/Modules/<Module>` (Identity, Audit) with its own
+service provider and `routes.php`. `User` stays in `App\Models` (Laravel's auth
+convention). Migrations and tests stay in Laravel's standard folders
+(`database/migrations`, `tests/`) so ordering and tooling work unchanged.
+
+### D-030 — Immediate roles, role requests and IAZ approval
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ decision, final M1 review)
+**Context:** M1 was first built with Employer and Mentor granted immediately at
+registration (the answer recorded during M1 planning). The final review restated
+the approved decisions, which differ, and added a Training Partner role.
+**Decision:**
+
+| Role | How it is obtained |
+|---|---|
+| Youth, Client | Chosen at registration; granted immediately (`self_registrable`) |
+| Employer, Mentor, Training Partner (new; workspace "Training Partner") | **Role request** at registration or later from account settings; granted only when an IAZ administrator approves it (`requestable`) |
+| IAZ Staff, IAZ Administrator, Super Administrator | Never self-assigned; assigned only by authorised administrators (D-021) |
+
+- New `role_requests` table (pending / approved / rejected; at most one pending
+  request per user and role, enforced by a partial unique index).
+- **A pending request grants nothing.** Permissions come only from `role_user`,
+  which only approval writes to.
+- Review needs the new `role_requests.review` permission (IAZ Administrator and
+  Super Administrator). The reviewer must outrank the applicant (so nobody
+  approves their own request), and the same role-granting rule as D-021 applies.
+  Rejection requires a note, which the applicant sees. A request is reviewed once,
+  and a rejected applicant may apply again.
+- Submitting needs a confirmed email address, except at registration.
+- An applicant with no immediate role gets an account with no workspace, and
+  lands on account settings until approved.
+- Authorised administrators may still assign these roles directly from user
+  management (D-021); that is an administrator assignment, not self-service.
+- Audit: `role_request.submitted`, `admin.role_request_approved`,
+  `admin.role_request_rejected`.
+- Organisation verification details (documents, registration numbers) are not
+  collected yet: Employer verification is M3 scope.

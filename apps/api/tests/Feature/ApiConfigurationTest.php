@@ -50,10 +50,11 @@ class ApiConfigurationTest extends TestCase
         $this->assertContains('localhost:3000', config('sanctum.stateful'));
     }
 
-    public function test_no_authentication_endpoints_exist_yet(): void
+    public function test_authentication_endpoints_live_only_under_api_v1_auth(): void
     {
-        // Authentication endpoints are M1 scope.
+        // Laravel's scaffold /api/user route was removed; auth is under /auth (M1).
         $this->getJson('/api/v1/user')->assertNotFound();
         $this->postJson('/api/v1/login')->assertNotFound();
+        $this->postJson('/api/login')->assertNotFound();
     }
 }

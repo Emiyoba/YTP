@@ -8,9 +8,9 @@ internships, paid skills work, mentorship, learning and career guidance.
 Essential youth services are free; optional features are funded through
 subscriptions and YTP Credits.
 
-> **Current status: Milestone M0 (Project Foundation), in review.**
-> Next.js frontend, Laravel API skeleton and local Docker services are built
-> and tested. Phase B awaits IAZ approval.
+> **Current status: M0 complete; M1 (Identity, roles and user management) in review.**
+> Users can register, confirm their email, sign in and work in role-based
+> workspaces; IAZ staff manage accounts and roles with a full audit trail.
 > See [documentation/DEVELOPMENT_ROADMAP.md](documentation/DEVELOPMENT_ROADMAP.md).
 
 ## Repository layout
@@ -39,7 +39,8 @@ Copy-Item .env.example .env                  # first time; set local passwords
 Copy-Item appsapi.env.example appsapi.env
 docker compose run --rm --no-deps api php artisan key:generate
 docker compose up -d --build                 # every time
-docker compose exec api php artisan migrate  # first time
+docker compose exec api php artisan migrate --seed  # first time (and after updates)
+docker compose exec api php artisan ytp:create-super-admin  # first time
 ```
 
 Then open http://localhost:3000 (web), http://localhost:3000/status (web → API),

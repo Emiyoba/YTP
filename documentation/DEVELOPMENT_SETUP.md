@@ -33,13 +33,19 @@ host; they run in containers (DECISIONS_LOG D-003). XAMPP is not used or modifie
    The first start takes a few minutes (image build, `composer install`,
    `npm ci`). Later starts take about 30 s.
 
-3. First time only, create the database tables:
+3. First time only, create the database tables, load the roles and create
+   the first IAZ super administrator (you choose the password; it is never echoed):
 
    ```powershell
-   docker compose exec api php artisan migrate
+   docker compose exec api php artisan migrate --seed
+   docker compose exec api php artisan ytp:create-super-admin
    ```
 
-4. Open the URLs in section 4.
+   After later updates, run `docker compose exec api php artisan migrate --seed` again.
+   The seeder only syncs roles and permissions, and never creates users.
+
+4. Open http://localhost:3000 and log in, or register a new account. Confirmation
+   and password-reset emails arrive in Mailpit (http://localhost:8025).
 
 Stop with `docker compose down`. Data is kept in Docker volumes.
 `docker compose down -v` **deletes all local data** (database, files, mail).
@@ -70,7 +76,9 @@ reachable from the local network. Ports can be changed in `.env`.
 
 | What | URL | Login |
 |---|---|---|
-| Web app | http://localhost:3000 | — |
+| Web app (entry page) | http://localhost:3000 | Your account |
+| Your workspace | http://localhost:3000/app | Your account |
+| IAZ administration | http://localhost:3000/app/admin | A staff, admin or super-admin account |
 | System status (web → API) | http://localhost:3000/status | — |
 | API health | http://localhost:8000/api/v1/health | — |
 | Mailpit (caught emails) | http://localhost:8025 | — |
@@ -97,8 +105,19 @@ docker compose logs -f api queue                 # API logs (JSON)
 docker compose exec api php artisan tinker       # Laravel REPL
 ```
 
+End-to-end tests (real browser against the running stack; they create and then
+delete their own `@e2e.ytp.test` accounts):
+
+```powershell
+cd apps\web
+npm run e2e
+```
+
+First time only, install the test browser into `node_modules` (on the project drive):
+`$env:PLAYWRIGHT_BROWSERS_PATH = "0"; npx playwright install chromium`.
+
 With GNU make (WSL2/Linux/macOS): `make up`, `make ps`, `make api-test`,
-`make check`. Run `make help` for the full list.
+`make e2e`, `make check`. Run `make help` for the full list.
 
 ## 6. Frontend only (without Docker)
 
@@ -126,6 +145,11 @@ Without the API running, `/status` shows "API unreachable". That is expected.
 - **`docker` not found:** restart the terminal after installing Docker
   Desktop, or use `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin\docker.exe`.
 - **A service is `unhealthy`:** `docker compose logs <service>`.
+- **No confirmation or reset email in Mailpit:** emails are sent by the queue
+  worker. After changing API code, restart it: `docker compose restart queue`.
+- **Pages 404 after adding or moving route folders:** the dev server's file
+  watcher can miss folder moves on the Windows mount; `docker compose restart web`.
+- **"Too many login attempts":** 5 failed logins per email per minute; wait 60 seconds.
 - **`api` restarts on first start with "Failed to download":** a temporary
   network failure during `composer install`. It retries on its own; check with
   `docker compose logs -f api`.

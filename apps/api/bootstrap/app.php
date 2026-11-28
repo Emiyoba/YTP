@@ -14,9 +14,14 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'api/v1',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Sanctum SPA cookie authentication for the Next.js app.
-        // Auth endpoints arrive in M1; this only prepares the middleware stack.
+        // Sanctum SPA cookie authentication for the Next.js app (D-022):
+        // requests from SANCTUM_STATEFUL_DOMAINS get session, cookie and CSRF middleware.
         $middleware->statefulApi();
+
+        // API clients get a plain 401, never a redirect to a login page.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*')
+            ? null
+            : rtrim((string) config('app.frontend_url'), '/').'/login');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // The API always answers in JSON, including errors.

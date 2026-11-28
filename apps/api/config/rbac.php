@@ -1,0 +1,125 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Roles, permissions and workspaces (M1, DECISIONS_LOG D-020 / D-021 / D-030)
+|--------------------------------------------------------------------------
+|
+| Single source of truth. Database\Seeders\RbacSeeder syncs these into the
+| `roles` and `permissions` tables (idempotent). Change access here, never by
+| editing rows by hand.
+|
+| How a role is obtained (D-030):
+|   self_registrable  granted immediately when chosen at registration (youth, client)
+|   requestable       the user submits a role request; it grants nothing until an
+|                     IAZ administrator with role_requests.review approves it
+|                     (employer, mentor, training_partner)
+|   neither           assigned only by an authorised administrator (staff roles)
+|
+| rank: higher = more privileged. A user can only manage users whose highest
+| rank is lower than their own. Non-staff roles can be assigned by anyone with
+| roles.assign who outranks them; staff roles (workspace "admin") only by
+| super_admin. See App\Modules\Identity\Policies\UserPolicy.
+*/
+
+return [
+
+    'workspaces' => [
+        'talent' => 'Talent',
+        'employer' => 'Employer',
+        'client' => 'Client',
+        'mentor' => 'Mentor',
+        'partner' => 'Training Partner',
+        'admin' => 'IAZ Administration',
+    ],
+
+    'permissions' => [
+        'workspace.talent.access' => 'Open the Talent workspace',
+        'workspace.employer.access' => 'Open the Employer workspace',
+        'workspace.client.access' => 'Open the Client workspace',
+        'workspace.mentor.access' => 'Open the Mentor workspace',
+        'workspace.partner.access' => 'Open the Training Partner workspace',
+        'workspace.admin.access' => 'Open the IAZ Administration workspace',
+        'users.view' => 'View user accounts and their roles',
+        'users.manage' => 'Suspend and reactivate user accounts',
+        'roles.assign' => 'Assign and remove roles below your own rank',
+        'role_requests.review' => 'Approve or reject requests for Employer, Mentor and Training Partner roles',
+        'audit.view' => 'View the audit log',
+    ],
+
+    'roles' => [
+        'youth' => [
+            'name' => 'Youth',
+            'description' => 'Young person building a profile and finding opportunities',
+            'workspace' => 'talent',
+            'rank' => 10,
+            'self_registrable' => true,
+            'requestable' => false,
+            'permissions' => ['workspace.talent.access'],
+        ],
+        'client' => [
+            'name' => 'Client',
+            'description' => 'Buys services from young professionals',
+            'workspace' => 'client',
+            'rank' => 10,
+            'self_registrable' => true,
+            'requestable' => false,
+            'permissions' => ['workspace.client.access'],
+        ],
+        'employer' => [
+            'name' => 'Employer',
+            'description' => 'Organisation posting jobs and internships',
+            'workspace' => 'employer',
+            'rank' => 10,
+            'self_registrable' => false,
+            'requestable' => true,
+            'permissions' => ['workspace.employer.access'],
+        ],
+        'mentor' => [
+            'name' => 'Mentor',
+            'description' => 'Offers guidance and mentorship sessions',
+            'workspace' => 'mentor',
+            'rank' => 10,
+            'self_registrable' => false,
+            'requestable' => true,
+            'permissions' => ['workspace.mentor.access'],
+        ],
+        'training_partner' => [
+            'name' => 'Training Partner',
+            'description' => 'Organisation offering training and learning resources',
+            'workspace' => 'partner',
+            'rank' => 10,
+            'self_registrable' => false,
+            'requestable' => true,
+            'permissions' => ['workspace.partner.access'],
+        ],
+        'iaz_staff' => [
+            'name' => 'IAZ Staff',
+            'description' => 'IAZ team member with read access to administration',
+            'workspace' => 'admin',
+            'rank' => 50,
+            'self_registrable' => false,
+            'requestable' => false,
+            'permissions' => ['workspace.admin.access', 'users.view', 'audit.view'],
+        ],
+        'iaz_admin' => [
+            'name' => 'IAZ Administrator',
+            'description' => 'Manages user accounts, non-staff roles and role requests',
+            'workspace' => 'admin',
+            'rank' => 80,
+            'self_registrable' => false,
+            'requestable' => false,
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view'],
+        ],
+        'super_admin' => [
+            'name' => 'Super Administrator',
+            'description' => 'Full platform control, including staff and admin roles',
+            'workspace' => 'admin',
+            'rank' => 100,
+            'self_registrable' => false,
+            'requestable' => false,
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view'],
+        ],
+    ],
+
+];

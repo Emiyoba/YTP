@@ -1,6 +1,11 @@
 /**
- * Central brand and navigation configuration for the public site.
- * Keep marketing copy factual: no invented statistics, testimonials or partners.
+ * Central brand configuration.
+ * Keep copy factual: no invented statistics, testimonials or partners (D-010).
+ *
+ * YTP is an application, not an organisational website (IAZ has its own), so
+ * there is no public content navigation. The Phase A information pages
+ * (/about, /opportunities, /marketplace, /mentorship, /learning) still exist
+ * but are intentionally not linked (D-024).
  */
 export const site = {
   name: "Youth Talent Portal",
@@ -14,15 +19,6 @@ export const site = {
 } as const;
 
 export type NavItem = { href: string; label: string };
-
-export const mainNav: readonly NavItem[] = [
-  { href: "/", label: "Home" },
-  { href: "/about", label: "About" },
-  { href: "/opportunities", label: "Opportunities" },
-  { href: "/marketplace", label: "Marketplace" },
-  { href: "/mentorship", label: "Mentorship" },
-  { href: "/learning", label: "Learning Centre" },
-] as const;
 
 export const authNav = {
   login: { href: "/login", label: "Log in" },

@@ -5,8 +5,8 @@ Monetised modules are built only after the payment and credit ledgers (M4).
 
 | # | Milestone | Scope | Status |
 |---|---|---|---|
-| **M0** | **Project foundation** | Monorepo, web app, Docker services, Laravel API skeleton, docs | **In review** (Phase B awaiting approval) |
-| M1 | Identity, RBAC, audit | Registration, email verification, Sanctum auth, roles, policies, audit log | Not started |
+| M0 | Project foundation | Monorepo, web app, Docker services, Laravel API skeleton, docs | **Done** (11bff85, 185ffa2) |
+| **M1** | **Identity, RBAC, audit** | Registration, email verification, Sanctum auth, roles, policies, audit log | **In review** (awaiting IAZ approval) |
 | M2 | Talent Registry | Profiles, skills taxonomy, education, private document uploads | Not started |
 | M3 | Jobs and Internships | Employer organisations, verification, postings, applications, moderation | Not started |
 | M4 | Payments and Credits core | Payment adapter interface, FakeGateway, payments ledger, credits ledger | Not started |
@@ -66,6 +66,38 @@ Monetised modules are built only after the payment and credit ledgers (M4).
 | Web lint / typecheck / production build | Pass |
 | `check-stack.ps1` | Pass |
 
+## M1 progress (2026-11-28) — awaiting IAZ review, not committed
+
+| Stage | Item | Status | Verified by |
+|---|---|---|---|
+| 1 | Users: names, status, workspace; roles, permissions, role_user; append-only audit_logs | Done | Migrations up/down/up on dev DB; RBAC + audit tests |
+| 1 | Roles/permissions from config, idempotent seeder; `ytp:create-super-admin` | Done | Seeder run twice; command tests |
+| 2 | Register (self-service roles), login, logout, `/me`, workspace switch | Done | API feature tests |
+| 2 | Email verification (signed link to web app), password reset (emailed link) | Done | API tests + E2E through Mailpit |
+| 2 | CSRF, session regeneration, suspension, rate limits, enumeration-safe errors | Done | API tests + real-HTTP E2E (419 without token) |
+| 3 | Account self-service: name, email (re-verification), password (other sessions signed out) | Done | API tests |
+| 3 | IAZ admin: user search, suspend/reactivate, roles with rank rules, audit log viewer | Done | API security tests + E2E |
+| 4 | Entry page; auth pages; protected `/app`; role-based routing; workspace switcher; dashboard shells; account; admin pages | Done | Vitest + E2E |
+| 5 | Playwright end-to-end and security suite | Done | E2E tests |
+| Review | Role requests (D-030): Youth/Client immediate; Employer, Mentor, Training Partner by IAZ approval | Done | API, Vitest and E2E tests |
+
+#### M1 test results (2026-11-28)
+
+| Suite | Result |
+|---|---|
+| API (PHPUnit, PostgreSQL `ytp_test`) | 99 passed (578 assertions) |
+| API code style (Pint) | Pass |
+| Web (Vitest) | 67 passed |
+| Web lint / typecheck / production build | Pass |
+| End-to-end (Playwright, Chromium, real stack + Mailpit) | 16 passed |
+
+#### Deferred from M1 (recorded, not built)
+
+- Self-service account deletion: needs an IAZ data-retention policy (suspension covers abuse today).
+- Two-factor authentication: proposed for M11 hardening.
+- Notifying the old address when an email address changes.
+- Audit-log retention period: IAZ to decide (D-027).
+
 ## M11 — Production hardening checklist (open items)
 
 The M0 Docker stack is **local development only** and must not be deployed
@@ -78,4 +110,5 @@ as-is. Items recorded so far; each must be closed before launch:
 | H-3 | Secret handling | Random local passwords in git-ignored `.env` files; visible to `docker inspect` | Secrets only in the hosting platform's secret manager; unique per environment; rotation procedure; never baked into images; `APP_KEY` generated per environment and backed up securely |
 | H-4 | Production environment configuration | Dev servers (`next dev`, Composer dev dependencies, OPcache timestamp validation), HTTP, `SESSION_SECURE_COOKIE=false`, `localhost` domains, Mailpit, MinIO | Production images (`next build`/`start`, `composer install --no-dev -o`, `config:cache`/`route:cache`, OPcache without timestamp validation); HTTPS only; secure cookies on the real parent domain; real SMTP provider; managed S3 storage; CORS and Sanctum stateful domains limited to production origins |
 | H-5 | Exposed services | Ports published on `127.0.0.1` for local tools | Only the HTTPS entry point is public; database, Redis and storage on private networks |
+| H-7 | Authentication hardening | No 2FA; login throttling per email+IP and per IP | Consider 2FA for staff roles; review lockout thresholds and alerting on `auth.login_throttled` |
 | H-6 | Image pinning | MinIO pinned by digest; other images on minor-version tags | All production images pinned by digest and scanned for vulnerabilities |

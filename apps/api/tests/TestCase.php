@@ -7,6 +7,13 @@ use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
+    /**
+     * RefreshDatabase migrates once per run (migrate:fresh --seed), so the
+     * reference data from DatabaseSeeder (roles and permissions only) is
+     * present for every test, whichever class runs first.
+     */
+    protected $seed = true;
+
     protected function setUp(): void
     {
         parent::setUp();

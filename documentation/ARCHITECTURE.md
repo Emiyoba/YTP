@@ -42,23 +42,38 @@ The two applications are deployed independently and communicate only over
 the versioned HTTP API. A generated TypeScript API client
 (`packages/api-client`, from the API's OpenAPI spec) is planned for M1.
 
-## 3. Frontend (apps/web) — Built for M0
+## 3. Frontend (apps/web) — Built (M0 public shell, M1 application)
 
-- **App Router**, server components by default; client components only where
-  interaction needs them (currently only the site header for the mobile menu).
+- **App Router**, server components by default; client components only for forms
+  and interactive controls (workspace switcher, admin actions).
 - **Cache Components** and **Partial Prefetching** are enabled (Next.js 16 defaults).
-  All eight public pages are statically prerendered.
+  Public pages are static; signed-in pages prerender a static shell and stream
+  the session-dependent part behind `<Suspense>`.
+- **Route groups:** `(public)` (entry, auth pages; public header) and `(app)`
+  (`/app/*`; application header with workspace switcher).
 - **Styling:** Tailwind CSS 4 with shadcn/ui design tokens; YTP brand tokens
   (`brand-navy`, `brand-navy-700`, `brand-blue`, `brand-sky`) in `globals.css`.
 - **Components:** shadcn/ui `base-nova` style on Base UI primitives.
 - **Security headers:** `X-Content-Type-Options`, `X-Frame-Options: DENY`,
   `Referrer-Policy`, `Permissions-Policy`; `X-Powered-By` disabled.
   A full Content-Security-Policy is planned once the API origin is fixed.
-- **Tests:** Vitest + Testing Library (jsdom).
+| Area | Routes |
+|---|---|
+| Entry and account | `/` (Log in / Register), `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/verify-email/confirm` |
+| Workspaces | `/app` (routes to the user's workspace), `/app/talent`, `/app/employer`, `/app/client`, `/app/mentor`, `/app/partner`, `/app/admin` |
+| Administration | `/app/admin/users`, `/app/admin/users/[id]`, `/app/admin/role-requests`, `/app/admin/audit` |
+| Account | `/app/account` (roles, role applications, name, email, password) |
+| Unlinked (Phase A, D-024) | `/about`, `/opportunities`, `/marketplace`, `/mentorship`, `/learning`, `/status` |
 
-Public routes: `/`, `/about`, `/opportunities`, `/marketplace`, `/mentorship`,
-`/learning`, `/login`, `/register`. Login and registration forms are disabled
-placeholders until M1.
+**Access control in the web app** (D-022). `src/proxy.ts` redirects requests
+without a session cookie to `/login?next=…`. Every `/app` page then calls the API
+server-side (`lib/auth/session.ts`, forwarding the browser's cookies) and redirects
+guests, unverified and suspended users, or shows *Access denied* for workspaces
+the user has no role for. Links and buttons follow the API's permissions and
+`can` flags, but **the API enforces every rule itself**.
+
+**Tests:** Vitest + Testing Library (unit and component); Playwright end-to-end
+against the running stack (`apps/web/e2e`, D-028).
 
 ## 4. Backend (apps/api) — Skeleton built in M0; modules from M1
 
@@ -73,6 +88,8 @@ app/Modules/<Module>/
 
 Modules: Identity, Talent, Jobs, Marketplace, Mentorship, AiAssistant,
 Learning, Subscriptions, Credits, Payments, Admin, Audit.
+**Built in M1:** `Identity` (auth, account, roles, user administration) and
+`Audit`. Migrations and tests stay in Laravel's standard folders (D-029).
 Modules interact through service interfaces and domain events, never by
 writing to another module's tables.
 
@@ -85,12 +102,42 @@ writing to another module's tables.
 
 ### 4.3 Authentication and authorisation
 
-- **Laravel Sanctum** SPA cookie authentication for the web app (requires the
-  web and API to share a parent domain in production). Token auth reserved for
-  future mobile clients. Sanctum is installed in M0; auth endpoints arrive in M1.
-- **Roles:** youth, employer, client, mentor, IAZ staff, IAZ admin, super-admin.
-- **Policies** on every resource; deny by default.
-- Rate limiting backed by Redis.
+**Built in M1.**
+
+- **Laravel Sanctum** SPA cookie sessions in Redis (requires the web app and API
+  to share a parent domain in production). CSRF token required on every
+  state-changing request. Token auth is reserved for future mobile clients (D-022).
+- **Passwords:** argon2id; 10–128 characters; breached-password check in production (D-023).
+- **Email verification** is required before any workspace (D-025).
+- **Roles and workspaces** (`config/rbac.php`, D-020/D-021):
+
+| Role | Workspace | Permissions beyond its workspace | Self-registration |
+|---|---|---|---|
+| `youth` | Talent | — | Yes, immediate |
+| `client` | Client | — | Yes, immediate |
+| `employer` | Employer | — | Request + IAZ approval (D-030) |
+| `mentor` | Mentor | — | Request + IAZ approval (D-030) |
+| `training_partner` | Training Partner | — | Request + IAZ approval (D-030) |
+| `iaz_staff` | IAZ Administration | `users.view`, `audit.view` | No |
+| `iaz_admin` | IAZ Administration | + `users.manage`, `roles.assign` (non-staff roles), `role_requests.review` | No |
+| `super_admin` | IAZ Administration | everything, including staff roles | No (`ytp:create-super-admin`) |
+
+- **Enforcement:** `auth:sanctum` → `active` (suspended users are signed out) →
+  `verified` → `can:<permission>` route middleware → `UserPolicy` per action
+  (rank rules, no self-management, last super admin protected). Deny by default.
+- **Rate limits** (Redis): see D-026.
+
+| Endpoint (`/api/v1`) | Access |
+|---|---|
+| `POST auth/register`, `auth/login`, `auth/forgot-password`, `auth/reset-password`, `auth/email/verify` | Public, rate-limited, CSRF |
+| `POST auth/logout`, `auth/email/resend`; `GET me`; `PATCH me/profile`; `PUT me/email`, `me/password` | Signed in |
+| `PUT me/workspace` | Signed in + verified |
+| `GET admin/users`, `admin/users/{id}`, `admin/roles` | `users.view` |
+| `POST admin/users/{id}/suspend`, `…/reactivate` | `users.manage` + policy |
+| `PUT admin/users/{id}/roles` | `roles.assign` + policy |
+| `GET admin/audit-logs` | `audit.view` |
+| `GET me/role-requests` / `POST me/role-requests` | Signed in / signed in + verified |
+| `GET admin/role-requests`, `POST admin/role-requests/{id}/approve`, `…/reject` | `role_requests.review` + rank rule |
 
 ### 4.4 Data
 
@@ -111,7 +158,8 @@ writing to another module's tables.
 
 Append-only `audit_logs`: actor, action, subject, before/after, IP, user agent,
 timestamp. Covers admin actions, role changes, financial operations and
-document access.
+document access. **Built in M1**: a PostgreSQL trigger rejects UPDATE, DELETE and
+TRUNCATE; the M1 events are listed in D-027 and viewable at `/app/admin/audit`.
 
 ## 5. Financial architecture — Planned (M4–M6)
 

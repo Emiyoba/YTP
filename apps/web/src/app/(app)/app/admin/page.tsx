@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+
+import { PlannedFeatures, WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
+import { hasPermission } from "@/lib/auth/routing";
+
+export const metadata: Metadata = { title: "IAZ Administration" };
+
+export default function AdminWorkspacePage() {
+  return (
+    <Suspense fallback={<WorkspaceLoading />}>
+      <WorkspaceGate workspace="admin" path="/app/admin">
+        {(user) => {
+          const tools = [
+            hasPermission(user, "users.view") && {
+              href: "/app/admin/users",
+              title: "Users",
+              description: hasPermission(user, "users.manage")
+                ? "Find accounts, suspend or reactivate them, and manage roles."
+                : "Find accounts and see their roles.",
+            },
+            hasPermission(user, "role_requests.review") && {
+              href: "/app/admin/role-requests",
+              title: "Role applications",
+              description: "Approve or reject applications for Employer, Mentor and Training Partner roles.",
+            },
+            hasPermission(user, "audit.view") && {
+              href: "/app/admin/audit",
+              title: "Audit log",
+              description: "Review sign-ins, account changes and administrative actions.",
+            },
+          ].filter(Boolean) as { href: string; title: string; description: string }[];
+
+          return (
+            <>
+              <WorkspaceHeading
+                title="IAZ Administration"
+                intro={<>Welcome, {user.first_name}. Tools available to your role are listed below.</>}
+              />
+              <section aria-label="Administration tools" className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6">
+                <ul className="grid gap-4 sm:grid-cols-2">
+                  {tools.map((tool) => (
+                    <li key={tool.href}>
+                      <Link
+                        href={tool.href}
+                        className="block rounded-xl border bg-card p-5 transition-colors hover:border-primary"
+                      >
+                        <h2 className="font-semibold text-brand-navy">{tool.title}</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">{tool.description}</p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <PlannedFeatures
+                items={[
+                  { title: "Organisation verification", description: "Review and verify employer organisations." },
+                  { title: "Moderation queues", description: "Review job postings and marketplace listings." },
+                  { title: "Reports and analytics", description: "Platform reporting based on real usage data." },
+                ]}
+              />
+            </>
+          );
+        }}
+      </WorkspaceGate>
+    </Suspense>
+  );
+}

@@ -5,10 +5,16 @@
   Windows equivalent of `make check`.
 .DESCRIPTION
   Assumes the stack is running (`docker compose up -d --build`).
-  Read-only apart from the API test suite, which only uses the ytp_test database.
+  Read-only apart from the API test suite (ytp_test database only) and, with
+  -E2E, the end-to-end suite (creates and then deletes @e2e.ytp.test accounts).
+.PARAMETER E2E
+  Also run the Playwright end-to-end suite (apps/web: npm run e2e).
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File infrastructure\scripts\check-stack.ps1
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File infrastructure\scripts\check-stack.ps1 -E2E
 #>
+param([switch]$E2E)
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot '..\..' | Resolve-Path
 Push-Location $root
@@ -42,6 +48,16 @@ try {
     Write-Host '==> API code style (Pint)'
     docker compose exec -T api ./vendor/bin/pint --test
     if ($LASTEXITCODE -ne 0) { throw 'Pint reported style issues' }
+
+    if ($E2E) {
+        Write-Host '==> End-to-end tests (Playwright)'
+        Push-Location (Join-Path $root 'apps\web')
+        try {
+            npm run e2e
+            if ($LASTEXITCODE -ne 0) { throw 'End-to-end tests failed' }
+        }
+        finally { Pop-Location }
+    }
 
     Write-Host 'All stack checks passed.' -ForegroundColor Green
 }

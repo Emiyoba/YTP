@@ -16,27 +16,42 @@ npm run typecheck   # generates Next route types, then runs tsc
 npm test
 npm run build
 npm run check       # lint + typecheck + test + build
+npm run e2e         # Playwright end-to-end (Docker stack must be running)
 ```
 
 ## Structure
 
 ```
 src/
-├── app/                    Routes (one folder per page)
-│   ├── layout.tsx          Root layout: header, main, footer, metadata
-│   ├── page.tsx            Home
-│   ├── about/  opportunities/  marketplace/  mentorship/  learning/
-│   ├── login/  register/   Placeholder forms (disabled until M1)
-│   ├── not-found.tsx
-│   ├── globals.css         Tailwind + shadcn tokens + YTP navy/blue brand tokens
-│   └── pages.test.tsx      Page and layout tests
+├── proxy.ts                Optimistic redirect to /login for /app without a session cookie
+├── app/
+│   ├── layout.tsx          Document shell and metadata
+│   ├── (public)/           Public header + footer
+│   │   ├── page.tsx        Entry page (Log in / Register)
+│   │   ├── login/ register/ forgot-password/ reset-password/ verify-email/
+│   │   └── about/ opportunities/ marketplace/ mentorship/ learning/ status/   (unlinked, D-024)
+│   └── (app)/app/          Signed-in area: header with workspace switcher
+│       ├── page.tsx        Routes to the user's workspace
+│       ├── talent/ employer/ client/ mentor/   Workspace dashboard shells
+│       ├── admin/          IAZ administration: users, users/[id], audit
+│       └── account/        Name, email, password
 ├── components/
-│   ├── site/               YTP layout components (header, footer, hero, ...)
+│   ├── auth/               Login, registration, password and verification forms
+│   ├── app/                App header, workspace switcher, admin actions, shells
+│   ├── forms/              Field and message primitives
+│   ├── site/               Public layout components
 │   └── ui/                 shadcn/ui components (generated; edit with care)
-└── lib/
-    ├── site.ts             Brand constants and navigation
-    └── utils.ts            `cn` class helper
+├── lib/
+│   ├── api.ts              API base URLs (browser vs server)
+│   ├── api-client.ts       Browser client: cookies + CSRF (Sanctum)
+│   ├── auth/session.ts     Server-side session (forwards cookies to GET /me)
+│   ├── auth/routing.ts     Workspace routing, safe ?next= handling
+│   └── site.ts             Brand constants
+e2e/                        Playwright end-to-end tests (npm run e2e; stack must be running)
 ```
+
+Security note: hiding links or buttons is never the protection. The API checks
+every request; the web app mirrors those rules for a clear interface.
 
 ## Content rules
 
