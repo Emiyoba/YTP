@@ -6,8 +6,8 @@ Monetised modules are built only after the payment and credit ledgers (M4).
 | # | Milestone | Scope | Status |
 |---|---|---|---|
 | M0 | Project foundation | Monorepo, web app, Docker services, Laravel API skeleton, docs | **Done** (11bff85, 185ffa2) |
-| **M1** | **Identity, RBAC, audit** | Registration, email verification, Sanctum auth, roles, policies, audit log | **In review** (awaiting IAZ approval) |
-| M2 | Talent Registry | Profiles, skills taxonomy, education, private document uploads | Not started |
+| M1 | Identity, RBAC, audit | Registration, email verification, Sanctum auth, roles, policies, audit log | **Done** (11134a7) |
+| **M2** | **Talent Registry** | Profiles, skills taxonomy, education, private document uploads | **In progress**: plan approved (M2_PLAN.md rev. 3); stages not yet started |
 | M3 | Jobs and Internships | Employer organisations, verification, postings, applications, moderation | Not started |
 | M4 | Payments and Credits core | Payment adapter interface, FakeGateway, payments ledger, credits ledger | Not started |
 | M5 | Subscriptions | Plans, entitlements service | Not started |
@@ -66,7 +66,7 @@ Monetised modules are built only after the payment and credit ledgers (M4).
 | Web lint / typecheck / production build | Pass |
 | `check-stack.ps1` | Pass |
 
-## M1 progress (2026-11-28) — awaiting IAZ review, not committed
+## M1 progress (2026-11-28) — complete, committed as 11134a7
 
 | Stage | Item | Status | Verified by |
 |---|---|---|---|

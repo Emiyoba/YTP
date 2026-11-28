@@ -318,3 +318,116 @@ the approved decisions, which differ, and added a Training Partner role.
   `admin.role_request_rejected`.
 - Organisation verification details (documents, registration numbers) are not
   collected yet: Employer verification is M3 scope.
+
+---
+
+## M2 — Talent Registry (planning)
+
+Approved in principle by IAZ on 2026-11-28 (amendments to plan revision 1).
+Full plan: `documentation/M2_PLAN.md`. **Implementation not started**; the plan
+awaits final review.
+
+### D-031 — Sidebar layout for the Youth workspace
+**Status:** Accepted (IAZ). Persistent sidebar (Overview, My Talent Profile, My CVs,
+Jobs & Internships, Skills Marketplace, Mentorship, Learning Centre, Account
+Settings), drawer on mobile, existing header, branding and workspace switcher
+kept. Youth workspace first; reusable for other workspaces later. Modules
+not yet built stay *Coming soon*.
+
+### D-032 — Milestone references follow the committed roadmap
+**Status:** Accepted (IAZ). `DEVELOPMENT_ROADMAP.md` is the source of truth and is
+not renumbered: M3 Jobs, M4 Payments and Credits, M5 Subscriptions, M6 Skills
+Marketplace, M7 Mentorship, M8 Learning Centre, M9 AI Career Assistant,
+M10 IAZ Administration and Analytics, M11 Hardening and launch.
+
+### D-033 — CV versions are immutable snapshots
+**Status:** Accepted (IAZ). Saved CV versions store a copy of their content.
+Profile changes never modify saved versions; the user deliberately refreshes a
+draft from the profile and saves a new version.
+
+### D-034 — Least-privilege access to the talent registry
+**Status:** Accepted (IAZ); role names proposed. Dedicated permissions:
+`talent.registry.view` (profiles) and `talent.registry.documents.view`
+(supporting documents, reason required). They are held by new staff roles
+(IAZ Registry Officer, IAZ Verification Officer), not by IAZ Staff,
+Administrator or Super Administrator by default. Profile and document
+access are audited separately and visible to the youth concerned.
+
+### D-035 — Personal data minimisation
+**Status:** Accepted (IAZ). No NRC numbers. No date of birth or gender in M2
+unless a documented requirement and privacy justification are approved.
+**Open for IAZ before launch:** age range and minor-consent policy.
+
+### D-036 — Skills catalogue
+**Status:** Accepted (IAZ). IAZ-curated starter catalogue with moderated user
+suggestions. The schema records source and external codes, so a classification
+such as ESCO can be added later without restructuring.
+
+### D-037 — Location and language reference data
+**Status:** Accepted (IAZ). Zambia's provinces seeded; districts imported only
+from an official source approved by IAZ (never invented). A curated,
+IAZ-extendable language list.
+
+### D-038 — Virus scanning fails closed
+**Status:** Accepted (IAZ); ClamAV evaluated (M2_PLAN §9: about 1.0 GiB steady,
+1.65 GiB peak). No uploaded document can be downloaded, attached or used
+until it has passed scanning.
+
+### D-039 — File limits, PDF generation and document integrity
+**Status:** Accepted (IAZ), subject to security, formatting and download tests.
+PDF/DOCX CVs and PDF/JPG/PNG evidence, 5 MB per file, 10 CVs and 50 MB per
+user; dompdf for built CVs. A document in use cannot be deleted silently;
+deletions keep a tombstone and audit history.
+
+### D-040 — Consent, document privacy and accessibility testing
+**Status:** Accepted (IAZ). Private by default; employer discovery requires
+explicit, recorded, withdrawable consent; profile visibility never makes CVs or
+evidence accessible. Automated accessibility checks (`@axe-core/playwright`) in
+the E2E suite.
+
+### D-041 — CV version immutability, deletion and the uploaded-CV lifecycle
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ final plan amendments 2–3); extends D-033
+- **Immutability.** A database trigger rejects every UPDATE (and TRUNCATE) on
+  `cv_versions`, covering `cv_id`, `user_id`, `version_number`, `content`,
+  `document_id`, `source` and `created_at`.
+- **Deletion.** Only the owner may delete a saved version. Version numbers are never reused.
+  Deleting the primary version clears the primary pointer, and no other version is promoted
+  automatically. For an uploaded version, the stored file is deleted and a tombstone is kept.
+  An audit entry records the CV id, version number, source and snapshot hash (no content).
+  Audit entries are never deleted.
+- **Primary pointer.** `talent_primary_cv` has a composite foreign key to the user's own
+  version, so a user can only point at their own CV.
+- **Uploaded CVs.** A file goes pending → ClamAV scan → clean, and only then is a CV version
+  created. Pending, failed and infected documents can never become a version or the primary
+  CV. This is enforced by the scan job, the API and an insert trigger.
+
+### D-042 — Confirmed M2 decisions (final plan review)
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ)
+- Role names **IAZ Registry Officer** and **IAZ Verification Officer**. Only a super
+  administrator assigns them, and nobody self-assigns. Every registry access needs a
+  reason (amends D-034): search, profile and document access are each logged with actor,
+  subject, resource, time and reason. Document access keeps its own permission.
+- Districts: **ZamStats** is the preferred official dataset, subject to IAZ confirming
+  the current publication.
+- Dependencies approved in principle, pinned:
+  `clamav/clamav:1.5.5@sha256:64e30c0bf976198024deb3dc6d5cfe2485fb969c0f73549ba0fdb364b9469614`
+  (2 GiB limit, fail closed; amends D-038), `dompdf/dompdf` v3.1.6 and
+  `@axe-core/playwright` 4.14.0, each with the security checks in M2_PLAN §9.
+- Announcements stay *Coming soon* in M2 and belong to M10.
+- The committed roadmap stays the source of truth (D-032).
+- Each of the eight stages has measurable acceptance criteria and a completion gate
+  (M2_PLAN §8), including IAZ approval before the next stage starts.
+
+### D-043 — No IP address or user agent in consent records
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ amendment 6: minimise collection)
+**Decision:** `consent_records` stores user, purpose, policy version, policy-text hash,
+action, channel and time. It stores no IP address or user agent.
+**Why:** consent is given by an authenticated, verified account holder, so those fields
+prove who agreed to what and when. IP and user agent would add personal data without
+strengthening that proof.
+**Security context** for the same action stays in `audit_logs`, governed by the audit
+retention decision (D-027, open).
+**Access:** the user sees their own consent history; IAZ staff see consent events only
+through `audit.view`.
+**Retention:** for the life of the account plus a period IAZ sets (proposed: 2 years
+after account closure).
