@@ -77,4 +77,13 @@ return [
         'mandarin' => ['name' => 'Chinese (Mandarin)'],
     ],
 
+    // ISO 3166-1 alpha-2 countries (D-049). Data, source URL and retrieval date
+    // are recorded in the data file (UN Statistics Division M49 table, which
+    // lists ISO alpha-2 codes; cross-checked against CLDR via PHP intl).
+    // To retire a code without deleting it: 'status_overrides' => ['XX' => 'retired'].
+    'countries' => [
+        'data_file' => 'database/data/countries.json',
+        'status_overrides' => [],
+    ],
+
 ];

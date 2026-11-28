@@ -541,3 +541,44 @@ Final design in M2_PLAN §1a.
   the `submitted`, `verified` and `rejected` states, and resetting verification when a
   verified record is edited (proposed in the Stage 3 plan and deferred by IAZ). An M3
   migration will widen the constraint once that workflow is approved.
+
+### D-052 — Countries data source used (implements D-049)
+**Date:** 2026-11-28 · **Status:** Accepted for local development; **TW needs an IAZ decision**
+
+**Source:** ISO's own platform has no machine-readable list, so the 248 ISO 3166-1
+alpha-2 codes and English names come from the official **UN Statistics Division
+M49 table**, which lists each area's ISO alpha-2 code
+(https://unstats.un.org/unsd/methodology/m49/overview/, retrieved 2026-11-28).
+They are stored with that provenance in `apps/api/database/data/countries.json`.
+
+**Cross-check against CLDR** (PHP intl, ICU 78.1): every M49 code exists in CLDR.
+The extra codes in CLDR are deprecated codes, groupings, user-assigned codes or
+reserved territories, so they are not part of the assigned ISO list, with one
+exception. **TW (Taiwan) is an assigned ISO 3166-1 code that M49 does not list
+separately.** As D-049 requires, it was not added silently: IAZ to decide whether
+to include it (one config change).
+
+**Seeding:** idempotent. Codes later missing from the file are retired, never
+deleted, and a single code can be retired through `config/reference.php`.
+
+### D-053 — Stage 3 accessibility fix: reorder button names
+**Date:** 2026-11-28 · **Status:** Accepted
+The automated accessibility check flagged "Move up" buttons whose spoken name
+("Move BSc… up") did not contain the visible text intact. The spoken names are now
+"Move up: <record>" and "Move down: <record>", which work for voice-control users.
+
+### D-054 — Partial PATCH for owned records
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ Stage 3 review)
+The Stage 3 implementation first treated `PATCH` as full-record replacement, which
+neither M2_PLAN nor D-048 to D-053 had approved. `PATCH me/talent/education/{id}`
+and `PATCH me/talent/certifications/{id}` now use conventional partial updates:
+- omitted fields keep their stored values; an explicit `null` clears an optional field;
+- the request is merged with the stored record **before** validation, so every rule
+  (field limits, status and date rules, active country, HTTPS link) is checked against
+  the record's final state;
+- another user's record returns 404 before validation (no existence leak);
+- verification, owner and position fields stay ignored;
+- only fields that actually changed are audited, and an empty `PATCH` changes nothing.
+
+Later owned collections (experience, projects) reuse the same mechanism
+(`MergesStoredRecord`).

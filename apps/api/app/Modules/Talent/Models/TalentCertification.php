@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Modules\Talent\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+
+/**
+ * A certification (D-048). Optional for profile completion. Always
+ * self-declared in M2 (D-051). The credential URL is never fetched.
+ *
+ * @property string $id
+ * @property string $user_id
+ * @property string $name
+ * @property string $issuer
+ * @property ?Carbon $issued_on
+ * @property ?Carbon $expires_on
+ * @property ?string $credential_id
+ * @property ?string $credential_url
+ * @property int $position
+ * @property string $verification_status
+ */
+class TalentCertification extends Model
+{
+    use HasUuids;
+
+    public const MAX_PER_USER = 50;
+
+    protected $fillable = ['name', 'issuer', 'issued_on', 'expires_on', 'credential_id', 'credential_url'];
+
+    protected function casts(): array
+    {
+        return ['issued_on' => 'date', 'expires_on' => 'date', 'position' => 'integer'];
+    }
+
+    /** Expired when the expiry month has passed (a date fact only, D-048). */
+    public function isExpired(?Carbon $today = null): bool
+    {
+        $today ??= now('Africa/Lusaka');
+
+        return $this->expires_on !== null && $this->expires_on->copy()->endOfMonth()->lt($today->copy()->startOfDay());
+    }
+}

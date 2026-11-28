@@ -3,6 +3,7 @@
 namespace App\Modules\Talent\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Talent\Models\Country;
 use App\Modules\Talent\Models\Industry;
 use App\Modules\Talent\Models\Language;
 use App\Modules\Talent\Models\Province;
@@ -31,12 +32,22 @@ class ReferenceController extends Controller
         return $this->list(Language::class, fn (Language $l) => ['alternative_names' => $l->alternative_names ?? []]);
     }
 
+    /** ISO 3166-1 alpha-2 countries (D-049), ordered by name. */
+    public function countries(): JsonResponse
+    {
+        return $this->list(Country::class, fn (Country $c) => ['iso_alpha2' => $c->iso_alpha2], 'name');
+    }
+
     /**
      * @param  class-string<ReferenceItem>  $model
      */
-    private function list(string $model, ?callable $extra = null): JsonResponse
+    private function list(string $model, ?callable $extra = null, ?string $orderBy = null): JsonResponse
     {
-        $items = $model::query()->active()->get()->map(fn (ReferenceItem $i) => [
+        $query = $model::query()->active();
+        if ($orderBy !== null) {
+            $query->reorder($orderBy);
+        }
+        $items = $query->get()->map(fn (ReferenceItem $i) => [
             'id' => $i->id,
             'slug' => $i->slug,
             'name' => $i->name,

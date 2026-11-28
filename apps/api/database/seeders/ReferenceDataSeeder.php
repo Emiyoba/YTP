@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Modules\Talent\Models\Country;
 use App\Modules\Talent\Models\Industry;
 use App\Modules\Talent\Models\Language;
 use App\Modules\Talent\Models\Province;
@@ -42,6 +43,32 @@ class ReferenceDataSeeder extends Seeder
                     $this->command->warn("{$key} in the database but not in config/reference.php (kept): ".$orphans->implode(', '));
                 }
             }
+
+            $this->syncCountries();
         });
+    }
+
+    /**
+     * Countries come from the recorded source file (D-049). Codes no longer in
+     * the file are retired, never deleted (they may be referenced, D-045).
+     */
+    private function syncCountries(): void
+    {
+        $file = json_decode((string) file_get_contents(base_path(config('reference.countries.data_file'))), true, flags: JSON_THROW_ON_ERROR);
+        $overrides = config('reference.countries.status_overrides', []);
+        $codes = [];
+
+        foreach ($file['countries'] as $position => $entry) {
+            $code = strtoupper($entry['alpha2']);
+            $codes[] = $code;
+            Country::updateOrCreate(['iso_alpha2' => $code], [
+                'slug' => strtolower($code),
+                'name' => $entry['name'],
+                'status' => $overrides[$code] ?? ReferenceItem::ACTIVE,
+                'sort_order' => $position,
+            ]);
+        }
+
+        Country::whereNotIn('iso_alpha2', $codes)->where('status', '!=', 'retired')->update(['status' => 'retired']);
     }
 }

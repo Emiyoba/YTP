@@ -45,7 +45,7 @@ test.describe.serial("M2 Stage 2: personal profile, privacy and consent", () => 
 
     await page.goto("/app/talent/profile");
     await expect(page.getByText("You have not saved a profile yet.")).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Profile sections" }).getByText("Later update")).toHaveCount(4);
+    await expect(page.getByRole("navigation", { name: "Profile sections" }).getByText("Later update")).toHaveCount(3); // Education and Certifications opened in Stage 3
   });
 
   test("an incomplete profile can be saved, then finished later; completion rises", async ({ page }) => {
@@ -62,7 +62,7 @@ test.describe.serial("M2 Stage 2: personal profile, privacy and consent", () => 
     await expect(page.getByText(/Your profile has been saved/)).toBeVisible();
 
     await page.goto("/app/talent");
-    await expect(page.getByRole("progressbar", { name: "Profile completion" })).toHaveAttribute("aria-valuenow", "28");
+    await expect(page.getByRole("progressbar", { name: "Profile completion" })).toHaveAttribute("aria-valuenow", "25"); // 2 of 8 (D-050)
 
     // Continue later.
     await page.goto("/app/talent/profile/personal");
@@ -80,8 +80,8 @@ test.describe.serial("M2 Stage 2: personal profile, privacy and consent", () => 
     await page.screenshot({ path: path.join(EVIDENCE, "1-personal-profile.png"), fullPage: true });
 
     await page.goto("/app/talent");
-    await expect(page.getByRole("progressbar", { name: "Profile completion" })).toHaveAttribute("aria-valuenow", "100");
-    await expect(page.getByText("All currently available sections are filled in.")).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: "Profile completion" })).toHaveAttribute("aria-valuenow", "88"); // 7 of 8: education still to add (D-050)
+    await expect(page.getByRole("link", { name: "Add at least one education record" })).toBeVisible();
     await page.screenshot({ path: path.join(EVIDENCE, "2-overview-completion.png"), fullPage: true });
 
     // Completing the profile did not make it discoverable.

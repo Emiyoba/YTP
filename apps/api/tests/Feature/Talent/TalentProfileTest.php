@@ -30,7 +30,7 @@ class TalentProfileTest extends TalentTestCase
             ->assertJsonPath('profile.visibility', 'private')
             ->assertJsonPath('profile.career_interests', ['Data analyst', 'Monitoring and evaluation'])
             ->assertJsonPath('profile.province.name', 'Lusaka')
-            ->assertJsonPath('completeness.percent', 100);
+            ->assertJsonPath('completeness.percent', 88); // 7 of 8: education not added yet (D-050)
 
         $this->saveProfile($user, ['headline' => 'Data analyst', 'career_interests' => ['Data analyst']])->assertOk()
             ->assertJsonPath('profile.headline', 'Data analyst');
@@ -46,12 +46,12 @@ class TalentProfileTest extends TalentTestCase
             'open_to' => [], 'industries' => [], 'career_interests' => [],
         ])->assertCreated()
             ->assertJsonPath('completeness.completed', 2) // career stage + availability
-            ->assertJsonPath('completeness.percent', 28);
+            ->assertJsonPath('completeness.percent', 25); // 2 of 8
     }
 
     public function test_completing_a_profile_never_requires_or_causes_discoverability(): void
     {
-        $this->saveProfile($this->youth())->assertCreated()->assertJsonPath('completeness.percent', 100)
+        $this->saveProfile($this->youth())->assertCreated()->assertJsonPath('completeness.percent', 88)
             ->assertJsonPath('profile.visibility', 'private');
     }
 
@@ -170,13 +170,14 @@ class TalentProfileTest extends TalentTestCase
         $c = $this->getJson('/api/v1/me/talent/completeness')->assertOk()->json();
 
         $this->assertSame(5, $c['completed']);
-        $this->assertSame(7, $c['total']);
-        $this->assertSame(71, $c['percent']);
+        $this->assertSame(8, $c['total']);
+        $this->assertSame(63, $c['percent']); // 5 of 8 = 62.5, rounded half up (D-050)
         $missing = collect($c['items'])->where('done', false)->pluck('key')->all();
-        $this->assertSame(['headline', 'industries'], $missing);
+        $this->assertSame(['headline', 'industries', 'education'], $missing);
         $this->assertSame('/app/talent/profile/personal', $c['items'][1]['href']);
         $this->assertStringContainsString('currently available sections', $c['note']);
         $this->assertStringContainsString('not a rating of you or your employability', $c['note']);
+        $this->assertStringContainsString('may change as new sections become available', $c['note']);
         $this->assertArrayNotHasKey('score', $c);
     }
 

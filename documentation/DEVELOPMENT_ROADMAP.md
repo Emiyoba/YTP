@@ -7,7 +7,7 @@ Monetised modules are built only after the payment and credit ledgers (M4).
 |---|---|---|---|
 | M0 | Project foundation | Monorepo, web app, Docker services, Laravel API skeleton, docs | **Done** (11bff85, 185ffa2) |
 | M1 | Identity, RBAC, audit | Registration, email verification, Sanctum auth, roles, policies, audit log | **Done** (11134a7) |
-| **M2** | **Talent Registry** | Profiles, skills taxonomy, education, private document uploads | **In progress**: Stages 1–2 of 8 done and approved (M2_PLAN.md); Stage 3 not started |
+| **M2** | **Talent Registry** | Profiles, skills taxonomy, education, private document uploads | **In progress**: Stages 1–3 of 8 done and approved (M2_PLAN.md); Stage 4 not started |
 | M3 | Jobs and Internships | Employer organisations, verification, postings, applications, moderation | Not started |
 | M4 | Payments and Credits core | Payment adapter interface, FakeGateway, payments ledger, credits ledger | Not started |
 | M5 | Subscriptions | Plans, entitlements service | Not started |

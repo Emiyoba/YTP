@@ -28,7 +28,7 @@ class TalentProfileController extends Controller
 
         return response()->json([
             'profile' => $profile ? new TalentProfileResource($profile) : null,
-            'completeness' => $this->completeness->for($profile),
+            'completeness' => $this->completeness->for($profile, $request->user()),
         ]);
     }
 
@@ -84,13 +84,13 @@ class TalentProfileController extends Controller
 
         return response()->json([
             'profile' => new TalentProfileResource($profile),
-            'completeness' => $this->completeness->for($profile),
+            'completeness' => $this->completeness->for($profile, $request->user()),
         ], $created ? 201 : 200);
     }
 
     public function completeness(Request $request): JsonResponse
     {
-        return response()->json($this->completeness->for($this->profileOf($request->user())));
+        return response()->json($this->completeness->for($this->profileOf($request->user()), $request->user()));
     }
 
     private function profileOf(User $user): ?TalentProfile

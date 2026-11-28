@@ -1,6 +1,15 @@
 /** Server-side reads for the Talent workspace. Server Components only. */
 import { adminGet } from "@/lib/auth/admin-data";
-import type { Completeness, ConsentEntry, PrivacyState, ReferenceOption, TalentProfile } from "@/lib/auth/types";
+import type {
+  CertificationRecord,
+  Completeness,
+  ConsentEntry,
+  CountryOption,
+  EducationRecord,
+  PrivacyState,
+  ReferenceOption,
+  TalentProfile,
+} from "@/lib/auth/types";
 
 export const getTalentProfile = () =>
   adminGet<{ profile: TalentProfile | null; completeness: Completeness }>("/me/talent-profile");
@@ -11,3 +20,10 @@ export const getConsents = () => adminGet<{ data: ConsentEntry[] }>("/me/consent
 
 export const getReference = (list: "industries" | "provinces" | "languages") =>
   adminGet<{ data: ReferenceOption[] }>(`/reference/${list}`);
+
+export const getCountries = () => adminGet<{ data: CountryOption[] }>("/reference/countries");
+
+export const getEducation = () => adminGet<{ data: EducationRecord[]; limit: number }>("/me/talent/education");
+
+export const getCertifications = () =>
+  adminGet<{ data: CertificationRecord[]; limit: number }>("/me/talent/certifications");

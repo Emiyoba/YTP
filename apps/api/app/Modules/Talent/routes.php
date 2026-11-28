@@ -6,6 +6,8 @@
 | Every `me/*` route acts only on the signed-in user's own data.
 */
 
+use App\Modules\Talent\Http\Controllers\CertificationController;
+use App\Modules\Talent\Http\Controllers\EducationController;
 use App\Modules\Talent\Http\Controllers\PrivacyController;
 use App\Modules\Talent\Http\Controllers\ReferenceController;
 use App\Modules\Talent\Http\Controllers\TalentProfileController;
@@ -15,7 +17,12 @@ Route::middleware(['auth:sanctum', 'active'])->prefix('reference')->name('api.v1
     Route::get('industries', [ReferenceController::class, 'industries'])->name('industries');
     Route::get('provinces', [ReferenceController::class, 'provinces'])->name('provinces');
     Route::get('languages', [ReferenceController::class, 'languages'])->name('languages');
+    Route::get('countries', [ReferenceController::class, 'countries'])->name('countries');
 });
+
+// Record ids are UUIDs; anything else is "not found".
+Route::pattern('education', '[0-9a-fA-F-]{36}');
+Route::pattern('certification', '[0-9a-fA-F-]{36}');
 
 Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.manage'])->name('api.v1.talent.')->group(function () {
     Route::get('me/talent-profile', [TalentProfileController::class, 'show'])->name('profile.show');
@@ -25,4 +32,20 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
     Route::get('me/privacy', [PrivacyController::class, 'show'])->name('privacy.show');
     Route::put('me/privacy', [PrivacyController::class, 'update'])->middleware('throttle:talent-privacy')->name('privacy.update');
     Route::get('me/consents', [PrivacyController::class, 'consents'])->name('consents');
+
+    // Stage 3: education and certifications (D-048). Owner-scoped; writes share
+    // the profile rate limit.
+    Route::get('me/talent/education', [EducationController::class, 'index'])->name('education.index');
+    Route::get('me/talent/certifications', [CertificationController::class, 'index'])->name('certifications.index');
+    Route::middleware('throttle:talent-profile')->group(function () {
+        Route::post('me/talent/education', [EducationController::class, 'store'])->name('education.store');
+        Route::put('me/talent/education/order', [EducationController::class, 'reorder'])->name('education.order');
+        Route::patch('me/talent/education/{education}', [EducationController::class, 'update'])->name('education.update');
+        Route::delete('me/talent/education/{education}', [EducationController::class, 'destroy'])->name('education.destroy');
+
+        Route::post('me/talent/certifications', [CertificationController::class, 'store'])->name('certifications.store');
+        Route::put('me/talent/certifications/order', [CertificationController::class, 'reorder'])->name('certifications.order');
+        Route::patch('me/talent/certifications/{certification}', [CertificationController::class, 'update'])->name('certifications.update');
+        Route::delete('me/talent/certifications/{certification}', [CertificationController::class, 'destroy'])->name('certifications.destroy');
+    });
 });

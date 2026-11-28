@@ -124,3 +124,38 @@ export type ConsentEntry = {
   channel: string;
   created_at: string;
 };
+
+/** Verification presentation. Always self-declared in M2 (D-051). */
+export type Verification = { status: string; label: string };
+
+export type CountryOption = ReferenceOption & { iso_alpha2: string };
+
+export type EducationRecord = {
+  id: string;
+  level: string;
+  institution_name: string;
+  qualification: string;
+  field_of_study: string | null;
+  country: { id: string; iso_alpha2: string; name: string; active: boolean } | null;
+  location: string | null;
+  start_date: string;
+  end_date: string | null;
+  status: "in_progress" | "completed" | "awaiting_results" | "discontinued";
+  grade: string | null;
+  description: string | null;
+  position: number;
+  verification: Verification;
+};
+
+export type CertificationRecord = {
+  id: string;
+  name: string;
+  issuer: string;
+  issued_on: string | null;
+  expires_on: string | null;
+  is_expired: boolean;
+  credential_id: string | null;
+  credential_url: string | null;
+  position: number;
+  verification: Verification;
+};
