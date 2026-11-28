@@ -159,3 +159,49 @@ export type CertificationRecord = {
   position: number;
   verification: Verification;
 };
+
+/** Stage 4.1: a catalogue skill returned by search (D-056). */
+export type SkillSearchResult = {
+  id: string;
+  name: string;
+  category: { id: string; name: string } | null;
+  type: "technical" | "transferable";
+  matched_alias: string | null;
+};
+
+/** A skill on the user's profile: catalogue or the user's own wording, both self-declared (D-064). */
+export type TalentSkillEntry = {
+  id: string;
+  name: string;
+  source: "catalogue" | "custom";
+  skill: {
+    id: string;
+    name: string;
+    category: { id: string; name: string } | null;
+    type: string;
+    active: boolean;
+    replaced_by: { id: string; name: string } | null;
+  } | null;
+  custom_name: string | null;
+  catalogue_match: { id: string; name: string } | null;
+  proficiency: "beginner" | "intermediate" | "advanced" | "expert";
+  experience: "lt_1" | "1_2" | "3_5" | "gt_5" | null;
+  is_top: boolean;
+  verification: Verification;
+};
+
+/** A language on the user's profile: reference or custom, spoken or signed (D-065, D-069). */
+export type TalentLanguageEntry = {
+  id: string;
+  name: string;
+  source: "catalogue" | "custom";
+  language: { id: string; name: string; active: boolean } | null;
+  custom_name: string | null;
+  catalogue_match: { id: string; name: string } | null;
+  mode: "spoken" | "signed";
+  level: "basic" | "intermediate" | "fluent";
+  written: "none" | "basic" | "intermediate" | "fluent";
+  is_first_language: boolean;
+  position: number;
+  verification: Verification;
+};

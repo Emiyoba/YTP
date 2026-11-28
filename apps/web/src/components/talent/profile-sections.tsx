@@ -6,14 +6,15 @@ import { usePathname } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-/** Sections of My Talent Profile. Later sections open in M2 stages 3–5. */
+/** Sections of My Talent Profile. Later sections open in M2 stages 3–5 (Skills and Languages: Stage 4.1). */
 export const profileSections = [
   { href: "/app/talent/profile", label: "Summary", available: true, exact: true },
   { href: "/app/talent/profile/personal", label: "Personal", available: true, exact: false },
   { href: "/app/talent/profile/privacy", label: "Privacy", available: true, exact: false },
   { href: "/app/talent/profile/education", label: "Education", available: true, exact: false },
   { href: "/app/talent/profile/certifications", label: "Certifications", available: true, exact: false },
-  { href: "/app/talent/profile/skills", label: "Skills", available: false, exact: false },
+  { href: "/app/talent/profile/skills", label: "Skills", available: true, exact: false },
+  { href: "/app/talent/profile/languages", label: "Languages", available: true, exact: false },
   { href: "/app/talent/profile/experience", label: "Experience", available: false, exact: false },
   { href: "/app/talent/profile/projects", label: "Projects", available: false, exact: false },
 ] as const;

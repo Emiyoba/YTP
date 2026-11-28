@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([RbacSeeder::class, ReferenceDataSeeder::class]);
+        // SkillCatalogueSeeder is insert-only: it never overwrites catalogue edits (D-055, D-071).
+        $this->call([RbacSeeder::class, ReferenceDataSeeder::class, SkillCatalogueSeeder::class]);
     }
 }

@@ -10,7 +10,9 @@ use App\Modules\Talent\Http\Controllers\CertificationController;
 use App\Modules\Talent\Http\Controllers\EducationController;
 use App\Modules\Talent\Http\Controllers\PrivacyController;
 use App\Modules\Talent\Http\Controllers\ReferenceController;
+use App\Modules\Talent\Http\Controllers\TalentLanguageController;
 use App\Modules\Talent\Http\Controllers\TalentProfileController;
+use App\Modules\Talent\Http\Controllers\TalentSkillController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'active'])->prefix('reference')->name('api.v1.reference.')->group(function () {
@@ -18,11 +20,16 @@ Route::middleware(['auth:sanctum', 'active'])->prefix('reference')->name('api.v1
     Route::get('provinces', [ReferenceController::class, 'provinces'])->name('provinces');
     Route::get('languages', [ReferenceController::class, 'languages'])->name('languages');
     Route::get('countries', [ReferenceController::class, 'countries'])->name('countries');
+    // Stage 4.1: skills catalogue (D-055, D-056, D-072).
+    Route::get('skill-categories', [ReferenceController::class, 'skillCategories'])->name('skill-categories');
+    Route::get('skills', [ReferenceController::class, 'skills'])->middleware('throttle:reference-search')->name('skills');
 });
 
 // Record ids are UUIDs; anything else is "not found".
 Route::pattern('education', '[0-9a-fA-F-]{36}');
 Route::pattern('certification', '[0-9a-fA-F-]{36}');
+Route::pattern('skill', '[0-9a-fA-F-]{36}');
+Route::pattern('language', '[0-9a-fA-F-]{36}');
 
 Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.manage'])->name('api.v1.talent.')->group(function () {
     Route::get('me/talent-profile', [TalentProfileController::class, 'show'])->name('profile.show');
@@ -47,5 +54,20 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
         Route::put('me/talent/certifications/order', [CertificationController::class, 'reorder'])->name('certifications.order');
         Route::patch('me/talent/certifications/{certification}', [CertificationController::class, 'update'])->name('certifications.update');
         Route::delete('me/talent/certifications/{certification}', [CertificationController::class, 'destroy'])->name('certifications.destroy');
+    });
+
+    // Stage 4.1: skills and languages (D-057, D-058, D-064, D-065, D-069).
+    // Individual record endpoints; catalogue or custom entries, no approval step.
+    Route::get('me/talent/skills', [TalentSkillController::class, 'index'])->name('skills.index');
+    Route::get('me/talent/languages', [TalentLanguageController::class, 'index'])->name('languages.index');
+    Route::middleware('throttle:talent-profile')->group(function () {
+        Route::post('me/talent/skills', [TalentSkillController::class, 'store'])->name('skills.store');
+        Route::patch('me/talent/skills/{skill}', [TalentSkillController::class, 'update'])->name('skills.update');
+        Route::delete('me/talent/skills/{skill}', [TalentSkillController::class, 'destroy'])->name('skills.destroy');
+
+        Route::post('me/talent/languages', [TalentLanguageController::class, 'store'])->name('languages.store');
+        Route::put('me/talent/languages/order', [TalentLanguageController::class, 'reorder'])->name('languages.order');
+        Route::patch('me/talent/languages/{language}', [TalentLanguageController::class, 'update'])->name('languages.update');
+        Route::delete('me/talent/languages/{language}', [TalentLanguageController::class, 'destroy'])->name('languages.destroy');
     });
 });

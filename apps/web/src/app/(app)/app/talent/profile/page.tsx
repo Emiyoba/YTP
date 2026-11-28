@@ -7,7 +7,8 @@ import { FormMessage } from "@/components/forms/form-parts";
 import { ProfileCompletion } from "@/components/talent/profile-completion";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
-import { getCertifications, getEducation, getTalentProfile } from "@/lib/talent-data";
+import { describeLanguage } from "@/lib/talent-labels";
+import { getCertifications, getEducation, getProfileLanguages, getSkills, getTalentProfile } from "@/lib/talent-data";
 
 export const metadata: Metadata = { title: "My Talent Profile" };
 
@@ -21,13 +22,22 @@ export default function TalentProfilePage() {
 
 async function Summary() {
   await requireUser({ next: "/app/talent/profile" });
-  const [result, education, certifications] = await Promise.all([getTalentProfile(), getEducation(), getCertifications()]);
+  const [result, education, certifications, skills, languages] = await Promise.all([
+    getTalentProfile(),
+    getEducation(),
+    getCertifications(),
+    getSkills(),
+    getProfileLanguages(),
+  ]);
   if (result.status !== "ok") {
     return <FormMessage tone="error">Your profile could not be loaded. Try again shortly.</FormMessage>;
   }
   const { profile, completeness } = result.data;
   const educationList = education.status === "ok" ? education.data.data : [];
   const certificationList = certifications.status === "ok" ? certifications.data.data : [];
+  const skillList = skills.status === "ok" ? skills.data.data : [];
+  const languageList = languages.status === "ok" ? languages.data.data : [];
+  const proficiency: Record<string, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced", expert: "Expert" };
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -66,6 +76,20 @@ async function Summary() {
           href="/app/talent/profile/certifications"
           empty="No certifications added yet."
           items={certificationList.map((c) => ({ id: c.id, primary: c.name, secondary: c.issuer }))}
+        />
+        <SummaryList
+          id="summary-skills"
+          title="Skills"
+          href="/app/talent/profile/skills"
+          empty="No skills added yet."
+          items={skillList.map((s) => ({ id: s.id, primary: s.name, secondary: `${proficiency[s.proficiency] ?? s.proficiency}${s.is_top ? " (top skill)" : ""}` }))}
+        />
+        <SummaryList
+          id="summary-languages"
+          title="Languages"
+          href="/app/talent/profile/languages"
+          empty="No languages added yet."
+          items={languageList.map((l) => ({ id: l.id, primary: l.name, secondary: `${describeLanguage(l)}${l.is_first_language ? " (first language)" : ""}` }))}
         />
       </div>
       <ProfileCompletion completeness={completeness} showAll />

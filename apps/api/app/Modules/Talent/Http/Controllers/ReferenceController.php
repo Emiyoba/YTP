@@ -8,7 +8,12 @@ use App\Modules\Talent\Models\Industry;
 use App\Modules\Talent\Models\Language;
 use App\Modules\Talent\Models\Province;
 use App\Modules\Talent\Models\ReferenceItem;
+use App\Modules\Talent\Models\Skill;
+use App\Modules\Talent\Models\SkillCategory;
+use App\Modules\Talent\Support\TermKey;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Selectable reference data (active entries only). Slugs are stable
@@ -36,6 +41,77 @@ class ReferenceController extends Controller
     public function countries(): JsonResponse
     {
         return $this->list(Country::class, fn (Country $c) => ['iso_alpha2' => $c->iso_alpha2], 'name');
+    }
+
+    /** Active skill categories (D-072), in catalogue order. */
+    public function skillCategories(): JsonResponse
+    {
+        $items = SkillCategory::where('status', 'active')->orderBy('sort_order')->get()
+            ->map(fn (SkillCategory $c) => ['id' => $c->id, 'slug' => $c->slug, 'name' => $c->name, 'description' => $c->description]);
+
+        return response()->json(['data' => $items])->header('Cache-Control', 'private, max-age=300');
+    }
+
+    /**
+     * Search active catalogue skills by name or alias (D-056). Exact matches
+     * first, then prefix, word-prefix and contains matches. Users who do not
+     * find a skill add it in their own words (D-064); search never gates.
+     */
+    public function skills(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'search' => ['nullable', 'string', 'max:80'],
+            'category' => ['nullable', 'uuid'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:20'],
+        ]);
+        $key = TermKey::of((string) ($data['search'] ?? ''));
+        if (mb_strlen($key) < 2 && empty($data['category'])) {
+            throw ValidationException::withMessages(['search' => 'Type at least 2 characters or choose a category.']);
+        }
+
+        $query = Skill::with(['category', 'aliases'])->where('status', Skill::ACTIVE);
+        if (! empty($data['category'])) {
+            $query->where('skill_category_id', $data['category']);
+        }
+        if ($key !== '') {
+            $like = '%'.addcslashes($key, '%_\\').'%';
+            $query->where(fn ($q) => $q->where('name_key', 'like', $like)->orWhereHas('aliases', fn ($a) => $a->where('alias_key', 'like', $like)));
+        }
+
+        $rank = function (string $candidate) use ($key): int {
+            if ($key === '') {
+                return 4;
+            }
+
+            return match (true) {
+                $candidate === $key => 0,
+                str_starts_with($candidate, $key) => 1,
+                str_contains(' '.$candidate, ' '.$key) => 2,
+                str_contains($candidate, $key) => 3,
+                default => 9,
+            };
+        };
+
+        $results = $query->get()->map(function (Skill $s) use ($rank) {
+            $nameRank = $rank($s->name_key);
+            $alias = $s->aliases->sortBy(fn ($a) => $rank($a->alias_key))->first();
+            $aliasRank = $alias ? $rank($alias->alias_key) : 9;
+
+            return [
+                'rank' => min($nameRank, $aliasRank),
+                'name' => $s->name,
+                'item' => [
+                    'id' => $s->id,
+                    'name' => $s->name,
+                    'category' => $s->category ? ['id' => $s->category->id, 'name' => $s->category->name] : null,
+                    'type' => $s->skill_type,
+                    'matched_alias' => $aliasRank < $nameRank ? $alias->alias : null,
+                ],
+            ];
+        })->sortBy([['rank', 'asc'], fn ($a, $b) => strcasecmp($a['name'], $b['name'])])
+            ->take($data['limit'] ?? 20)->pluck('item')->values();
+
+        return response()->json(['data' => $results])->header('Cache-Control', 'private, max-age=60');
     }
 
     /**

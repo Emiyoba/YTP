@@ -8,7 +8,9 @@ import type {
   EducationRecord,
   PrivacyState,
   ReferenceOption,
+  TalentLanguageEntry,
   TalentProfile,
+  TalentSkillEntry,
 } from "@/lib/auth/types";
 
 export const getTalentProfile = () =>
@@ -27,3 +29,8 @@ export const getEducation = () => adminGet<{ data: EducationRecord[]; limit: num
 
 export const getCertifications = () =>
   adminGet<{ data: CertificationRecord[]; limit: number }>("/me/talent/certifications");
+
+export const getSkills = () =>
+  adminGet<{ data: TalentSkillEntry[]; limit: number; top_limit: number }>("/me/talent/skills");
+
+export const getProfileLanguages = () => adminGet<{ data: TalentLanguageEntry[]; limit: number }>("/me/talent/languages");
