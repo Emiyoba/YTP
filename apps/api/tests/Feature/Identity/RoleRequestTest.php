@@ -38,7 +38,7 @@ class RoleRequestTest extends IdentityTestCase
             'requested_roles' => [$role],
         ]))->assertCreated()
             ->assertJsonPath('user.workspaces', [['slug' => 'talent', 'name' => 'Talent']])
-            ->assertJsonPath('user.permissions', ['workspace.talent.access']);
+            ->assertJsonPath('user.permissions', ['talent.profile.manage', 'workspace.talent.access']);
 
         $user = User::where('email', 'chanda@example.org')->sole();
         $this->assertFalse($user->hasRole($role));

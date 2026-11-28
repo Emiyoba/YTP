@@ -89,7 +89,8 @@ app/Modules/<Module>/
 Modules: Identity, Talent, Jobs, Marketplace, Mentorship, AiAssistant,
 Learning, Subscriptions, Credits, Payments, Admin, Audit.
 **Built in M1:** `Identity` (auth, account, roles, user administration) and
-`Audit`. Migrations and tests stay in Laravel's standard folders (D-029).
+`Audit`. **M2 (in progress):** `Talent` (personal profile, privacy and consent,
+reference data; see M2_PLAN.md). Migrations and tests stay in Laravel's standard folders (D-029).
 Modules interact through service interfaces and domain events, never by
 writing to another module's tables.
 

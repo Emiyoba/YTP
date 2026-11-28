@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { ComingSoonPanel } from "@/components/app/coming-soon";
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
+import { ProfileCompletion } from "@/components/talent/profile-completion";
+import { getTalentProfile } from "@/lib/talent-data";
 import { workspaceContent } from "@/lib/workspaces";
 
 const content = workspaceContent.talent;
@@ -19,13 +20,9 @@ export default function TalentOverviewPage() {
           <>
             <WorkspaceHeading title={content.title} intro={<>Welcome, {user.first_name}. {content.intro}</>} />
             <div className="mx-auto grid w-full max-w-5xl gap-4 px-4 py-8 sm:px-6 md:grid-cols-2">
-              <ComingSoonPanel title="Profile completion">
-                Your progress will appear here once{" "}
-                <Link href="/app/talent/profile" className="text-primary hover:underline">
-                  My Talent Profile
-                </Link>{" "}
-                opens. It will show how much of your profile is filled in, not a rating of you.
-              </ComingSoonPanel>
+              <Suspense fallback={<p className="text-sm text-muted-foreground">Loading profile completion…</p>}>
+                <OverviewCompletion />
+              </Suspense>
               <ComingSoonPanel title="Latest jobs and internships">
                 Opportunities reviewed by IAZ will be listed here.
               </ComingSoonPanel>
@@ -44,4 +41,13 @@ export default function TalentOverviewPage() {
       </WorkspaceGate>
     </Suspense>
   );
+}
+
+/** Live completion panel (D-046): currently available sections only, not a rating. */
+async function OverviewCompletion() {
+  const result = await getTalentProfile();
+  if (result.status !== "ok") {
+    return <ComingSoonPanel title="Profile completion">Your profile completion could not be loaded right now.</ComingSoonPanel>;
+  }
+  return <ProfileCompletion completeness={result.data.completeness} />;
 }

@@ -19,7 +19,6 @@ export function Logo({
     <Link
       href={href}
       className={cn("flex items-center gap-2.5 rounded-md", className)}
-      aria-label={`${site.name}, ${site.poweredBy}, home`}
     >
       <span
         aria-hidden="true"

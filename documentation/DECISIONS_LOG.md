@@ -431,3 +431,55 @@ retention decision (D-027, open).
 through `audit.view`.
 **Retention:** for the life of the account plus a period IAZ sets (proposed: 2 years
 after account closure).
+
+## M2 Stage 2 (personal profile, privacy and consent)
+
+### D-044 — Consent history protected from general IAZ staff access
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ Stage 2 requirement); amends D-043
+Consent records are readable only by their owner (`GET me/consents`); there is no
+staff endpoint for them. The security copies of consent and visibility events
+(`privacy.*`) remain in `audit_logs` but are **excluded from the general audit
+log** (`audit.view`, held by IAZ Staff, Administrator and Super Administrator). They
+are visible only with the new permission `privacy.records.view`, which **no
+role holds by default** (reserved for a future data-protection role).
+
+### D-045 — Reference data governance
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ)
+Industries (19), provinces (10) and languages (12) come from `config/reference.php`,
+synced by an idempotent seeder. Slugs are stable identifiers, never renamed or reused.
+Entries have a status of `active`, `inactive` or `retired`; only active entries can
+be newly selected, while existing user choices keep working. Entries are never
+deleted once they may be referenced: the seeder never deletes, and foreign keys
+from user data use `RESTRICT`.
+
+The language list is IAZ's initial catalogue, **not an exhaustive list of
+languages spoken in Zambia**. Nyanja is the display name, with Chewa as an
+alternative name. Districts stay empty until an approved official import (D-037).
+
+### D-046 — Profile completion and incomplete profiles
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ)
+The profile is created on its first save (viewing never creates it). Only career
+stage and availability are required, so incomplete profiles can be saved and
+finished later.
+
+Completion is a percentage of a checklist that covers **currently available
+sections only** (7 items in Stage 2). It is labelled as not a rating of the person
+or their employability, never stored, and never shared. Completing a profile never
+requires, or causes, discoverability.
+
+Visibility changes only through `PUT me/privacy`. Employer discovery is inactive
+in M2: the UI and API (`employer_discovery_active: false`) distinguish the
+recorded consent from actual employer visibility.
+
+### D-047 — Accessibility testing dependency installed
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ, D-042)
+`@axe-core/playwright` **4.14.0** (dev dependency, exact version), with `npm audit`
+reporting 0 vulnerabilities. Its sub-dependency `axe-core` would have resolved to 4.14.1, released only
+12 days earlier (breaking D-006). It is pinned to **4.14.0** with an npm `overrides`
+entry. This also applies to ESLint's jsx-a11y plugin, which had already been using
+`axe-core` 4.14.1 (a development-only lint dependency); lint passes with 4.14.0.
+
+Automated accessibility checks (WCAG 2.0/2.1 A and AA rules, no serious or critical
+violations allowed) found and led to fixes for two real issues:
+- the logo link's spoken name did not contain its visible text;
+- an in-text link was distinguished by colour only.

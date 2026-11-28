@@ -44,7 +44,9 @@ return [
         'users.manage' => 'Suspend and reactivate user accounts',
         'roles.assign' => 'Assign and remove roles below your own rank',
         'role_requests.review' => 'Approve or reject requests for Employer, Mentor and Training Partner roles',
-        'audit.view' => 'View the audit log',
+        'audit.view' => 'View the audit log (privacy and consent events excluded)',
+        'talent.profile.manage' => 'Create and manage your own Talent Profile',
+        'privacy.records.view' => 'View privacy and consent events in the audit log (reserved; held by no role by default)',
     ],
 
     'roles' => [
@@ -55,7 +57,7 @@ return [
             'rank' => 10,
             'self_registrable' => true,
             'requestable' => false,
-            'permissions' => ['workspace.talent.access'],
+            'permissions' => ['workspace.talent.access', 'talent.profile.manage'],
         ],
         'client' => [
             'name' => 'Client',

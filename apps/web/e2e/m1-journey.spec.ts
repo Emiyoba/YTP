@@ -68,7 +68,7 @@ test.describe.serial("M1 user journey", () => {
       headers: { Accept: "application/json", Referer: "http://localhost:3000/" },
     });
     const body = (await me.json()) as { user: { permissions: string[]; workspaces: { slug: string }[] } };
-    expect(body.user.permissions).toEqual(["workspace.talent.access"]);
+    expect(body.user.permissions).toEqual(["talent.profile.manage", "workspace.talent.access"]); // no mentor permission
     expect(body.user.workspaces.map((w) => w.slug)).toEqual(["talent"]);
 
     await page.goto("/app/account");

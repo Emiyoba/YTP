@@ -72,3 +72,55 @@ export type RoleRequest = {
 };
 
 export type RequestableRole = { slug: string; name: string; description: string };
+
+/** Selectable reference data (active entries). */
+export type ReferenceOption = { id: string; slug: string; name: string; alternative_names?: string[] };
+
+/** The owner's own talent profile (apps/api TalentProfileResource). */
+export type TalentProfile = {
+  id: string;
+  category: "student" | "intern" | "graduate" | "professional";
+  headline: string | null;
+  bio: string | null;
+  province: { id: string; name: string; active: boolean } | null;
+  town: string | null;
+  availability: "immediately" | "within_1_month" | "within_3_months" | "not_available";
+  availability_note: string | null;
+  open_to: string[];
+  industries: { id: string; name: string; active: boolean }[];
+  career_interests: string[];
+  visibility: "private" | "discoverable";
+  updated_at: string | null;
+};
+
+/** Profile completion checklist: not a rating of the person. */
+export type Completeness = {
+  percent: number;
+  completed: number;
+  total: number;
+  items: { key: string; label: string; done: boolean; section: string; href: string }[];
+  note: string;
+};
+
+export type PrivacyState = {
+  has_profile: boolean;
+  visibility: "private" | "discoverable";
+  employer_discovery_active: boolean;
+  consent: {
+    purpose: string;
+    granted: boolean;
+    granted_at: string | null;
+    policy_version: string | null;
+    current_policy_accepted: boolean;
+  };
+  policy: { version: string; title: string; text: string };
+};
+
+export type ConsentEntry = {
+  id: string;
+  purpose: string;
+  action: "granted" | "withdrawn";
+  policy_version: string;
+  channel: string;
+  created_at: string;
+};

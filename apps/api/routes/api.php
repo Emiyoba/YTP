@@ -11,3 +11,4 @@ use Illuminate\Support\Facades\Route;
 Route::get('/health', HealthController::class)->name('api.v1.health');
 
 require app_path('Modules/Identity/routes.php');
+require app_path('Modules/Talent/routes.php');

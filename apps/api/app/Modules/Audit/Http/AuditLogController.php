@@ -23,6 +23,9 @@ class AuditLogController extends Controller
 
         $logs = AuditLog::query()
             ->with('actor')
+            // Consent and visibility events are protected from general IAZ staff
+            // access (D-044): only `privacy.records.view` (no role by default) sees them.
+            ->when(! $request->user()->hasPermission('privacy.records.view'), fn ($q) => $q->where('action', 'not like', 'privacy.%'))
             // Prefix match, e.g. "auth." or "admin.roles_changed".
             ->when($filters['action'] ?? null, fn ($q, $v) => $q->where('action', 'like', addcslashes($v, '%_\\').'%'))
             ->when($filters['actor_id'] ?? null, fn ($q, $v) => $q->where('actor_id', $v))

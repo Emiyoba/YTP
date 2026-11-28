@@ -84,7 +84,7 @@ class AuthApiTest extends IdentityTestCase
         $this->postJson('/api/v1/auth/login', ['email' => strtoupper($user->email), 'password' => 'password'])
             ->assertOk()
             ->assertJsonPath('user.id', $user->id)
-            ->assertJsonPath('user.permissions', ['workspace.talent.access']);
+            ->assertJsonPath('user.permissions', ['talent.profile.manage', 'workspace.talent.access']);
 
         $this->assertAuthenticatedAs($user, 'web');
         $this->assertNotSame($before, session()->getId(), 'Session id must be regenerated on login');
@@ -198,7 +198,7 @@ class AuthApiTest extends IdentityTestCase
                 ['slug' => 'talent', 'name' => 'Talent'],
                 ['slug' => 'admin', 'name' => 'IAZ Administration'],
             ])
-            ->assertJsonPath('user.permissions', ['audit.view', 'users.view', 'workspace.admin.access', 'workspace.talent.access']);
+            ->assertJsonPath('user.permissions', ['audit.view', 'talent.profile.manage', 'users.view', 'workspace.admin.access', 'workspace.talent.access']);
     }
 
     public function test_users_can_switch_only_to_their_own_workspaces(): void

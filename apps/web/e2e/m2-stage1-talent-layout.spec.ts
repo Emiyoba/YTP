@@ -49,7 +49,7 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     await expect(nav.getByRole("link")).toHaveCount(8);
     for (const s of sections) await expect(nav.getByRole("link", { name: new RegExp(s.label) })).toBeVisible();
     await expect(nav.getByRole("link", { name: /Overview/ })).toHaveAttribute("aria-current", "page");
-    await expect(nav.getByText("Coming soon")).toHaveCount(6);
+    await expect(nav.getByText("Coming soon")).toHaveCount(5); // My Talent Profile opened in Stage 2
 
     // Header and branding unchanged.
     await expect(page.getByRole("banner").getByRole("link", { name: /Youth Talent Portal/ })).toBeVisible();
@@ -62,18 +62,21 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     await login(page, youth.email, youth.password);
     await expect(page.getByText(/Welcome, Layoutyouth\./)).toBeVisible();
     const main = page.getByRole("main");
-    for (const panel of [
-      "Profile completion",
+    // Profile completion became live in Stage 2 (see the m2-stage2 spec); the others stay Coming soon.
+    await expect(main.getByRole("region", { name: "Profile completion" })).toContainText("not a rating of you");
+    const comingSoon = [
       "Latest jobs and internships",
       "Application activity",
       "Career and learning recommendations",
       "Announcements and programmes",
-    ]) {
-      await expect(main.getByRole("region", { name: panel })).toContainText("Coming soon");
+    ];
+    const texts: string[] = [];
+    for (const panel of comingSoon) {
+      const region = main.getByRole("region", { name: panel });
+      await expect(region).toContainText("Coming soon");
+      texts.push(await region.innerText());
     }
-    const panelsText = await main.getByRole("region").allTextContents();
-    expect(panelsText.join(" ")).not.toMatch(/\d/);
-    await expect(main.getByText("not a rating of you")).toBeVisible();
+    expect(texts.join(" ")).not.toMatch(/\d/); // no invented figures
   });
 
   test("each section opens its own page inside the same layout", async ({ page }) => {
