@@ -933,7 +933,7 @@ wording snapshots, decision notes, internal notes and identity-access logs, and 
 erasure process beyond the appeal snapshot (IAZ data-protection review); the
 prohibited-content clause (separate IAZ and legal review; not adopted policy).
 
-### D-076 — Custom-entry moderation: detailed design (checkpoint 4.3), revision 6
+### D-076 — Custom-entry moderation: detailed design (checkpoint 4.3), revision 7
 **Date:** 2026-11-28 · **Status:** Proposed (awaiting IAZ approval; M2_PLAN §1c)
 - **Restrictions** are global and exact, kept in `content_restrictions` (no user identifiers,
   history kept, a new row each time a wording is restricted again), separate from the
@@ -942,13 +942,13 @@ prohibited-content clause (separate IAZ and legal review; not adopted policy).
   Reasons can be corrected (`content_restriction_reason_changes`, audited) without lifting.
   Lifting is explicit and warns that all matching entries may become visible again.
 - **Exceptions** (`moderation_exceptions`) are tied to one restriction record, one entry
-  and the hash of the exact appealed wording. They end on edit, deletion, lifting or account
+  and the HMAC of the exact appealed wording (D-077). They end on edit, deletion, lifting or account
   deletion, are never reactivated, survive reason corrections, and never override a newer
   restriction of the same wording. The owner's notice says the exception concerns visibility
   only, not verification. Appeals never lift a restriction.
 - **Appeals** keep a wording snapshot. Redaction needs two people: a moderator requests it
-  and a different `super_admin` approves it (`moderation_redaction_requests`; a database CHECK
-  stops self-approval). It removes **only the appeal's snapshot**: the owner's entry, the
+  and a different `super_admin` with `moderation.redaction.approve` approves it
+  (`moderation_redaction_requests`; a database CHECK stops self-approval). It removes **only the appeal's snapshot**: the owner's entry, the
   restriction record and exception hashes are not altered, so copies may remain, and the
   design never claims full erasure. The process writes no copy of the wording to the audit log
   or any other record. Broader erasure is a separate, audited data-protection process, subject
@@ -973,12 +973,65 @@ prohibited-content clause (separate IAZ and legal review; not adopted policy).
   only meet a neutral message when a catalogue name matches an active restriction.
 - **Visibility filter:** the single mandatory filter covers third-party API responses,
   profile views, search and discovery, employer views, and CV generation and export
-  (requirements recorded for Stage 7, Stage 8 and M3), enforced by an architecture test.
+  (requirements recorded for Stage 7, Stage 8 and M3), enforced by an architecture test with
+  explicit class-level exceptions and behavioural tests (D-077).
   Owners always see their own entries. Nothing is deleted or rewritten.
-- **Account deletion:** appeals are anonymised (user link, entry link and message removed;
+- **Account deletion:** through the central `AccountDeletionService` with a database guard
+  (D-078); appeals are anonymised (user link, entry link and message removed;
   decisions and the wording snapshot kept). Retention and the treatment of moderation
   records are flagged for IAZ data-protection review, and the prohibited-content clause
-  awaits separate legal review; neither is decided by this design. Exception hashes are not
-  necessarily anonymous (short or predictable wording can be guessed and tested against
-  them); the review must decide the retention and deletion of hashes of ended exceptions,
+  awaits separate legal review; neither is decided by this design. Exception HMACs are not
+  necessarily anonymous (anyone holding the key can guess short or predictable wording and
+  test it); the review must decide the retention and deletion of hashes of ended exceptions,
   as distinct from those still needed to match active exceptions.
+
+### D-077 — Checkpoint 4.3 implementation decisions
+**Date:** 2026-11-29 · **Status:** Accepted (IAZ); implementation not yet authorised
+1. **Owner presentation:** inline notices on Skills and Languages, a new "IAZ Reviews" tab
+   under My Talent Profile and a small Overview indicator. No general notification system
+   in 4.3.
+2. **Reasons:** owners never see internal restriction reasons; only the approved neutral
+   notice is shown.
+3. **Exception keys:** HMAC-SHA-256 of the exact wording (not normalised) with a dedicated,
+   versioned key set (`MODERATION_HMAC_KEYS`, `MODERATION_HMAC_CURRENT`), never `APP_KEY`.
+   Each exception stores its key version, so active exceptions keep matching across
+   deployments and rotation. `ytp:rekey-moderation-exceptions` is included in 4.3. A missing
+   key fails closed (hidden from others until the key is restored or a new exception is
+   granted), and the health check identifies affected records by id and key version without
+   their wording. Rotation and recovery are documented (M2_PLAN §1c). The local key is
+   generated randomly when implementation is authorised, kept out of Git and reports, with a
+   placeholder only in `.env.example`.
+4. **Redaction approval:** a dedicated `moderation.redaction.approve` permission, held only by
+   `super_admin`, with the different-person rule in the API and the database.
+5. **Re-appeal:** another appeal of the same wording is allowed after an upheld decision,
+   within the rolling 24-hour limit; it never lifts a restriction or grants an exception by
+   itself.
+6. **Scheduler health check:** added to `check-stack.ps1` with the scheduler service.
+7. **Visibility enforcement:** the architecture test uses explicit, justified class-level
+   exceptions (no broad exclusions), with behavioural tests for every exception and every
+   third-party access path.
+8. **Migrations:** rollback and re-application are tested only against `ytp_test`, with
+   `APP_ENV=testing` and `DB_DATABASE=ytp_test` set explicitly and the connected database
+   verified. Applying the 4.3 migration and permission sync to the development database
+   `ytp` needs separate approval after implementation and testing; development data is
+   preserved.
+
+### D-078 — Account deletion through a central service with a database guard
+**Date:** 2026-11-29 · **Status:** Approved in principle (IAZ); implementation not yet authorised
+All account deletion goes through `AccountDeletionService`, which in one transaction
+anonymises moderation records, ends exceptions, marks undelivered identity notices
+`not_deliverable`, audits through `AuditLogger`, and deletes the user. A PostgreSQL guard on
+`users` refuses other deletions:
+- the service sets a **transaction-local** marker naming the user being deleted
+  (`set_config('ytp.account_deletion', <id>, true)`); it vanishes at commit or rollback;
+- a `BEFORE DELETE` row trigger refuses any deletion whose row id does not match the marker;
+- a `BEFORE TRUNCATE` statement trigger always refuses TRUNCATE.
+
+**Limits of the guarantee:** this protects against **accidental** bypasses (stray code paths,
+ad hoc tinker or SQL, bulk deletes, truncation). It is **not** a security boundary: custom
+settings can be set by any database role, including the application role, and a database
+owner or superuser can disable or drop the trigger. Deliberate misuse by privileged database
+operators is a matter for operational controls (M11), such as restricted credentials, access
+policy, and separating migration and runtime database roles.
+The E2E teardown moves to a `ytp:delete-e2e-accounts` command that uses the service, and the
+API test that deletes a user calls the service.

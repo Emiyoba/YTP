@@ -6,7 +6,8 @@ one stage at a time; each stage needs IAZ review before the next starts.
 **Product principle (accepted 2026-11-28, D-062):** low barriers to entry, user-controlled talent profiles, employer-led assessment (§0).
 **Revision 5 (2026-11-28, Stage 4 plan approved by IAZ, D-072; implementation in two checkpoints):** Stage 4 design in §1b and acceptance criteria (D-055 to D-058, D-061, D-064, D-065, D-069, D-070), and guidance for later stages (§0a, D-068).
 **Revision 6 (2026-11-29, proposed; awaiting IAZ approval):** adds the proposed checkpoint 4.3 custom-entry moderation design (§1c) and its associated decisions (D-075 accepted; D-076 proposed). Not implemented.
-**Decisions:** DECISIONS_LOG D-031 to D-058 and D-061 to D-075 (accepted); D-076 (proposed, checkpoint 4.3); D-059 and D-060 superseded. Open items: §0b.
+**Revision 7 (2026-11-29):** adds the checkpoint 4.3 implementation decisions to §1c (D-077 accepted; D-078 approved in principle; D-076 revision 7 proposed): HMAC exception keys, owner presentation, re-appeal, the redaction-approval permission, the account-deletion guard, visibility enforcement and the migration test procedure. Not implemented.
+**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 (accepted); D-078 (approved in principle); D-076 (proposed, checkpoint 4.3); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -479,7 +480,7 @@ status, and can edit, remove or appeal them.
 | `content_restrictions` | `id`, `kind` (`skill` \| `language`), `term_key` (exact normalised wording), `reason` (5 codes), `internal_note?` (moderators only, ≤ 500), `status` (`active` \| `lifted`), `restricted_by`, `restricted_at`, `lifted_by?`, `lifted_at?`, `lift_internal_note?`. One **active** restriction per (`kind`, `term_key`) (partial unique index). Lifting keeps the row; restricting the same wording again creates a **new** row. No user identifiers. Separate from the anonymous `catalogue_terms` review |
 | `content_restriction_reason_changes` | `id`, `restriction_id` (FK), `previous_reason`, `new_reason`, `rationale` (≤ 500), `changed_by`, `changed_at`. Append-only history of reason corrections; the restriction keeps its identity |
 | `moderation_appeals` | `id`, `case_reference` (pseudonymous, unique, random, for example `MOD-7K3Q9X`; shown to moderators instead of a name and to the owner for their own case; never an access key), `user_id?` (owner; set NULL on anonymisation), `entry_type`, `entry_id?` (set NULL when the entry is deleted or the account is anonymised), `restriction_id` (FK, restrict), `wording?` (exact snapshot at submission; NULL only after redaction), `term_key?` (NULL only after redaction), `message?` (owner's, ≤ 500; cleared on anonymisation), `status` (`pending` \| `upheld` \| `exception_granted` \| `withdrawn` \| `superseded`), `decided_by?`, `decided_at?`, `decision_note_for_owner?` (≤ 500, shown to the appellant), `internal_note?` (≤ 500, moderators only), `anonymised_at?`, `redacted_at?`, `redaction_request_id?` (FK to the approved request), timestamps. CHECK: `wording` and `term_key` may be NULL only when `redacted_at` is set. Partial unique index: one `pending` appeal per (`entry_type`, `entry_id`) |
-| `moderation_exceptions` | `id`, `appeal_id` (FK), `restriction_id` (FK), `entry_type`, `entry_id?`, `wording_sha256` (hash of the exact appealed wording, so the text is not stored a second time), `rationale` (moderator, ≤ 500), `granted_by`, `granted_at`, `status` (`active` \| `ended`), `ended_at?`, `end_reason?` (`wording_changed` \| `entry_deleted` \| `restriction_lifted` \| `account_deleted`). Ended exceptions are never reactivated |
+| `moderation_exceptions` | `id`, `appeal_id` (FK), `restriction_id` (FK), `entry_type`, `entry_id?`, `wording_hmac` (HMAC-SHA-256 of the exact appealed wording with a dedicated key, so the text is not stored a second time), `hmac_key_version`, `rationale` (moderator, ≤ 500), `granted_by`, `granted_at`, `status` (`active` \| `ended`), `ended_at?`, `end_reason?` (`wording_changed` \| `entry_deleted` \| `restriction_lifted` \| `account_deleted`). Ended exceptions are never reactivated |
 | `moderation_redaction_requests` | `id`, `appeal_id` (FK), `requested_by`, `redaction_reason` (`legal_requirement` \| `operational_requirement` \| `data_subject_request`), `request_rationale` (≤ 500), `requested_at`, `status` (`pending` \| `approved` \| `rejected` \| `cancelled`), `decided_by?`, `decided_at?`, `decision_rationale?` (≤ 500). CHECK `decided_by <> requested_by`. Never contains the wording |
 | `moderation_identity_access` | `id`, `appeal_id` (FK), `actor_id`, `reason` (required, 10–500), `created_at`, `notice_status` (`sent` \| `delayed` \| `not_deliverable`), `delay_basis?` (`legal` \| `safety`), `delay_reason?` (≤ 500), `delay_review_due_at?`, `notified_at?`, `released_by?` (NULL for an automatic release), `release_type?` (`moderator` \| `automatic`), `not_deliverable_reason?` (`account_deleted`), `not_deliverable_at?`. Append-only for the access itself; only the notice fields change |
 | `moderation_notice_delay_reviews` | `id`, `identity_access_id` (FK), `reviewed_by`, `basis` (`legal` \| `safety`), `justification` (≤ 500, fresh for each review), `reviewed_at`, `next_review_due_at`. Append-only history of each 30-day continuation |
@@ -501,9 +502,10 @@ hateful language · `sexually_explicit` Sexually explicit content · `threatenin
 3. **Visible to others** (the single mandatory filter, `TalentContentVisibility::visibleToOthers()`):
    an entry is visible to others if it is a catalogue entry, or its key matches no **active**
    restriction, or it has an **active exception** whose `restriction_id` is the current active
-   restriction, whose `entry_id` is this entry, and whose `wording_sha256` equals the hash of the
-   entry's current wording exactly. An exception granted under an older (lifted) restriction never overrides a new
-   restriction for the same wording.
+   restriction, whose `entry_id` is this entry, and whose `wording_hmac` equals the HMAC of the
+   entry's current wording, computed with the exception's `hmac_key_version`. An exception granted
+   under an older (lifted) restriction never overrides a new restriction for the same wording. If
+   the key version is unavailable, the check fails closed (the entry stays hidden from others).
 4. **Owner notices** (accessible: text label, not colour alone, announced to screen readers):
    - Hidden skill (D-075): "This skill is hidden from other users because it may not comply with
      YTP's content guidelines. You can edit it or request an IAZ review."
@@ -521,6 +523,8 @@ hateful language · `sexually_explicit` Sexually explicit content · `threatenin
    wording, under that restriction record, and never affects other users' entries. The moderator,
    time and rationale are recorded. Lifting a restriction is a separate, explicit action with the
    warning: "All custom entries with exactly this wording may become visible to other users again."
+   After an upheld decision the owner may appeal the same wording again, within the limits of
+   rule 7 (D-077).
 6. **Changes while an appeal is pending, or after an exception.** The appeal keeps its wording
    snapshot.
    - The owner edits the wording: a pending appeal becomes `superseded` and an active exception
@@ -551,15 +555,16 @@ hateful language · `sexually_explicit` Sexually explicit content · `threatenin
 10. **No disclosure of usage.** Restrict and lift responses are identical whether or not anyone uses
     the wording. Moderation listings show no usage counts.
 11. **Account deletion** (D-075, retention to be reviewed): appeals are anonymised rather than
-    deleted. `user_id` and `entry_id` are set to NULL, `message` is cleared and `anonymised_at` is
-    set. Status, reasons, decisions, decision notes, the wording snapshot and timestamps are kept
+    deleted, by the central `AccountDeletionService` (D-078). `user_id` and `entry_id` are set to
+    NULL, `message` is cleared and `anonymised_at` is set. Status, reasons, decisions, decision notes, the wording snapshot and timestamps are kept
     as the minimum moderation history, and exceptions end (`account_deleted`). **The wording
     snapshot, decision notes and retention periods are flagged for IAZ data-protection and
     retention review before production;** no final retention period is set here.
 12. **Redaction (two-person control, D-075).** Where legally or operationally required:
     - a `content.moderate` holder **requests** redaction of an appeal's wording snapshot, giving a
       reason code and rationale;
-    - a **different `super_admin`** approves or rejects it with a rationale. The requester can never
+    - a **different `super_admin`**, holding `moderation.redaction.approve` (D-077), approves or
+      rejects it with a rationale. The requester can never
       approve their own request, even as a `super_admin` (enforced in the API and by a database
       CHECK). Production must have **at least two named, active `super_admin` accounts** so
       independent approval is always possible (see "Operational requirements" below);
@@ -569,8 +574,8 @@ hateful language · `sexually_explicit` Sexually explicit content · `threatenin
 
     **Scope:** this redacts **only the historical wording snapshot held by the appeal**. It does
     not delete or alter the owner's original skill or language entry, the global restriction
-    record (`content_restrictions.term_key`), or the one-way hash in any exception
-    (`moderation_exceptions.wording_sha256`, still needed to match an active exception). Copies of
+    record (`content_restrictions.term_key`), or the keyed hash in any exception
+    (`moderation_exceptions.wording_hmac`, still needed to match an active exception). Copies of
     the wording may therefore remain in those records, and neither the screens nor the API say
     that the wording has been erased everywhere. A broader erasure request (for example, to remove
     every copy, including the profile entry or restriction record) goes through a **separate,
@@ -635,12 +640,95 @@ hateful language · `sexually_explicit` Sexually explicit content · `threatenin
     reference, and moderators look cases up only within `content.moderate` routes. Knowing
     someone else's reference reveals nothing.
 
+**Implementation decisions (D-077, D-078)**
+
+*Exception keys (HMAC).* Exceptions store `wording_hmac`, the HMAC-SHA-256 of the **exact**
+appealed wording (not the normalised form), and `hmac_key_version`.
+- Keys come from a dedicated, versioned secret set, `MODERATION_HMAC_KEYS`
+  (`v1:<base64>,v2:<base64>`), with `MODERATION_HMAC_CURRENT` naming the version for new
+  exceptions. **Never `APP_KEY`**, so application deployments and `APP_KEY` changes do not affect
+  matching.
+- Each exception is matched with the key version stored on it, so active exceptions keep
+  matching across deployments and rotations.
+- **Rotation:** add a new version and make it current. Old versions stay configured while any
+  active exception uses them. `ytp:rekey-moderation-exceptions` re-hashes active exceptions under
+  the current key, only after confirming the entry's current wording still matches the stored
+  HMAC. A version is removed only when nothing references it.
+- **Recovery:** keys are backed up with the other production secrets (M11 secrets procedure). If
+  an exception's key version is unavailable, matching **fails closed**: the entry stays hidden
+  from others until the key is restored or a moderator grants a new exception. A health check
+  lists affected exceptions by id and key version only, never their wording.
+- **Local and test keys:** developers generate a strong random key in their local `.env` (never
+  in Git or reports); `.env.example` has a placeholder only; tests use a fixed test key.
+
+*Owner presentation.* Notices appear inline on Skills and Languages, in a new **IAZ Reviews** tab
+under My Talent Profile (case references, decision notes for the owner, identity-access notices)
+and as a small indicator on the Overview page. No general notification system is built in 4.3.
+Owners never see internal restriction reasons; only the approved neutral notice is shown.
+
+*Re-appeal.* After an upheld decision the owner may appeal the same wording again, within the
+rolling 24-hour limit. An upheld decision never lifts the restriction or grants an exception.
+
+*Redaction approval.* A dedicated permission, `moderation.redaction.approve`, held **only** by
+`super_admin`, is required to approve or reject. The different-person rule stays in the API and in
+the database CHECK (`decided_by <> requested_by`).
+
+*Account deletion (D-078, approved in principle).* All account deletion goes through a central
+`AccountDeletionService`. In one database transaction it anonymises appeals, ends exceptions
+(`account_deleted`), marks pending or delayed identity notices `not_deliverable`, writes every
+audit event through `AuditLogger`, and then deletes the user (profile rows cascade as today).
+A database guard on `users` stops other deletion paths:
+- **Marker:** inside its transaction the service calls
+  `set_config('ytp.account_deletion', '<id of the user being deleted>', true)`. The final `true`
+  makes the setting **transaction-local**: it disappears at commit or rollback and never leaks
+  to other transactions or pooled connections. The service always runs inside a transaction.
+- **DELETE:** a `BEFORE DELETE ... FOR EACH ROW` trigger raises an exception unless
+  `current_setting('ytp.account_deletion', true)` equals the id of the row being deleted. Bulk
+  deletes, stray Eloquent `->delete()` calls and ad hoc SQL fail with a clear message. The marker
+  names one user, so it cannot authorise deleting anyone else.
+- **TRUNCATE:** row triggers do not fire on TRUNCATE, so a statement-level `BEFORE TRUNCATE`
+  trigger on `users` **always** refuses it (the service never truncates). `migrate:fresh` drops
+  tables (DROP fires no triggers) and is itself allowed only on `ytp_test` (D-073).
+- **What it protects against:** accidental bypasses: a missed code path, an ad hoc `tinker` or
+  SQL delete, a bulk delete, a truncate.
+- **What it does not protect against:** the marker is a custom PostgreSQL setting that **any
+  database role can set**, including the application role, so it is not a security boundary.
+  Anyone able to run SQL as the application role could set the marker, and a database owner or
+  superuser can disable or drop the trigger. Deliberate misuse by a privileged database operator
+  is addressed by operational controls (restricted credentials, audit and access policy;
+  separating migration and runtime database roles is an M11 hardening option), not by this guard.
+- **Paths:** administrator deletion (future) uses the service; the E2E teardown uses a new
+  `ytp:delete-e2e-accounts` command (test-domain accounts only) that calls the service; the API
+  test that deletes a user calls the service; direct SQL is refused unless it deliberately sets
+  the marker.
+
+*Visibility enforcement.* The architecture test fails on any reference to `TalentSkill`,
+`TalentLanguage`, `talent_skills` or `talent_languages` in `app/` outside an **explicit list of
+individual classes**, each with a written justification (no folders, no wildcards): the two
+models; the owner-scoped controllers, requests and resources; `TalentContentVisibility`;
+`CatalogueReview` (counts only); the moderation services; `AccountDeletionService`. Every listed
+class has a behavioural test proving it returns only the owner's own data, or aggregates or
+moderation data without profile content. A route-inventory test requires every route using those
+classes to be an owner (`me/*`) or moderation route. Each future third-party path (Stage 7, Stage 8,
+M3) must use `visibleToOthers()` and add its own behavioural test.
+
+*Scheduler.* The `scheduler` service is added to `docker-compose.yml` with a health check, and
+`check-stack.ps1` checks it.
+
+*Migration testing and the development database.* Rollback and re-application are tested **only**
+against `ytp_test`, with `APP_ENV=testing` and `DB_DATABASE=ytp_test` both passed explicitly and the
+connected database confirmed (for example with `php artisan db:show`) before running
+`migrate:rollback --step=1` and `migrate`. No rollback or migration experiments run against the
+development database `ytp`. Applying the forward migration and the permission sync to `ytp` needs
+**separate IAZ approval** after implementation and successful testing. Development data is
+preserved.
+
 **Access**
 
 | Who | Can |
 |---|---|
 | Owner (Youth) | See their own entries with restriction, appeal and exception status; submit, view and withdraw **their own** appeals; see their own case references, decision notes written for them, and identity-access notices (another user's entry or appeal → 404) |
-| `content.moderate` (**`iaz_admin`, `super_admin` only**) | Restrict, correct reasons and lift; **request** redaction (approval only by a different `super_admin`); release delayed identity notices; see the pseudonymous appeals queue (case reference, entry, wording snapshot, message, history); decide appeals; read internal notes; reveal an appellant's identity only with a documented, audited reason |
+| `content.moderate` (**`iaz_admin`, `super_admin` only**) | Restrict, correct reasons and lift; **request** redaction (approval only by a different `super_admin` with `moderation.redaction.approve`); release delayed identity notices; see the pseudonymous appeals queue (case reference, entry, wording snapshot, message, history); decide appeals; read internal notes; reveal an appellant's identity only with a documented, audited reason |
 | `iaz_catalogue_editor`, `iaz_staff`, all others | No access to restrictions, appeals, exceptions, appellant identities or moderation notes (403). Catalogue editors only meet the neutral message in rule 9 |
 
 **Endpoints** (rate limit `moderation` 30/min/user; appeal submissions also limited by rule 7)
@@ -669,7 +757,7 @@ hateful language · `sexually_explicit` Sexually explicit content · `threatenin
 | **Stage 7** (CVs) | CV generation, preview and export for anyone other than the owner, and any shared CV link, use `visibleToOthers()`. The owner's own CV builder shows restricted entries with the notice and leaves them out of shared or exported versions |
 | **Stage 8** (registry) | Registry officers see the same filtered content as other third parties. Any exceptional investigative access needs its own permission-controlled, audited Stage 8 design decision; it is not part of 4.3 |
 | **M3** (discovery, employers) | Search, discovery results, employer-facing profile views and every third-party API response use `visibleToOthers()`. Reporting by other users is designed in M3 |
-| **All** | An architecture test fails if any class outside the owner-scoped controllers reads `talent_skills` or `talent_languages` without the filter |
+| **All** | An architecture test fails if any class outside an explicit, justified class-level exception list reads `talent_skills` or `talent_languages` without the filter; each exception and each third-party path has a behavioural test (D-077) |
 
 **Out of scope for 4.3:** reporting by other users (M3), exceptional registry access (Stage 8),
 automatic detection or keyword lists, email notifications (D-075), deleting or rewriting content.
@@ -688,8 +776,9 @@ automatic detection or keyword lists, email notifications (D-075), deleting or r
 **Infrastructure requirement (approved in principle (2026-11-29)):** automatic release needs
 Laravel's scheduler. The stack has a `queue` service but no scheduler, so 4.3 would add a
 `scheduler` service to `docker-compose.yml`: same API image, command
-`php artisan schedule:work`, no new dependencies or ports. Until it runs, the read-time backstop
-above still releases expired delays.
+`php artisan schedule:work`, no new dependencies or ports, with a health check that
+`check-stack.ps1` verifies (D-077). Until it runs, the read-time backstop above still releases
+expired delays.
 
 **Explicitly unresolved (not decided by this checkpoint):**
 - **Retention and data protection:** retention periods and treatment of anonymised appeals, wording
@@ -698,9 +787,9 @@ above still releases expired delays.
 - **Broader erasure:** the separate, audited data-protection process for erasing wording beyond
   the appeal snapshot (profile entries, restriction records, exception hashes) and the wider
   treatment of personal data await the same IAZ review. Not designed or implemented in 4.3.
-- **Exception hashes are not necessarily anonymous:** `moderation_exceptions.wording_sha256` is a
-  one-way hash, but short or predictable wording can be guessed and tested against it, so the
-  hash may still reveal the wording. The IAZ data-protection review must decide the retention and
+- **Exception hashes are not necessarily anonymous:** `moderation_exceptions.wording_hmac` is
+  keyed (D-077), so it cannot be tested without the key; but anyone holding the key can still
+  guess short or predictable wording and test it, so the HMAC may still reveal the wording. The IAZ data-protection review must decide the retention and
   eventual deletion of hashes held by **ended** exceptions, as distinct from hashes still needed
   to match **active** exceptions. The matching mechanism itself is unchanged.
 - **Prohibited-content clause:** the draft below is subject to separate IAZ and legal review. It is
@@ -751,9 +840,18 @@ above still releases expired delays.
   and `super_admin` allowed; other users' appeals 404.
 - **No disclosure and no deletion:** identical responses whether or not a term is used; profile rows
   unchanged by every moderation action.
-- **Account deletion:** anonymisation clears the user link and message and keeps the decision
-  history.
-- **Audit and architecture:** audit content; database rules; the filter architecture test.
+- **Account deletion:** the service anonymises and audits, then deletes; deleting a user directly
+  (Eloquent, bulk or SQL) is refused without the marker, and a marker for another user is refused;
+  TRUNCATE is always refused; the marker does not survive the transaction; the history is kept.
+- **Exception keys:** exact wording; wrong key or changed wording does not match; rotation keeps
+  active exceptions matching; rekeying verifies before rewriting; a missing key fails closed and
+  the health check lists ids and versions only.
+- **Re-appeal and reasons:** an upheld appeal can be followed by another within the limit; owner
+  responses never include the restriction reason.
+- **Migrations:** rollback and re-application on `ytp_test` only, after confirming the connected
+  database.
+- **Audit and architecture:** audit content; database rules; the architecture test with its
+  explicit exceptions; the route inventory; a behavioural test per exception.
 - **Web and browser:** web unit tests; a browser journey (restrict, owner notice, appeal, exception,
   edit ends exception); axe on desktop and mobile; full regression.
 
