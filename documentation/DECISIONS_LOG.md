@@ -806,3 +806,16 @@ management, warehousing, inventory control, freight, cargo handling, clearing an
 forwarding, distribution and supply chain coordination). Procurement administration stays
 under Business, finance and administration. Implementation proceeds with checkpoint 4.1
 only; 4.1 and 4.2 are each reviewed and committed separately.
+
+### D-073 — Destructive database commands only on the approved test database
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ, after the development-database incident)
+`migrate:fresh`, `migrate:refresh`, `migrate:reset` and `db:wipe` run only when **both**
+`APP_ENV=testing` **and** the target database is in
+`config('database.destructive_commands.allowed_databases')` (initially `ytp_test`; a
+reviewed code change, never read from the environment). Two independent layers abort
+before any database operation: Laravel's prohibit switch, set at boot, and guarded
+subclasses of the four commands that check the real target, including `--database=`
+(`App\Support\DatabaseSafety`). `--env=testing` alone is not enough: inside the `api`
+container the real `DB_DATABASE=ytp` always wins over env files, which caused the
+incident. Test commands in the container pass both variables explicitly. A local
+`apps/api/.env.testing` exists and is excluded from Git.

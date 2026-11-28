@@ -127,6 +127,16 @@ return [
     |
     */
 
+    /*
+    | Destructive commands (migrate:fresh, migrate:refresh, migrate:reset,
+    | db:wipe) run only when APP_ENV=testing AND the target database is listed
+    | here (App\Support\DatabaseSafety, D-073). Deliberately not read from the
+    | environment: widening this list is a reviewed code change.
+    */
+    'destructive_commands' => [
+        'allowed_databases' => ['ytp_test'],
+    ],
+
     'migrations' => [
         'table' => 'migrations',
         'update_date_on_publish' => true,
