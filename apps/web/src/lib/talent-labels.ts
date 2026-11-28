@@ -38,3 +38,6 @@ export function describeLanguage(entry: Pick<TalentLanguageEntry, "mode" | "leve
   const written = writtenLevels.find((l) => l.value === entry.written)?.label ?? entry.written;
   return `${level} ${verb} · Written: ${written.toLowerCase()}`;
 }
+
+/** Catalogue status labels (Stage 4.2 admin screens). */
+export const statusLabels: Record<string, string> = { active: "Active", inactive: "Inactive (hidden)", retired: "Retired" };

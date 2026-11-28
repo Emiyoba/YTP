@@ -46,7 +46,8 @@ export function FormMessage({ tone, children }: { tone: "error" | "success" | "i
       role={tone === "error" ? "alert" : "status"}
       className={cn(
         "rounded-lg border px-3 py-2 text-sm",
-        tone === "error" && "border-destructive/30 bg-destructive/5 text-destructive",
+        // Darker red text for WCAG AA contrast on the tinted background (found by axe in Stage 4.2).
+        tone === "error" && "border-destructive/30 bg-destructive/5 text-red-800",
         tone === "success" && "border-emerald-600/30 bg-emerald-50 text-emerald-800",
         tone === "info" && "border-primary/20 bg-secondary text-secondary-foreground",
       )}

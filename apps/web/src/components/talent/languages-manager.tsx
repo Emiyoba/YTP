@@ -78,6 +78,16 @@ export function LanguagesManager({ initial, languages, limit }: { initial: Talen
     }
   }
 
+  /** Only on the user's request: use the listed language instead of their wording. */
+  async function link(entry: TalentLanguageEntry, target: { id: string; name: string }) {
+    try {
+      await api.patch(`/me/talent/languages/${entry.id}`, { language_id: target.id });
+      await reload(`Now using the listed language ${target.name}.`);
+    } catch (e) {
+      setMessage({ tone: "error", text: describeError(e) });
+    }
+  }
+
   async function remove(entry: TalentLanguageEntry) {
     setBusy(true);
     try {
@@ -157,6 +167,20 @@ export function LanguagesManager({ initial, languages, limit }: { initial: Talen
                     <VerificationBadge verification={entry.verification} />
                   </div>
                 </div>
+                {entry.catalogue_match && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-secondary/60 p-3 text-sm">
+                    <span>This language is listed as {entry.catalogue_match.name}. You can keep your wording or use the listed name.</span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => entry.catalogue_match && link(entry, entry.catalogue_match)}
+                      aria-label={`Use ${entry.catalogue_match.name} (listed language) instead of ${entry.name}`}
+                    >
+                      Use {entry.catalogue_match.name}
+                    </Button>
+                  </div>
+                )}
                 <div className="mt-3">
                   <RecordActions
                     label={entry.name}

@@ -54,12 +54,23 @@ class TalentLanguage extends Model
         return $this->belongsTo(Language::class);
     }
 
-    /** The active reference language whose name or alternative name normalises to $key. */
+    /**
+     * The active reference language whose name or alternative name normalises
+     * to $key, or that catalogue managers have recorded as its standard
+     * equivalent (Stage 4.2). Used only to OFFER a link; never applied
+     * automatically.
+     */
     public static function referenceMatching(string $key): ?Language
     {
-        return Language::where('status', ReferenceItem::ACTIVE)->get()->first(
+        $byName = Language::where('status', ReferenceItem::ACTIVE)->get()->first(
             fn (Language $l) => TermKey::of($l->name) === $key
                 || collect($l->alternative_names ?? [])->contains(fn ($n) => TermKey::of($n) === $key)
         );
+        if ($byName !== null) {
+            return $byName;
+        }
+
+        return CatalogueTerm::where('kind', 'language')->where('term_key', $key)->where('status', 'aliased')
+            ->first()?->resultingLanguage()->where('status', ReferenceItem::ACTIVE)->first();
     }
 }

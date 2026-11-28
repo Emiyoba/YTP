@@ -46,6 +46,7 @@ return [
         'role_requests.review' => 'Approve or reject requests for Employer, Mentor and Training Partner roles',
         'audit.view' => 'View the audit log (privacy and consent events excluded)',
         'talent.profile.manage' => 'Create and manage your own Talent Profile',
+        'skills.catalogue.manage' => 'Maintain the skills catalogue: categories, skills, aliases, replacements and the anonymous review of custom terms (D-071)',
         'privacy.records.view' => 'View privacy and consent events in the audit log (reserved; held by no role by default)',
     ],
 
@@ -104,6 +105,17 @@ return [
             'requestable' => false,
             'permissions' => ['workspace.admin.access', 'users.view', 'audit.view'],
         ],
+        // D-071: catalogue maintenance only. No access to users, profiles, documents or CVs.
+        // A staff-workspace role, so only a super administrator can assign or revoke it.
+        'iaz_catalogue_editor' => [
+            'name' => 'IAZ Catalogue Editor',
+            'description' => 'Maintains the skills catalogue and reviews anonymous custom-term summaries',
+            'workspace' => 'admin',
+            'rank' => 50,
+            'self_registrable' => false,
+            'requestable' => false,
+            'permissions' => ['workspace.admin.access', 'skills.catalogue.manage'],
+        ],
         'iaz_admin' => [
             'name' => 'IAZ Administrator',
             'description' => 'Manages user accounts, non-staff roles and role requests',
@@ -111,7 +123,7 @@ return [
             'rank' => 80,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage'],
         ],
         'super_admin' => [
             'name' => 'Super Administrator',
@@ -120,7 +132,7 @@ return [
             'rank' => 100,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage'],
         ],
     ],
 

@@ -70,8 +70,8 @@ describe("TermCombobox", () => {
     const input = screen.getByRole("combobox", { name: "Add a skill" });
     fireEvent.change(input, { target: { value: "Excel" } });
 
-    const list = await screen.findByRole("listbox");
-    const options = await within(list).findAllByRole("option");
+    await screen.findByRole("option", { name: /Microsoft Excel/ }); // wait for search results, not just the custom option
+    const options = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(options.map((o) => o.textContent)).toEqual([
       "Microsoft ExcelDigital and ICT · also known as Excel",
       "PythonDigital and ICTAdded",
@@ -91,7 +91,7 @@ describe("TermCombobox", () => {
     render(<TermCombobox id="t" label="Add a skill" noun="skill" search={search} onPick={onPick} debounceMs={0} />);
     const input = screen.getByRole("combobox");
     fireEvent.change(input, { target: { value: "Chitenge printing" } });
-    await screen.findAllByRole("option");
+    await screen.findByRole("option", { name: /Python/ });
 
     fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "ArrowDown" });

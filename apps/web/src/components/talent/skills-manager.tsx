@@ -62,6 +62,16 @@ export function SkillsManager({ initial, limit, topLimit }: { initial: TalentSki
     );
   }
 
+  /** Only on the user's request: replace their wording with the catalogue skill (D-064). */
+  async function link(entry: TalentSkillEntry, target: { id: string; name: string }) {
+    try {
+      await api.patch(`/me/talent/skills/${entry.id}`, { skill_id: target.id });
+      await reload(`Now using the catalogue skill ${target.name}.`);
+    } catch (e) {
+      setMessage({ tone: "error", text: describeError(e) });
+    }
+  }
+
   async function remove(entry: TalentSkillEntry) {
     try {
       await api.delete(`/me/talent/skills/${entry.id}`);
@@ -131,7 +141,7 @@ export function SkillsManager({ initial, limit, topLimit }: { initial: TalentSki
                 />
               </li>
             ) : (
-              <SkillCard key={entry.id} entry={entry} onEdit={() => { setPending(null); setEditing(entry); }} onRemove={() => remove(entry)} />
+              <SkillCard key={entry.id} entry={entry} onEdit={() => { setPending(null); setEditing(entry); }} onRemove={() => remove(entry)} onLink={(t) => link(entry, t)} />
             ),
           )}
         </ul>
@@ -140,7 +150,18 @@ export function SkillsManager({ initial, limit, topLimit }: { initial: TalentSki
   );
 }
 
-function SkillCard({ entry, onEdit, onRemove }: { entry: TalentSkillEntry; onEdit: () => void; onRemove: () => void }) {
+function SkillCard({
+  entry,
+  onEdit,
+  onRemove,
+  onLink,
+}: {
+  entry: TalentSkillEntry;
+  onEdit: () => void;
+  onRemove: () => void;
+  onLink: (target: { id: string; name: string }) => void;
+}) {
+  const offer = entry.catalogue_match ?? entry.skill?.replaced_by ?? null;
   const [confirming, setConfirming] = useState(false);
   const details = [proficiencyLabel(entry.proficiency), experienceLabel(entry.experience)].filter(Boolean).join(" · ");
 
@@ -162,6 +183,17 @@ function SkillCard({ entry, onEdit, onRemove }: { entry: TalentSkillEntry; onEdi
           <VerificationBadge verification={entry.verification} />
         </div>
       </div>
+      {offer && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-secondary/60 p-3 text-sm">
+          <span>
+            {entry.catalogue_match ? `This skill is now in the catalogue as ${offer.name}.` : `The catalogue now lists ${offer.name} instead.`} You can keep your
+            wording or use the catalogue name.
+          </span>
+          <Button type="button" size="sm" variant="outline" onClick={() => onLink(offer)} aria-label={`Use ${offer.name} (catalogue skill) instead of ${entry.name}`}>
+            Use {offer.name}
+          </Button>
+        </div>
+      )}
       <div className="mt-3">
         {confirming ? (
           <div role="group" aria-label={`Confirm removing ${entry.name}`} className="flex flex-wrap items-center gap-2">

@@ -25,6 +25,7 @@ export function TermCombobox({
   error,
   minChars = 2,
   debounceMs = 250,
+  allowCustom = true,
 }: {
   id: string;
   label: string;
@@ -36,6 +37,8 @@ export function TermCombobox({
   error?: string;
   minChars?: number;
   debounceMs?: number;
+  /** Offer "Add … as your own" (profiles). Admin pickers turn it off. */
+  allowCustom?: boolean;
 }) {
   const listId = useId();
   const statusId = useId();
@@ -48,8 +51,9 @@ export function TermCombobox({
   const request = useRef(0);
 
   const typed = query.trim();
-  const canAddCustom = typed.length >= minChars;
-  const shown = canAddCustom ? options : [];
+  const longEnough = typed.length >= minChars;
+  const canAddCustom = allowCustom && longEnough;
+  const shown = longEnough ? options : [];
   const items: ({ kind: "option"; option: TermOption } | { kind: "custom" })[] = [
     ...shown.map((option) => ({ kind: "option" as const, option })),
     ...(canAddCustom ? [{ kind: "custom" as const }] : []),
@@ -66,8 +70,8 @@ export function TermCombobox({
         setActive(-1);
         setStatus(
           found.length === 0
-            ? `No match in the list. You can add “${typed}” as your own ${noun}.`
-            : `${found.length} ${found.length === 1 ? "match" : "matches"}. Use the up and down arrow keys to choose, or add your own ${noun}.`,
+            ? allowCustom ? `No match in the list. You can add “${typed}” as your own ${noun}.` : `No match in the list.`
+            : `${found.length} ${found.length === 1 ? "match" : "matches"}. Use the up and down arrow keys to choose${allowCustom ? `, or add your own ${noun}` : ""}.`,
         );
       } catch {
         if (current !== request.current) return;
@@ -76,7 +80,7 @@ export function TermCombobox({
       }
     }, debounceMs);
     return () => clearTimeout(timer);
-  }, [typed, minChars, debounceMs, noun, search]);
+  }, [typed, minChars, debounceMs, noun, search, allowCustom]);
 
   function choose(index: number) {
     const item = items[index];
@@ -196,7 +200,7 @@ export function TermCombobox({
         })}
       </ul>
       <p id={statusId} role="status" aria-live="polite" className="sr-only">
-        {canAddCustom ? status : ""}
+        {longEnough ? status : ""}
       </p>
       {error && <p className="text-sm text-destructive">{error}</p>}
     </div>

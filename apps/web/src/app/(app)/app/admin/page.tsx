@@ -25,6 +25,11 @@ export default function AdminWorkspacePage() {
               title: "Role applications",
               description: "Approve or reject applications for Employer, Mentor and Training Partner roles.",
             },
+            hasPermission(user, "skills.catalogue.manage") && {
+              href: "/app/admin/skills",
+              title: "Skills catalogue",
+              description: "Maintain categories, skills and aliases, and review anonymous summaries of custom terms.",
+            },
             hasPermission(user, "audit.view") && {
               href: "/app/admin/audit",
               title: "Audit log",

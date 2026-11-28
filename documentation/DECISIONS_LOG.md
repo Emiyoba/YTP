@@ -819,3 +819,22 @@ subclasses of the four commands that check the real target, including `--databas
 container the real `DB_DATABASE=ytp` always wins over env files, which caused the
 incident. Test commands in the container pass both variables explicitly. A local
 `apps/api/.env.testing` exists and is excluded from Git.
+
+### D-074 — Checkpoint 4.2 implementation notes
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ, checkpoint 4.2 review)
+- **Role:** `iaz_catalogue_editor` (rank 50, admin workspace) holds only
+  `workspace.admin.access` and `skills.catalogue.manage`. As a staff-workspace role
+  it can be granted or revoked only by a super administrator (existing D-021 rule).
+- **Anonymous review:** `catalogue_terms` stores decisions only (no user identifiers).
+  Counts come live from the profile tables; terms are listed, and can be decided on,
+  only at 3 or more users (`CatalogueTerm::REVIEW_THRESHOLD`). Below that a reviewed
+  term shows "fewer than 3 people". The sample is the most common spelling.
+- **Standardising:** adding a term as a new skill keeps the typed wording as an alias,
+  so its users are offered a link. Language terms can only be linked to a listed
+  language (new languages still come from configuration, D-045). Profiles are never
+  changed; users link in one click if they choose.
+- **Accessibility fixes found by axe:** the shared error message now uses darker red
+  text (WCAG AA contrast); action buttons start their spoken name with the visible
+  text (as D-053).
+- **Tests:** E2E catalogue rows are named "E2E …" and removed by the E2E teardown
+  after the test accounts.

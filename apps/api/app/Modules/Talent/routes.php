@@ -6,6 +6,7 @@
 | Every `me/*` route acts only on the signed-in user's own data.
 */
 
+use App\Modules\Talent\Http\Controllers\CatalogueAdminController;
 use App\Modules\Talent\Http\Controllers\CertificationController;
 use App\Modules\Talent\Http\Controllers\EducationController;
 use App\Modules\Talent\Http\Controllers\PrivacyController;
@@ -71,3 +72,28 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
         Route::delete('me/talent/languages/{language}', [TalentLanguageController::class, 'destroy'])->name('languages.destroy');
     });
 });
+
+// Stage 4.2: IAZ catalogue administration and anonymous review of custom terms
+// (D-056, D-064, D-071). Catalogue data and aggregated counts only: no user,
+// profile, document or CV is reachable through these routes.
+Route::pattern('skillCategory', '[0-9a-fA-F-]{36}');
+Route::pattern('catalogueSkill', '[0-9a-fA-F-]{36}');
+Route::pattern('alias', '[0-9a-fA-F-]{36}');
+Route::prefix('admin')->name('api.v1.admin.catalogue.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.admin.access', 'can:skills.catalogue.manage', 'throttle:catalogue-admin'])
+    ->group(function () {
+        Route::get('skill-categories', [CatalogueAdminController::class, 'categories'])->name('categories.index');
+        Route::post('skill-categories', [CatalogueAdminController::class, 'storeCategory'])->name('categories.store');
+        Route::patch('skill-categories/{skillCategory}', [CatalogueAdminController::class, 'updateCategory'])->name('categories.update');
+
+        Route::get('skills', [CatalogueAdminController::class, 'skills'])->name('skills.index');
+        Route::post('skills', [CatalogueAdminController::class, 'storeSkill'])->name('skills.store');
+        Route::get('skills/{catalogueSkill}', [CatalogueAdminController::class, 'showSkill'])->name('skills.show');
+        Route::patch('skills/{catalogueSkill}', [CatalogueAdminController::class, 'updateSkill'])->name('skills.update');
+        Route::post('skills/{catalogueSkill}/aliases', [CatalogueAdminController::class, 'storeAlias'])->name('aliases.store');
+        Route::delete('skills/{catalogueSkill}/aliases/{alias}', [CatalogueAdminController::class, 'destroyAlias'])->name('aliases.destroy');
+
+        Route::get('catalogue-terms', [CatalogueAdminController::class, 'terms'])->name('terms.index');
+        Route::post('catalogue-terms/{kind}/{action}', [CatalogueAdminController::class, 'decideTerm'])
+            ->whereIn('kind', ['skill', 'language'])->whereIn('action', ['add', 'alias', 'dismiss', 'reopen'])->name('terms.decide');
+    });

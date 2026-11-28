@@ -205,3 +205,31 @@ export type TalentLanguageEntry = {
   position: number;
   verification: Verification;
 };
+
+/** Stage 4.2: catalogue administration (D-056, D-071). */
+export type CatalogueCategory = { id: string; slug: string; name: string; description: string; status: string; sort_order: number; skill_count?: number };
+
+export type CatalogueSkill = {
+  id: string;
+  slug: string;
+  name: string;
+  category: { id: string; name: string } | null;
+  type: "technical" | "transferable";
+  description: string | null;
+  status: "active" | "inactive" | "retired";
+  source: string;
+  aliases: { id: string; alias: string }[];
+  replaced_by: { id: string; name: string } | null;
+  updated_at: string | null;
+};
+
+/** An anonymous custom-term summary: a normalised term and a count only, never who uses it. */
+export type CatalogueTermRow = {
+  term_key: string;
+  sample: string;
+  users: number | null;
+  status: "open" | "added" | "aliased" | "dismissed";
+  result: string | null;
+  reviewed_at: string | null;
+  note: string | null;
+};
