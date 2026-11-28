@@ -3,7 +3,9 @@
 **Status:** Approved by IAZ (architectural review passed 2026-11-28). Implementation proceeds
 one stage at a time; each stage needs IAZ review before the next starts.
 **Revision:** 4 (2026-11-28): rev. 3 + Stage 3 decisions (education and certifications).
-**Decisions:** DECISIONS_LOG D-031 to D-051.
+**Product principle (accepted 2026-11-28, D-062):** low barriers to entry, user-controlled talent profiles, employer-led assessment (§0).
+**Revision 5 (2026-11-28, Stage 4 plan approved by IAZ, D-072; implementation in two checkpoints):** Stage 4 design in §1b and acceptance criteria (D-055 to D-058, D-061, D-064, D-065, D-069, D-070), and guidance for later stages (§0a, D-068).
+**Decisions:** DECISIONS_LOG D-031 to D-058 and D-061 to D-072 (accepted); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -16,6 +18,82 @@ one stage at a time; each stage needs IAZ review before the next starts.
 | AI Career Assistant (incl. AI CV optimisation) | M9 |
 | IAZ Administration and Analytics | M10 |
 | Hardening and launch | M11 |
+
+## 0. Product principle (accepted by IAZ, D-062)
+
+> **Low barriers to entry. User-controlled talent profiles. Employer-led assessment.**
+
+This is a product-policy clarification. It does **not** change the approved architecture
+(Next.js, Laravel, PostgreSQL, Redis, MinIO, Docker), M0, M1 or the completed M2 Stages 1–3,
+and it does not renumber milestones or stages.
+
+| Part of this plan | Status |
+|---|---|
+| Architecture, M0, M1, M2 Stages 1–3, D-001 to D-054 | Previously approved; unchanged |
+| The principle and its rules (D-062, D-063, D-066, D-067) | **Accepted** product direction |
+| Stage 4 design (§1b) and decisions D-055 to D-058, D-061, D-064, D-065, D-069, D-070 | **Approved** (D-072); implemented in checkpoints 4.1 and 4.2 |
+| Guidance for Stages 5–7, M3 and M10 (§0a, D-068) | **Accepted** as product-direction guidance; each stage is still planned and approved separately; nothing implemented now |
+| D-059, D-060 | Superseded (by D-064 and D-070) |
+| Open questions (§0b) | **Need IAZ input** |
+
+**What the principle means in practice:**
+
+- **Low barriers:** youth users register, build and maintain profiles and (from M3) reach
+  opportunities without administrative approval or compulsory verification.
+- **User-controlled profiles:** users add, edit and remove their own skills, languages,
+  education, certifications, experience (employment, internships, volunteering, freelance
+  and informal work), projects, portfolios, achievements and CVs, subject only to ordinary
+  validation, ownership, privacy and platform-integrity safeguards. **No IAZ approval for
+  ordinary profile changes** (D-063).
+- **Employer-led assessment:** employers review profiles and CVs, interview, request
+  evidence, check references and run practical assessments. Everything a user enters is
+  shown as **self-declared**; YTP never states or implies that IAZ certifies a user's
+  skills, experience or qualifications (D-066, D-067). Profiles reach employers only within
+  the user's privacy and consent settings (D-042).
+- **IAZ's role:** platform governance, catalogue maintenance, opportunity facilitation,
+  privacy, security, abuse reporting and proportionate moderation, **not** a bottleneck for
+  ordinary profile activity (D-067).
+
+**Compatibility check with completed work (no conflict found):** Stage 3 records are locked to
+`self_declared` with no review workflow (D-051), which fits the principle; discoverability
+already requires the user's own consent (D-042); evidence documents (Stage 6) are optional
+attachments, never a precondition; registry access by IAZ staff (Stage 8) is a governance
+control with reasons and logs, not an approval step. The employer role request (D-030) is
+an employer-side integrity check and does not affect youth users. Completion stays at the
+approved 8 items (D-050, D-070).
+
+### 0a. Guidance for later stages (D-068, accepted; not implemented now)
+
+| Stage / milestone | Direction |
+|---|---|
+| **Stage 5** (experience, projects, links) | User-managed employment, internship, volunteering, freelance **and informal** experience, projects (including portfolios and achievements) and links, without approval or evidence; shown as self-declared. The Stage 5 plan will add an informal-work type to the experience types and update its acceptance criterion accordingly |
+| **Stage 6** (documents) | Optional supporting-document capabilities; no record requires a document to appear on the profile; no compulsory verification. Scanning (D-038) still gates file *downloads*, not profile entries |
+| **Stage 7** (CVs) | User-controlled CV creation and management (create, edit, version, delete) without approval. Generated CVs contain the user's own content and **no IAZ endorsement, seal or "verified" wording** |
+| **M3** (jobs, employer discovery) | Employer discovery and opportunity functionality **subject to user consent**. Employers independently assess candidates. Applying never requires verification or a catalogue match. Employer views state that profile information is self-declared. Catalogue and custom entries are both searchable, subject to data-quality and privacy controls. Any IAZ verification offered is **optional**, shown separately, and never a precondition. Evidence and reference requests go through the user, who decides what to share |
+| **M10** (administration) | IAZ administrative oversight, abuse reporting and proportionate moderation (report, review, removal of unlawful or harmful content, appeals), **without** approval of ordinary profile changes. Catalogue analytics use aggregated, de-identified data |
+
+### 0b. Remaining matters that genuinely need IAZ input
+
+Resolved by IAZ direction (2026-11-28) and no longer open: custom skills and languages;
+the meaning of the 3-user threshold; standardisation never replacing user entries; 50 skills
+and 5 top skills; operational catalogue governance without Board approval per item;
+individual record endpoints; the separate Languages tab; two checkpoints with separate
+commits; completion kept at 8 items; signed and spoken languages; D-068 guidance.
+
+Still needing IAZ input:
+
+1. ~~Categories~~ **Resolved (D-072):** 13 categories and definitions approved.
+2. ~~Catalogue team access~~ **Resolved (D-071):** staff role `iaz_catalogue_editor`.
+3. **Starter catalogue content:** reviewed by the designated team before production seeding
+   (operational; does not block development, which uses the draft).
+4. ~~Remaining parameters~~ **Resolved (D-071):** experience bands, 15 language entries
+   (catalogue and custom alike) and three language levels retained.
+5. **Later, not for Stage 4:** the exact employer-facing "self-declared" notice (M3);
+   whether to add Zambian Sign Language and other languages to the reference list
+   (custom entries already cover them).
+
+Still open from earlier stages: Taiwan (TW) in the countries list, the consent wording, the
+age and under-18 rules, ZamStats districts, and the audit retention period.
 
 ## Scope
 
@@ -37,9 +115,10 @@ record carries `user_id` (multiple records per user).
 | `districts` | **Imported only from an official dataset; ZamStats (Zambia Statistics Agency) is the preferred source, subject to IAZ confirming the current publication** (D-037). The import records the source and edition. Until then the district field is hidden; profiles store province + town |
 | `languages` | Curated, manageable list (D-037), IAZ can extend via config + seeder |
 | `countries` | ISO 3166-1 alpha-2 codes with English short names, seeded from a recorded official source (D-049). Same governance as other reference data (D-045) |
-| `skills` | `name`, `slug`, `category` (technical, digital, soft, industry-specific), `industry_id?`, `status` (active / pending / retired), `source` (iaz / user / external), `external_scheme?` (e.g. `esco`), `external_code?`, `external_uri?` (D-036) |
-| `skill_aliases` | Alternative names per skill (search, later mapping to ESCO) |
-| `skill_suggestions` | User-proposed skills, moderated by IAZ (pending / approved / rejected) |
+| `skill_categories` | Stage 4: see §1b |
+| `skills` | Final design in §1b (D-055, D-056). Earlier summary: `name`, `slug`, `category`, `status`, `source`, `external_scheme?`, `external_code?`, `external_uri?` (D-036) |
+| `skill_aliases` | Alternative names per skill (search, later mapping to ESCO); see §1b |
+| `skill_suggestions` | **Withdrawn** (D-064): replaced by custom entries on profiles and de-identified `catalogue_terms` review; see §1b |
 
 ### Talent profile
 
@@ -50,8 +129,8 @@ record carries `user_id` (multiple records per user).
 | `talent_career_interests` | free-text target roles (ordered, ≤ 10) |
 | `talent_education` | Final design in §1a (D-048) |
 | `talent_certifications` | Final design in §1a (D-048) |
-| `talent_skills` | `skill_id`, `proficiency` (beginner, intermediate, advanced, expert), `years?`; unique (user, skill) |
-| `talent_languages` | `language_id`, `speaking`, `writing` (basic, conversational, fluent, native) |
+| `talent_skills` | Final design in §1b (D-057, D-064) |
+| `talent_languages` | Final design in §1b (D-058, D-065, D-069) |
 | `talent_experiences` | `type` (employment, internship, attachment, volunteering, freelancing, entrepreneurship, leadership, community), `title`, `organisation`, `location?`, `start_date`, `end_date?`, `is_current`, `description?` + verification columns |
 | `talent_projects` | `type` (academic, practical, research, achievement, other), `title`, `role?`, `description?`, dates, `url?` |
 | `talent_links` | `kind`, `label`, `url` (https only) |
@@ -63,6 +142,8 @@ record carries `user_id` (multiple records per user).
 input can change them. The values `submitted`, `verified` and `rejected`, the review
 workflow and any "edit resets verification" rule are **M3 considerations**: an M3
 migration will widen the constraint when that workflow is approved.
+*Product principle note (D-066, D-068):* any M3 verification is **optional**, shown separately from
+self-declared information, and never a precondition for a record to appear, for discovery or for applying.
 
 #### 1a. Education and certifications: final design (Stage 3, D-048 to D-051)
 
@@ -121,6 +202,263 @@ themselves follow D-039.
 
 **Not collected (D-035):** NRC or any national ID number, date of birth, gender.
 
+#### 1b. Skills catalogue, skills and languages: final Stage 4 design (D-055 to D-070)
+
+> **Status: final plan, ready for IAZ implementation approval. Not implemented; Stage 4 not started.**
+> It applies the accepted product principle (§0, D-062): **low barriers to entry,
+> user-controlled talent profiles, employer-led assessment.** Where it differs from the
+> earlier summary rows in §1 and §2 (marked "see §1b"), this subsection prevails.
+
+**What changes for users:** a youth user can describe **any** skill or language straight
+away. They choose from the IAZ catalogue when their item is there, or type their own
+wording when it is not. Custom entries appear on the profile immediately and can be used
+straight away. Nothing waits for IAZ, and a missing catalogue entry never blocks the
+profile or (from M3) applications. The catalogue exists for consistency, search,
+filtering and future matching, **not** as a gate (D-064, D-065, D-069).
+
+**Catalogue (IAZ-maintained, D-055, D-056, D-069)**
+
+**Governance (D-069, D-072):** IAZ has approved the 13 initial categories and their definitions
+(below, submitted with this plan). A **designated IAZ catalogue team** reviews the starter
+catalogue before production seeding and maintains it afterwards (adding skills and
+aliases, standardising common terms, retiring entries) as an **operational
+responsibility** under these IAZ-approved rules. No Board approval is needed for
+individual skills or aliases. Catalogue work never gates, edits or removes a user's
+profile entry.
+
+**`skill_categories`** (seeded insert-only like skills, then maintained in the admin
+screens by catalogue managers (D-071); stable slugs, active / inactive / retired, never deleted): `id`, `slug` (unique), `name`,
+`description`, `status`, `sort_order`. Initial 13 categories, **approved by IAZ (D-072)**:
+
+| Slug | Name | Definition |
+|---|---|---|
+| `digital-ict` | Digital and ICT | Using, building and supporting computers, software, networks, data systems and digital tools |
+| `business-admin` | Business, finance and administration | Running organisations: management, accounting, finance, procurement, human resources and office administration |
+| `sales-marketing` | Sales, marketing and customer service | Promoting and selling products and services, and supporting customers |
+| `creative-media` | Creative arts, design and media | Visual and performing arts, design, writing, photography, film, broadcasting and content creation |
+| `engineering-trades` | Engineering, mining, construction and technical trades | Designing, building, installing, operating and repairing structures, machines, mines and electrical or mechanical systems, including artisan trades |
+| `health-care` | Health, care and social services | Supporting people's health and wellbeing: clinical and community health, counselling, social work and care |
+| `agriculture-environment` | Agriculture, natural resources and environment | Farming, livestock, fisheries, forestry, conservation and environmental management |
+| `education-training` | Education and training | Teaching, training, tutoring, curriculum development and learning support |
+| `hospitality-tourism` | Hospitality, tourism and food | Hotels, restaurants, catering, food preparation and processing, travel and tourism services |
+| `law-public` | Law, governance and public service | Legal work, compliance, public administration, policy, and community and civic leadership |
+| `research-data` | Research, science and data | Scientific and social research, laboratory work, statistics, monitoring and evaluation, and data analysis |
+| `transport-logistics` | Transport, logistics and supply chain | Moving, storing and distributing people and goods, including driving, transport operations, fleet management, warehousing, inventory control, freight, cargo handling, clearing and forwarding, distribution and supply chain coordination (procurement administration stays under Business, finance and administration) |
+| `transferable` | Transferable and personal skills | Skills used in any job: communication, teamwork, leadership, problem solving, time management and adaptability |
+
+**`skills`**: `id` (uuid, the identifier used for future matching), `slug` (unique,
+**immutable**: a trigger rejects changes), `name` (2–80, display, editable by IAZ),
+`name_key` (normalised name, **unique**), `skill_category_id` (FK, restrict), `skill_type`
+(`technical` | `transferable`), `description?` (≤ 300), `status` (`active` | `inactive` |
+`retired`), `source` (`iaz` | `custom_term` | `external`), `replaced_by_skill_id?` (FK skills,
+restrict; only when `retired`, never itself), `external_scheme?`, `external_code?`,
+`external_uri?` (present, **unused in M2**; scheme and code both set or both NULL; unique
+(`external_scheme`, `external_code`)), `created_by?` (FK users, set null), timestamps.
+
+**`skill_aliases`**: `id`, `skill_id` (FK, cascade), `alias` (2–80), `alias_key` (unique),
+timestamps. Used for search ("MS Excel" → Microsoft Excel) and later external mapping.
+
+- **Normalisation (`name_key`, `alias_key`, and custom entries):** Unicode NFKC, lower case,
+  trimmed, internal whitespace collapsed, punctuation removed **except** `+`, `#` and `.`
+  inside a word (so `C++`, `C#` and `.NET` stay distinct from `C`).
+- **Catalogue duplicate prevention in the database:** unique `name_key`; unique `alias_key`;
+  a trigger rejects an alias equal to any skill's `name_key` and vice versa.
+- **Statuses:** only `active` skills appear in search and can be newly chosen; existing
+  selections of inactive or retired skills keep working (D-045). A retired skill may name a
+  replacement, which the user is **offered**; profiles are never changed automatically.
+- **Starter catalogue:** versioned file `database/data/skills.json` (about 200 skills,
+  drafted for IAZ review, `source = iaz`), seeded idempotently and **insert-only**; after
+  seeding, the database maintained in the IAZ admin screens is the source of truth. The
+  designated catalogue team reviews the draft before production seeding; a development
+  copy may be seeded locally for testing.
+- **External classification (ESCO):** not integrated in Stage 4; the `external_*` columns and
+  aliases allow a later, separately approved mapping.
+
+**Profile data (D-057, D-058, D-064, D-065)**
+
+**`talent_skills`**: `id`, `user_id` (cascade), **either** `skill_id` (FK skills, restrict)
+**or** `custom_name` (2–80, plain text) with `custom_key` (normalised), never both (CHECK),
+`proficiency` (`beginner` | `intermediate` | `advanced` | `expert`), `experience?`
+(`lt_1` | `1_2` | `3_5` | `gt_5` years), `is_top` (boolean, default false), timestamps.
+Partial unique indexes: (`user_id`, `skill_id`) where `skill_id` is set; (`user_id`,
+`custom_key`) where custom. A custom entry whose key equals an **active catalogue name or
+alias** is not refused: the form offers the catalogue skill ("Did you mean Microsoft
+Excel?"), and the user may still keep their own wording. Maximum **50** skills and **5** top
+skills per user (API with a row lock; top count also enforced by a trigger). Listed as top
+skills first, then by proficiency, then name. No verification columns.
+
+| Proficiency | Definition shown to the user (self-assessed) |
+|---|---|
+| Beginner | I am learning this. I have used it in training or with guidance. |
+| Intermediate | I can use this on my own for everyday tasks. |
+| Advanced | I can handle complex tasks without help and can guide others. |
+| Expert | I have deep, proven experience and can teach or lead others in it. |
+
+**`talent_languages`**: `id`, `user_id` (cascade), **either** `language_id` (FK existing
+`languages`, restrict; **no new language table and no change to it**) **or** `custom_name`
+(2–60) with `custom_key`, never both (CHECK), `mode` (`spoken` | `signed`, default
+`spoken`), `level` (`basic` | `intermediate` | `fluent`: speaking or signing, and
+understanding), `written` (`none` | `basic` | `intermediate` | `fluent`),
+`is_first_language` (boolean; **several allowed**), `position`, timestamps. Partial unique
+indexes per user on `language_id` and on `custom_key`. Maximum **15** entries per user in
+total, catalogue and custom alike (no separate or lower limit for custom languages), ordered by
+the user (exact-set reorder, as in Stage 3). Examples: a user whose language is not yet
+listed types "Lamba" and continues; a Deaf user types "Zambian Sign Language", chooses
+**Signed**, and it is usable immediately.
+
+| Level | Speaking or signing (and understanding) | Written (reading and writing) |
+|---|---|---|
+| None | (not offered) | I do not read or write this language |
+| Basic | Simple everyday phrases | Short, simple texts |
+| Intermediate | Everyday conversations and routine work topics | Everyday messages and documents |
+| Fluent | Easily, including complex or formal topics | Complex and formal documents |
+
+Two simple questions per language, in plain words; the form says "signing" instead of
+"speaking" when **Signed** is chosen. Self-assessments, not CEFR certification. "First
+language" is a separate tick box and a user may tick it for more than one language.
+
+**How custom entries display:** custom skills and languages appear exactly like catalogue
+entries on the user's profile, Summary and (later) CVs, with the same "Self-declared"
+badge. They are not marked as inferior. The data keeps the distinction between custom
+and catalogue entries, and **both** are intended to be available to future employer search
+and matching (M3), subject to normal data-quality controls and the user's privacy and
+consent settings.
+
+#### Catalogue curation from custom entries (replaces the proposed suggestion queue, D-064)
+
+There is **no approval queue for users.** Instead, IAZ improves the catalogue from what
+people actually write:
+
+**`catalogue_terms`**: `id`, `kind` (`skill` | `language`), `term_key` (normalised),
+`sample` (one representative spelling, ≤ 80), `status` (`open` | `added` | `aliased` |
+`dismissed`), `resulting_skill_id?` / `resulting_language_id?`, `reviewed_by?` (set null),
+`reviewed_at?`, `review_note?` (internal, ≤ 500), timestamps. Unique (`kind`, `term_key`).
+**This table holds no user identifiers.** The number of users is counted live from the
+profile tables. A term enters the review list **only when 3 or more users** use it. This
+threshold is **only a trigger for anonymous, aggregated catalogue review** (so a reviewer
+cannot single out an individual from a rare term). It is **never** a condition for
+displaying or using a custom entry: a skill or language used by one person is shown and
+usable exactly like any other (D-069).
+
+- **Standardise:** the catalogue team creates a skill (or, for languages, adds an entry
+  via the D-045 config + seeder) or adds the term as an alias of an existing skill.
+- **Effect on profiles:** standardisation **never silently replaces or removes** a user's
+  original entry. Users with that custom entry see "This is now in the catalogue: link
+  it?". Linking is **their choice**, keeps their proficiency and is one click. Nothing
+  changes on a profile automatically, and a dismissed term stays on profiles unchanged.
+- **Dismiss:** for terms that are not catalogue material (for example a job title). This
+  has **no effect on any profile** and sends no message to anyone.
+- **Abuse:** offensive or harmful text in custom entries is handled by the platform's
+  abuse-reporting and moderation process (M10 requirement, D-067), not by pre-approval.
+  Stage 4 applies ordinary safeguards: plain text only, length limits, rate limits,
+  rendered escaped.
+
+#### Catalogue administration (D-056)
+
+IAZ admin workspace (`/app/admin/skills`, `/app/admin/catalogue-terms`, needs
+`skills.catalogue.manage`, held by `iaz_catalogue_editor`, `iaz_admin` and `super_admin`,
+D-071): manage categories (create, edit, status); search and filter skills; create and edit skills (name,
+category, type, description); add and remove aliases; change status (active, inactive,
+retired, with optional replacement); review frequent custom terms (add, alias, dismiss).
+No automatic merging of skills on user profiles. Skills reporting and analytics are M10.
+
+#### Deletion, retirement and history
+
+| Data | Behaviour |
+|---|---|
+| Skill, category, language | Never deleted once referenced (FK restrict); retired instead |
+| Alias | May be removed by IAZ (audited) |
+| `talent_skills`, `talent_languages` (catalogue or custom) | User edits and removes freely (removal confirmed in the UI); field-free audit entry kept; removed with the account |
+| `catalogue_terms` | Contains no personal data; kept as catalogue history |
+
+#### Stage 4 API (`/api/v1`, D-057, D-069)
+
+Youth routes: `auth:sanctum`, `active`, `verified`, `can:workspace.talent.access`; owned
+records resolved within the user's data (404 otherwise). Writes return `{data, completeness}`
+like Stage 3. **Approved change from §2 (D-057, D-069):** individual record endpoints replace
+the earlier "`PUT` replace set" (finer audit, no lost updates between tabs, consistent with Stage 3).
+
+| Endpoint | Body / notes | Rate limit |
+|---|---|---|
+| `GET reference/skill-categories` | Active categories | — |
+| `GET reference/skills?search=&category=&limit=` | Active skills only; `search` ≥ 2 characters or `category`; names and aliases, case-insensitive, prefix matches first; returns `id`, `name`, `category`, `type`, `matched_alias?`; `limit` ≤ 20 | `reference-search` 60/min/user |
+| `GET me/talent/skills` | Catalogue and custom entries; retired skills include `replaced_by`; custom entries include `catalogue_match?` when the term is now in the catalogue | — |
+| `POST me/talent/skills` | `{skill_id}` **or** `{custom_name}`, plus `proficiency, experience?, is_top?`; inactive/retired skill → 422; duplicate → 422; 51st → 422; 6th top → 422 | `talent-profile` (30/min) |
+| `PATCH me/talent/skills/{id}` | Partial (D-054): `proficiency`, `experience`, `is_top`, `custom_name` (custom only), or `skill_id` (only to link a custom entry to its catalogue match or a retired skill to its replacement) | `talent-profile` |
+| `DELETE me/talent/skills/{id}` | 204 | `talent-profile` |
+| `GET/POST me/talent/languages`, `PATCH/DELETE …/{id}`, `PUT …/order` | `{language_id}` **or** `{custom_name}`, plus `mode, level, written, is_first_language`; duplicate → 422; 16th → 422; exact-set reorder; `PATCH` may link a custom entry to a reference language at the user's request | `talent-profile` |
+
+Admin routes: `auth:sanctum`, `active`, `verified`, `can:workspace.admin.access`,
+`can:skills.catalogue.manage`; rate limit `catalogue-admin` 60/min/user.
+
+| Endpoint | Notes |
+|---|---|
+| `GET admin/skills?search=&status=&category=` | All statuses, paginated |
+| `POST admin/skills`, `PATCH admin/skills/{id}` | Name, category, type, description, status, replacement; slug generated once, never editable |
+| `POST admin/skills/{id}/aliases`, `DELETE admin/skills/{id}/aliases/{alias}` | Collision with any name or alias → 422 |
+| `GET admin/catalogue-terms?kind=&status=` | Terms used by ≥ 3 users (review trigger only); counts only, no identities |
+| `POST admin/catalogue-terms/{id}/add`, `…/alias`, `…/dismiss`, `…/reopen` | Catalogue changes only; never edits profiles |
+
+**Audit events** (field names and record ids only, never typed text or values):
+`talent.skill_added|updated|removed|linked`, `talent.language_added|updated|removed|reordered|linked`,
+`catalogue.skill_created|updated|status_changed`, `catalogue.alias_added|removed`,
+`catalogue.term_added|aliased|dismissed|reopened`.
+
+**Privacy:** skills and languages are private profile data, visible only to the owner in M2
+(employer discovery with consent is M3, D-042). Custom text is stored as plain text and
+rendered escaped. Catalogue reviewers see aggregated terms only. The Stage 8 data export
+includes skills and languages, custom ones included.
+
+#### Stage 4 frontend
+
+Within the existing My Talent Profile layout and design system (no workspace redesign, no new
+dependencies):
+
+- **Skills** (`/app/talent/profile/skills`; the "Later update" tab becomes available):
+  - "Self-declared" note; empty state "No skills added yet", with guidance to add the
+    strongest skills first.
+  - **One search box for everything:** an accessible combobox (WAI-ARIA 1.2 pattern, built on
+    the existing `Input`): debounced search from 2 characters; catalogue results show the
+    name, category and "also known as …"; skills already added show "Added"; the last
+    option is always **"Add '<what you typed>' as your own skill"**, so a missing catalogue
+    entry never stops the user. A live region announces the result count; fully keyboard operable.
+  - Proficiency radio buttons with the definitions, optional experience, "Top skill" box
+    (disabled with an explanation at 5).
+  - Cards: name, category (catalogue only), proficiency, experience, "Top skill" and
+    "Self-declared" badges, Edit and Remove (on-page confirmation, as in Stage 3).
+  - Optional prompts, never blocking: "This is now in the catalogue: link it?" for custom
+    entries; "No longer in the catalogue" with "Switch to <replacement>" for retired skills.
+- **Languages** (`/app/talent/profile/languages`, a separate tab after Skills, approved): the
+  same search pattern over the existing languages plus "Add '<typed>' as your language";
+  "Spoken" or "Signed"; two simple level questions with definitions; "This is a first
+  language" box (any number); ordered list with Move up/down.
+- **Summary:** Skills (top skills first, with proficiency) and Languages (with levels and
+  first-language marker).
+- **Admin:** skills catalogue list/edit and frequent-terms review, in the existing admin
+  workspace layout (pattern of the role-requests page).
+- **Mobile and accessibility:** 390 px without horizontal scrolling; all controls labelled;
+  errors linked to fields; touch targets ≥ 44 px; axe WCAG 2.1 A/AA with no serious or critical
+  violations on every new page (empty, filled, desktop, mobile).
+
+#### Profile completion in Stage 4 (D-070)
+
+**Unchanged: the existing 8-item calculation (D-050) is retained.** Skills and languages
+are available profile sections but **not** completion requirements; no ninth or tenth
+item is added and no existing user's percentage changes. Stage 4 does not change
+`ProfileCompleteness`; the existing tests keep asserting the same 8 items and
+percentages, and a new test confirms that adding skills or languages leaves the
+percentage unchanged. Any future change to the completeness
+model must be a deliberate, documented decision that considers existing users.
+
+#### Delivery (D-061, D-069)
+
+| Checkpoint | Contents | Commit |
+|---|---|---|
+| **4.1 Skills and Languages** | Catalogue tables and seed (categories, starter skills, aliases), skill search, user skills and languages (catalogue and custom), Skills and Languages tabs, Summary | Its own implementation commit after IAZ review of 4.1 |
+| **4.2 Catalogue administration and aggregated review** | `skills.catalogue.manage` holder role, admin skills and alias screens, `catalogue_terms` review, the "now in the catalogue: link it?" prompt | Its own implementation commit after IAZ review of 4.2 |
+
+Each checkpoint has its own report, regression, browser evidence and approval gate.
+
 ### Documents and CVs
 
 | Table | Key columns |
@@ -170,8 +508,8 @@ Owned records are resolved **within the signed-in user's data** (another user's 
 | `GET/PUT me/talent-profile` | Personal profile |
 | `GET me/talent/completeness` | Checklist and guidance, computed server-side |
 | `GET/POST me/talent/{education,certifications,experiences,projects,links}`, `PATCH/DELETE …/{id}`, `PUT …/order` | Owned collections |
-| `PUT me/talent/skills`, `PUT me/talent/languages` | Replace sets |
-| `POST me/talent/skill-suggestions` | Moderated suggestions |
+| `me/talent/skills`, `me/talent/languages` | Individual record endpoints in §1b (replacing "PUT replace set", D-057, D-069) |
+| ~~`me/talent/skill-suggestions`~~ | Withdrawn (D-064): users add custom skills directly; see §1b |
 | `GET reference/{industries,provinces,languages}`, `GET reference/skills?search=` | Signed-in users; cached |
 | `POST me/documents` (multipart), `GET me/documents`, `GET …/{id}/download`, `DELETE …/{id}` | Download returns a 5-minute signed URL **only if `scan_status = clean`** |
 | `POST/DELETE me/talent/{collection}/{id}/evidence/{document}` | Attach/detach evidence |
@@ -185,7 +523,7 @@ Owned records are resolved **within the signed-in user's data** (another user's 
 | `POST admin/talent/search` `{query, reason}` | `talent.registry.view`; minimal results (name, category, province); one access-log entry per search |
 | `POST admin/talent/{user}/profile-access` `{reason}` | `talent.registry.view`; returns the profile; logged (actor, subject, resource, time, reason) |
 | `POST admin/talent/{user}/documents/{document}/access` `{reason}` | **`talent.registry.documents.view`** (separate permission); clean documents only; 5-minute URL; rate-limited; logged separately |
-| `GET admin/skill-suggestions`, `POST …/{id}/approve`, `…/reject` | `skills.catalogue.manage` |
+| `admin/skills`, `admin/catalogue-terms` (add, alias, dismiss) | `skills.catalogue.manage`; catalogue only, never edits profiles; see §1b |
 
 **Mobile readiness:** the same JSON endpoints serve a future mobile app via Sanctum tokens (D-022).
 
@@ -196,7 +534,7 @@ Owned records are resolved **within the signed-in user's data** (another user's 
 | `talent.profile.manage` | `youth` |
 | `talent.registry.view` | new staff role **IAZ Registry Officer** only |
 | `talent.registry.documents.view` | new staff role **IAZ Verification Officer** only (also has `talent.registry.view`) |
-| `skills.catalogue.manage` | `iaz_admin`, `super_admin` |
+| `skills.catalogue.manage` | `iaz_catalogue_editor` (new staff role, assigned and revoked only by `super_admin`), `iaz_admin`, `super_admin` (D-071) |
 
 The registry roles (**IAZ Registry Officer**, **IAZ Verification Officer**, names approved)
 are **not** held by `iaz_staff`, `iaz_admin` or `super_admin` by default. Only a
@@ -337,8 +675,8 @@ changed files, test counts and browser evidence; **IAZ approval before the next 
 | 1 | Sidebar layout, Overview shell, Coming soon routes, settings in layout | 8 sidebar items render on every `/app/talent/*` page with the current one marked `aria-current`; at ≤ 1023 px the sidebar is replaced by a drawer that opens, closes (Escape and link click) and traps focus; Overview shows a welcome and *Coming soon* panels with no figures; 4 module routes and `/app/talent/settings` load for Youth; non-Youth users get *Access denied* on every new route; `/app/account` still works; no new dependencies; other workspaces unchanged |
 | 2 | Personal profile, reference data, privacy and consent, completeness | New profile is `private`; profile CRUD validated (422 on bad input); provinces seeded (10); districts not shown until an approved ZamStats import exists; discoverable impossible without consent (API test); withdrawal reverts to private atomically; consent records reject UPDATE/DELETE (trigger test); no IP/UA stored; completeness returns missing items and never a "score"; ownership tests 404 for other users |
 | 3 | Education and certifications | See the Stage 3 criteria list below (D-048 to D-051) |
-| 4 | Skills catalogue, skills, languages, suggestions | IAZ starter catalogue seeded with `source = iaz`; search returns active skills only; duplicate skill per user rejected; proficiency validated; suggestions visible only to the proposer until approved; approve/reject needs `skills.catalogue.manage` (403 otherwise); `external_scheme`/`external_code` columns present and unused |
-| 5 | Experience, projects, links | All 8 experience types and 5 project types accepted, others 422; links `https://` only (`javascript:`, `http:`, `data:` rejected); links rendered with `rel="noopener noreferrer nofollow"`; ownership suite passes |
+| 4 | Skills catalogue, skills, languages, suggestions | **Final list below (D-055 to D-070); two checkpoints, 4.1 and 4.2.** Earlier summary (superseded): IAZ starter catalogue seeded with `source = iaz`; search returns active skills only; duplicate skill per user rejected; proficiency validated; suggestions visible only to the proposer until approved; approve/reject needs `skills.catalogue.manage` (403 otherwise); `external_scheme`/`external_code` columns present and unused |
+| 5 | Experience, projects, links | *(D-068: informal work to be added as a type in the Stage 5 plan, which will update this criterion.)* All 8 experience types and 5 project types accepted, others 422; links `https://` only (`javascript:`, `http:`, `data:` rejected); links rendered with `rel="noopener noreferrer nofollow"`; ownership suite passes |
 | 6 | Private documents and ClamAV | ClamAV service pinned by digest with a 2 GiB limit; EICAR upload → `infected`, object removed; clean PDF → `clean`; scanner stopped → `pending`/`failed` and **no** download possible (fail closed, test); renamed `.exe`, `.docm`, `.doc`, > 5 MB and over-quota uploads rejected; download URL expires ≤ 5 min and only for the owner; in-use document deletion refused with usage list; tombstone keeps audit links; peak memory recorded |
 | 7 | CVs, versions, PDF | Upload lifecycle follows §4 exactly (pending/failed/infected never usable or primary: API + trigger tests); every UPDATE on `cv_versions` rejected by the database (all 7 fields); profile edit leaves saved versions byte-identical (snapshot hash test); refresh changes only the draft; version numbers never reused; deleting the primary clears the pointer with no auto-promotion; dompdf renders all templates, escapes injected HTML, makes no network requests (test), downloads as `attachment` |
 | 8 | Registry roles, access log, data export, accessibility, docs | IAZ Registry Officer and IAZ Verification Officer roles exist, assignable only by a super administrator; no default role holds registry permissions; search, profile access and document access each require a reason (422 without) and write one log entry with actor, subject, resource, time, reason; document access refused without `talent.registry.documents.view`; youth sees their access history; data export contains only the user's data; axe reports **no serious or critical violations** on every M2 page; full E2E journey passes |
@@ -357,6 +695,25 @@ changed files, test counts and browser evidence; **IAZ approval before the next 
 10. Axe finds no serious or critical violations on the Education and Certifications pages (empty and filled, desktop and mobile).
 11. No new dependencies; no Stage 4+ functionality; Stage 2 privacy and consent tests unchanged (only completion numbers in Stage 2 tests updated for 8 items and rounding).
 12. Gate: full M0/M1/Stage 1/Stage 2 regression green; Pint, lint, typecheck clean; stage report with browser evidence; IAZ approval before Stage 4.
+
+### Stage 4 acceptance criteria (final, ready for IAZ implementation approval)
+
+Criteria 1–6 and 8–12 apply at checkpoint 4.1; criterion 7 and the admin parts of 9 and 12 at checkpoint 4.2; 13 and 14 at both.
+
+1. **Catalogue:** the 13 IAZ-approved categories (with definitions) and the starter skills seeded with `source = iaz`; seeding twice changes nothing and never overwrites catalogue-team edits or deletes; `external_scheme` / `external_code` / `external_uri` present and unused.
+2. **Catalogue duplicates (API and database):** a skill or alias whose normalised form equals any existing name or alias is refused (unique index or trigger violation); `C++`, `C#`, `.NET` and `C` stay distinct; slug changes rejected by the database.
+3. **Search:** only active skills returned; matches names and aliases case-insensitively; inactive and retired never returned; fewer than 2 characters without a category → 422; result limit ≤ 20.
+4. **Low barrier (D-062, D-064, D-065, D-069):** a user can add a custom skill and a custom language, used by nobody else, and see and edit it immediately with no IAZ action; no endpoint, status, flag or threshold holds or hides a profile entry.
+5. **User skills:** exactly one of catalogue skill or custom name (API and CHECK); only active catalogue skills can be newly chosen; duplicates per user (same skill, or same normalised custom name) → 422 and unique violation; proficiency and experience limited to the defined values (API and CHECK); the 51st skill and 6th top skill → 422; partial `PATCH` per D-054; linking a custom entry to a catalogue skill, or a retired skill to its replacement, happens only at the user's own request.
+6. **Languages:** exactly one of existing language or custom name (API and CHECK); `mode` spoken or signed; `level` and `written` validated (API and CHECK); several first languages allowed; duplicates per user → 422 and unique violation; the 16th → 422; exact-set reorder (422 otherwise); the `languages` reference table is unchanged.
+7. **Catalogue administration and review (4.2):** skills, aliases and term-review endpoints need `skills.catalogue.manage` (403 for roles without it, 401 for guests); **no admin action edits or removes any profile entry** (test: profiles byte-identical after standardise, alias, dismiss, retire); term review shows counts only, no user identities, and lists only terms used by ≥ 3 users, while a term used by 1 user remains displayed and usable on that user's profile.
+8. **Ownership suite** for skills and languages: another user's id → 404 for read, update, delete, link and reorder, with their data unchanged; guests 401; non-Youth and unverified 403; suspended signed out.
+9. **Audit:** every event listed in §1b recorded with field names and ids only; no custom text or proficiency values in audit metadata.
+10. **Completion unchanged (D-070):** still the 8 items of D-050; adding or removing skills and languages never changes the percentage; all existing completion tests pass unmodified.
+11. **Wording (D-066):** every skill and language shows "Self-declared"; no page states or implies that IAZ has checked or certified an entry.
+12. **Accessibility:** the search combobox, including the "add as your own" option, is fully keyboard operable with announced results; axe finds no serious or critical violations on Skills, Languages (and, at 4.2, the admin catalogue pages), empty and filled, desktop and mobile; no horizontal scrolling at 390 px.
+13. **Scope:** no new dependencies or database extensions; no ESCO integration; no verification workflow; no Stage 5+ functionality; Stage 2 and 3 behaviour, tests and completion numbers unchanged.
+14. **Gate (each checkpoint):** full M0/M1/Stage 1–3 regression green; Pint, lint, typecheck and build clean; migrations roll back and re-apply; checkpoint report with browser evidence; IAZ approval before the next checkpoint or stage; one implementation commit per checkpoint.
 
 ## 9. Dependencies (approved in principle; each installed only in its stage)
 

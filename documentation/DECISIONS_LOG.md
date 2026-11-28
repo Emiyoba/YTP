@@ -582,3 +582,227 @@ and `PATCH me/talent/certifications/{id}` now use conventional partial updates:
 
 Later owned collections (experience, projects) reuse the same mechanism
 (`MergesStoredRecord`).
+
+
+---
+
+## Stage 4 decisions
+
+Proposed on 2026-11-28 and resolved by IAZ direction the same day (see D-069, D-070).
+Stage 4 remains **not started** until IAZ gives implementation approval.
+
+### D-055 — Skills taxonomy structure
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ) as amended by D-064 and D-069 · categories approved (D-072)
+One level of IAZ-managed **categories** (13 approved, D-072) plus a
+**type** per skill (`technical` or `transferable`), replacing the earlier single
+`category` enum (technical, digital, soft, industry-specific), which mixed two ideas.
+Each skill has a UUID (used for all future matching), an immutable slug, an editable
+display name, and the unused `external_*` columns from D-036 for a later ESCO mapping.
+The starter catalogue (about 200 skills, drafted for IAZ review) is seeded insert-only;
+after that the database, maintained by IAZ, is the source of truth.
+**IAZ to decide:** the category list; approval of the starter catalogue before production.
+
+### D-056 — Catalogue maintenance, aliases and duplicate prevention
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ) as amended by D-064 and D-069
+Aliases are supported. Names and aliases are compared by a normalised key (case,
+spacing and punctuation folded, keeping `+`, `#` and `.` inside words), unique across
+both names and aliases at database level. Statuses: active, inactive, retired; retired
+skills may name a replacement; nothing is deleted once referenced. User profiles are
+never changed automatically by a catalogue change (no automatic merge). Stage 4 includes
+minimal catalogue screens in the IAZ admin workspace (search, create, edit, aliases,
+status); skills reporting is M10. No external classification is integrated in Stage 4.
+
+### D-057 — User skills
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ) as amended by D-064 and D-069
+Skills are chosen only from the active catalogue, self-assessed on four proficiency
+levels with plain definitions, with optional experience in bands (under 1, 1–2, 3–5,
+over 5 years) instead of exact years (less false precision). Up to **5 top skills**; at
+most **50** skills; one entry per skill. Always self-declared (badge); no verification
+columns, endorsements or evidence in M2. **Change from M2_PLAN §2:** per-item endpoints
+(add, partial update, remove) replace "`PUT` replace set".
+
+### D-058 — Languages on the profile
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ) as amended by D-065 and D-069 (signed or spoken mode; levels become `level` and `written`)
+Uses the existing `languages` table (no duplicate table). Separate **spoken or signed** and
+**written** levels (written includes "does not read or write"), and a separate
+**first language** flag instead of "native" as a level. At most **15** languages,
+user-ordered, one entry per language. Users cannot suggest languages in Stage 4; IAZ
+extends the list under D-045.
+**IAZ to decide:** whether to add further languages before launch, for example **Zambian
+Sign Language** and other Zambian languages not in the initial 12 (no list is invented here).
+
+### D-059 — Skill suggestions and moderation
+**Date:** 2026-11-28 · **Status:** **Superseded by D-064** before approval (an approval queue would gate profiles, contrary to D-062). Kept for the record
+Statuses: pending, needs clarification (at most 2 rounds), approved, mapped to an existing
+skill, rejected (reason required), withdrawn. Exact duplicates are refused at submission;
+near duplicates need confirmation (computed in PHP; no database extension). Identical
+suggestions are grouped and decided once. Reviewers hold `skills.catalogue.manage`
+(`iaz_admin`, `super_admin`), see no proposer identity and cannot decide their own
+suggestion. A suggestion never appears as a profile skill; on approval or mapping the
+skill is added to the proposer's profile only if they opted in. Status is shown in-app;
+no email in Stage 4. Limits: 5 open and 10 per 24 hours per user.
+**IAZ to decide:** reviewer roles (keep `iaz_admin` and `super_admin`, or a dedicated
+catalogue role); whether proposers should be emailed about decisions in a later stage.
+
+### D-060 — Profile completion with skills
+**Date:** 2026-11-28 · **Status:** **Superseded by D-070** (completion stays at 8 items). Kept for the record
+Completion becomes **9 equally weighted items**: the current 8 plus "at least one skill".
+Languages and certifications remain optional; counts of skills, languages or
+certifications never increase the percentage. Normal rounding (8/9 = 89%). Unchanged
+principle: an indication of information supplied, shown only to the user, never a
+rating, never stored or shared with employers.
+**Alternative for IAZ:** 10 items, adding "at least one language".
+
+### D-061 — Stage 4 delivery and scope
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ) as amended by D-064 and D-069 (separate implementation commit per checkpoint)
+Stage 4 is delivered as one stage with an internal checkpoint: 4.1 catalogue, user
+skills and languages; 4.2 suggestions, moderation and admin catalogue screens. One
+implementation commit after IAZ approval of the completed stage (or one per part, if
+IAZ prefers). No new dependencies or database extensions; the searchable selector is
+built on the existing components. Out of scope: education and certification changes,
+experience, projects, documents, CVs, employer discovery, AI matching, payments, ESCO
+integration and any M3+ functionality.
+**Amended by D-064:** part 4.2 becomes custom entries, de-identified term review and the
+admin catalogue screens (no suggestion queue).
+
+
+---
+
+## Product principle and related decisions
+
+D-062, D-063, D-066 and D-067 record the product direction **accepted** by IAZ
+(2026-11-28). D-064, D-065 and D-068 apply it to Stage 4 and to later stages and were
+accepted by IAZ direction on the same day (D-069). None of them changes the
+approved architecture, M0, M1 or M2 Stages 1–3.
+
+### D-062 — Product principle: low barriers, user-controlled profiles, employer-led assessment
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ)
+**Low barriers to entry. User-controlled talent profiles. Employer-led assessment.**
+Youth users register, build and maintain profiles and reach opportunities without
+unnecessary administrative approval or compulsory verification. IAZ provides the
+platform, maintains its integrity and facilitates connections; employers independently
+assess candidates and decide suitability. This is a product-policy clarification, not an
+architecture change; milestones and stages are not renumbered. See M2_PLAN §0.
+
+### D-063 — Users control their own profile content
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ)
+Users enter, edit and remove their own skills, languages, education, certifications,
+experience (employment, internships, volunteering, freelance and informal work),
+projects, portfolios, achievements and CVs, subject to ordinary validation, ownership,
+privacy and platform-integrity safeguards. Ordinary profile changes never require IAZ
+approval or supporting evidence. Completed work already conforms (D-051: records are
+self-declared with no review step).
+
+### D-064 — Custom skills; catalogue curation without gatekeeping
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ), clarified by D-069 · **Amends** D-055, D-056, D-057 · **Supersedes** D-059
+Users may add a skill **in their own words** when it is not in the catalogue; it appears
+on their profile immediately, with the same "Self-declared" badge (completion is
+unchanged, D-070). A profile entry is either a catalogue skill or a custom name, never both,
+unique per user. The moderated suggestion queue proposed in D-059 is withdrawn: instead,
+IAZ reviews **aggregated, de-identified** custom terms (shown only when used by at least
+3 users; a review trigger only, never a display condition, D-069) and may add them to the catalogue or as aliases. Users are
+then *offered* a one-click link to the catalogue entry; profiles are never changed
+automatically, and dismissing a term affects no profile. Catalogue administration
+supports consistency, search, filtering and future matching and must not become a
+gatekeeping mechanism.
+
+### D-065 — Custom languages
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ), clarified by D-069 · **Amends** D-058
+The existing `languages` table remains the reference list (no duplicate table), but a
+user whose language is missing may enter it in their own words, with the same levels and
+first-language flag. Frequent custom language terms feed the same de-identified review,
+and IAZ extends the reference list under D-045. A missing language never stops a user
+describing their language ability.
+
+### D-066 — Self-declared information is labelled as such; IAZ certifies nothing by default
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ)
+All user-entered information is presented as **self-declared**. No page, CV, export or
+employer view may state or imply that IAZ has checked or certified a user's skills,
+experience or qualifications. If an independent verification or credential is offered in
+future (M3 or later), it is optional, never a precondition, and shown clearly separately
+from self-declared information. Self-assessed proficiency is never presented as a
+credential.
+
+### D-067 — Employer-led assessment and IAZ's role
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ)
+Employers review profiles and CVs, interview candidates, request evidence, check
+references and conduct practical assessments; they carry out their own due diligence.
+Profiles reach employers only within the user's visibility and consent settings (D-042).
+IAZ is responsible for platform governance, catalogue maintenance, opportunity
+facilitation, privacy, security, abuse reporting and proportionate moderation of
+harmful or unlawful content. IAZ is not an approval step for ordinary profile activity.
+
+### D-068 — Requirements recorded for Stages 5–7, M3 and M10
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ) as product-direction guidance; each stage planned and approved separately; nothing implemented
+- **Stage 5:** user-managed employment, internship, volunteering, freelance and informal
+  experience, projects (portfolios, achievements) and links, without approval or evidence.
+  The Stage 5 plan adds an informal-work type and updates its criterion accordingly.
+- **Stage 6:** evidence uploads stay optional; scanning gates downloads, not profile entries.
+- **Stage 7:** CVs fully user-controlled; no IAZ endorsement, seal or "verified" wording.
+- **M3:** applying never requires verification or a catalogue match; employer views state
+  that information is self-declared and employers make their own assessment; any
+  verification is optional and separate (D-051 is read accordingly); evidence or
+  reference requests go through the user, who decides what to share.
+- **M10:** abuse reporting and proportionate moderation (report, review, remove, appeal)
+  instead of pre-approval; catalogue analytics on aggregated, de-identified data.
+
+
+### D-069 — Stage 4 final directions: custom entries, catalogue governance, delivery
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ)
+- **Skills:** users select catalogue skills or enter missing skills in their own words;
+  custom skills appear on the profile immediately, without IAZ approval. Up to 50 skills
+  and 5 optional top skills, with normal validation.
+- **Threshold:** the 3-user threshold (D-064) is **only** the trigger for anonymous,
+  aggregated catalogue review. It is never a condition for displaying or using an entry.
+- **Standardisation:** IAZ may standardise common terms and add them to the catalogue, but
+  never silently replaces or removes a user's original entry; linking is the user's choice.
+- **Governance:** IAZ approves the initial categories (13, D-072) and their definitions. A
+  designated IAZ team reviews and maintains the starter catalogue as an operational
+  responsibility under IAZ-approved rules; no Board approval for individual skills or
+  aliases. The distinction between custom and catalogue entries is retained; both are
+  intended for future employer search and matching, subject to data-quality and privacy
+  controls.
+- **Languages:** users select reference languages or enter missing ones, usable
+  immediately; IAZ may standardise later; several first languages; simple levels; signed
+  communication distinguished from spoken (`mode`: spoken or signed); no waiting for IAZ.
+- **API and delivery:** individual record endpoints (not collection replacement); separate
+  Languages tab; two checkpoints, **4.1 Skills and Languages** and **4.2 Catalogue
+  administration and aggregated catalogue review**, each with its own review and
+  implementation commit.
+**Resolved:** category definitions (D-072); catalogue team role (D-071).
+
+### D-070 — Profile completion stays at eight items
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ) · **Supersedes** D-060
+The 8-item calculation of D-050 is retained. Skills and languages are available profile
+sections but not completion requirements; no ninth or tenth item is added, and no
+existing user's percentage is reduced. Any future change to the completeness model must be
+a deliberate, documented decision that considers its effect on existing users.
+
+### D-071 — IAZ Catalogue Editor role and final Stage 4 parameters
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ)
+- New staff role **`iaz_catalogue_editor`** ("IAZ Catalogue Editor", admin workspace)
+  with `workspace.admin.access` and `skills.catalogue.manage` only. Only `super_admin`
+  can assign or revoke it; nobody can assign it to themselves (D-021, D-042).
+- The permission covers skill categories, skills, aliases, duplicate relationships
+  (aliases and retired-skill replacements) and the aggregated custom-term review.
+  It grants **no** ability to view or modify individual users' profiles, private
+  documents or CVs; catalogue endpoints never return or change profile data.
+- Every catalogue action is audited (`catalogue.*` events: actor, record id, field
+  names). `iaz_admin` and `super_admin` keep the permission. This is the only
+  RBAC change; no wider role-management redesign. Delivered in checkpoint 4.2.
+- Categories become catalogue data (seeded insert-only, then maintained in the admin
+  screens) rather than config-only reference data, so the role can maintain them.
+- Retained: experience bands (under 1, 1–2, 3–5, over 5 years); at most 15 language
+  entries per user in total, catalogue and custom alike, with no separate restriction on
+  custom languages; three language levels; several first languages; spoken or signed mode.
+
+### D-072 — Stage 4 plan approved; 13 skill categories
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ)
+The M2 Stage 4 plan (M2_PLAN revision 5, §1b) is approved, with D-055 to D-058, D-061 and
+D-064 to D-071 and all parameters as reported. IAZ approves the 12 proposed skill categories
+and their definitions and adds a 13th: **Transport, logistics and supply chain** (moving,
+storing and distributing people and goods, including driving, transport operations, fleet
+management, warehousing, inventory control, freight, cargo handling, clearing and
+forwarding, distribution and supply chain coordination). Procurement administration stays
+under Business, finance and administration. Implementation proceeds with checkpoint 4.1
+only; 4.1 and 4.2 are each reviewed and committed separately.
