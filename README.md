@@ -8,9 +8,9 @@ internships, paid skills work, mentorship, learning and career guidance.
 Essential youth services are free; optional features are funded through
 subscriptions and YTP Credits.
 
-> **Current status: Milestone M0 (Project Foundation) — partially complete.**
-> The Next.js frontend is built and tested. The Laravel API and Docker
-> services are pending installation of WSL2 and Docker Desktop.
+> **Current status: Milestone M0 (Project Foundation), in review.**
+> Next.js frontend, Laravel API skeleton and local Docker services are built
+> and tested. Phase B awaits IAZ approval.
 > See [documentation/DEVELOPMENT_ROADMAP.md](documentation/DEVELOPMENT_ROADMAP.md).
 
 ## Repository layout
@@ -19,19 +19,34 @@ subscriptions and YTP Credits.
 iazportal/
 ├── apps/
 │   ├── web/                 Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui
-│   └── api/                 Laravel REST API (pending — Docker phase of M0)
+│   └── api/                 Laravel 13 REST API (/api/v1)
 ├── infrastructure/
-│   ├── docker/              Dockerfiles and service config (pending)
+│   ├── docker/              Dockerfiles and service config
 │   └── scripts/             Developer helper scripts
 ├── documentation/           Architecture, setup, environment, roadmap, decisions
+├── docker-compose.yml       Local services (PostgreSQL, Redis, MinIO, Mailpit, API, web)
 ├── .env.example             Root environment template (no real secrets)
 ├── Makefile                 Task shortcuts (requires `make`; see below)
 └── README.md
 ```
 
-`docker-compose.yml` will be added at the repository root in the Docker phase of M0.
+## Quick start (full stack)
 
-## Quick start (frontend only, available now)
+Requirements: Docker Desktop (WSL2 backend).
+
+```powershell
+Copy-Item .env.example .env                  # first time; set local passwords
+Copy-Item appsapi.env.example appsapi.env
+docker compose run --rm --no-deps api php artisan key:generate
+docker compose up -d --build                 # every time
+docker compose exec api php artisan migrate  # first time
+```
+
+Then open http://localhost:3000 (web), http://localhost:3000/status (web → API),
+http://localhost:8000/api/v1/health (API) and http://localhost:8025 (Mailpit).
+Full details: [DEVELOPMENT_SETUP.md](documentation/DEVELOPMENT_SETUP.md).
+
+## Quick start (frontend only)
 
 Requirements: Node.js 24 or newer, npm.
 
@@ -51,7 +66,8 @@ npm run build      # Production build
 npm run check      # All of the above
 ```
 
-On Windows without `make`, run `infrastructure/scripts/check-web.ps1` for the same checks.
+On Windows without `make`, run `infrastructure/scripts/check-web.ps1` for the same checks,
+and `infrastructure/scripts/check-stack.ps1` for the Docker stack and API tests.
 
 ## Documentation
 

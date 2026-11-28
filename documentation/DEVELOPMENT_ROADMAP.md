@@ -5,7 +5,7 @@ Monetised modules are built only after the payment and credit ledgers (M4).
 
 | # | Milestone | Scope | Status |
 |---|---|---|---|
-| **M0** | **Project foundation** | Monorepo, web app, Docker services, Laravel API skeleton, docs | **In progress** |
+| **M0** | **Project foundation** | Monorepo, web app, Docker services, Laravel API skeleton, docs | **In review** (Phase B awaiting approval) |
 | M1 | Identity, RBAC, audit | Registration, email verification, Sanctum auth, roles, policies, audit log | Not started |
 | M2 | Talent Registry | Profiles, skills taxonomy, education, private document uploads | Not started |
 | M3 | Jobs and Internships | Employer organisations, verification, postings, applications, moderation | Not started |
@@ -36,20 +36,46 @@ Monetised modules are built only after the payment and credit ledgers (M4).
 | README, Makefile (web targets), Windows check script | Done | Check script run end to end (pass). Makefile untested: `make` not installed |
 | Documentation (6 documents) | Drafted | Review by IAZ pending |
 
-### Phase B — requires WSL2 and Docker Desktop (pending)
+### Phase B — Docker services and Laravel API (2026-11-28) — awaiting IAZ review, not committed
 
-| Item | Status |
+| Item | Status | Verified by |
+|---|---|---|
+| WSL2 and Docker Desktop installed | Done | `docker run --rm hello-world` |
+| `docker-compose.yml`: PostgreSQL, Redis, MinIO (+ init), Mailpit, API, nginx, queue, web | Done | `docker compose config`; all 8 long-running services healthy |
+| Persistent volumes, health checks, one network, ports on 127.0.0.1 only | Done | `docker compose ps`; `down`/`up` cycle kept migrations |
+| PHP 8.5 FPM image (pdo_pgsql, redis, intl, zip, gd, bcmath, pcntl, OPcache, Composer) | Done | `php -m` in image |
+| Laravel 13.44.1 with PostgreSQL 18 and Redis 8 | Done | Migrations on PostgreSQL; integration tests |
+| Sanctum 4.5 configured (stateful API, CORS with credentials, CSRF cookie); no auth endpoints | Done | Feature tests |
+| `/api/v1` routing, JSON errors, JSON logs to stderr | Done | Feature tests |
+| `GET /api/v1/health` with database, Redis and storage checks + tests | Done | Feature + integration tests; Redis-stopped test returns 503 |
+| MinIO buckets (private/public) + least-privilege app user | Done | Integration tests (private 403 anonymous, public readable) |
+| Mailpit wiring and test mail (direct and through the queue) | Done | Integration test; queued mail arrived in Mailpit |
+| Queue worker (Redis) | Done | Queued mailable processed |
+| Next.js API configuration (`src/lib/api.ts`) and `/status` page | Done | 9 new Vitest tests; `/status` shows Operational end to end |
+| Makefile Docker targets, `check-stack.ps1` | Done | Script run end to end (pass). Makefile untested: `make` not installed |
+| CI workflow (GitHub Actions) | Pending — requires the IAZ GitHub repository |
+| M0 completion report | Delivered in chat 2026-11-28; pending IAZ review |
+
+#### Phase B test results (2026-11-28)
+
+| Suite | Result |
 |---|---|
-| WSL2 and Docker Desktop installed | **Blocked — needs administrator installation** |
-| `docker-compose.yml`: PostgreSQL, Redis, MinIO, Mailpit, API, queue, web | Pending |
-| Persistent volumes, health checks, internal network, localhost-only ports | Pending |
-| PHP Dockerfile (pdo_pgsql, redis, intl, zip, gd, bcmath, opcache, Composer) | Pending |
-| Laravel install with PostgreSQL and Redis | Pending |
-| Sanctum installed and configured (no auth endpoints) | Pending |
-| `/api/v1` routing, JSON exceptions, logging | Pending |
-| `GET /api/v1/health` with dependency checks + tests | Pending |
-| MinIO buckets (private/public) bootstrap | Pending |
-| Mailpit wiring and test mail | Pending |
-| Makefile Docker targets | Pending |
-| CI workflow (GitHub Actions) | Pending — requires a remote repository decision |
-| M0 completion report | Pending |
+| API (PHPUnit 12, PostgreSQL `ytp_test`) | 18 passed (61 assertions): 6 configuration, 4 health, 8 integration |
+| API code style (Pint) | Pass |
+| Web (Vitest) | 30 passed (21 Phase A + 9 new) |
+| Web lint / typecheck / production build | Pass |
+| `check-stack.ps1` | Pass |
+
+## M11 — Production hardening checklist (open items)
+
+The M0 Docker stack is **local development only** and must not be deployed
+as-is. Items recorded so far; each must be closed before launch:
+
+| # | Item | Local (M0) setting | Production requirement |
+|---|---|---|---|
+| H-1 | PHP-FPM environment exposure | `clear_env = no` (`infrastructure/docker/php/fpm/zz-ytp.conf`) passes every container env var, including DB/Redis/S3 credentials, into PHP's `$_SERVER` | Production image sets `clear_env = yes` and passes only required variables explicitly (`env[NAME] = $NAME`), or reads them from a secret manager; verify no secret is reachable through error pages, logs or `phpinfo()` |
+| H-2 | Debug mode | `APP_DEBUG=true`, `LOG_LEVEL=debug` (`apps/api/.env.example`) | `APP_DEBUG=false`, `APP_ENV=production`, log level `info` or higher; a deployment check that fails if debug is on |
+| H-3 | Secret handling | Random local passwords in git-ignored `.env` files; visible to `docker inspect` | Secrets only in the hosting platform's secret manager; unique per environment; rotation procedure; never baked into images; `APP_KEY` generated per environment and backed up securely |
+| H-4 | Production environment configuration | Dev servers (`next dev`, Composer dev dependencies, OPcache timestamp validation), HTTP, `SESSION_SECURE_COOKIE=false`, `localhost` domains, Mailpit, MinIO | Production images (`next build`/`start`, `composer install --no-dev -o`, `config:cache`/`route:cache`, OPcache without timestamp validation); HTTPS only; secure cookies on the real parent domain; real SMTP provider; managed S3 storage; CORS and Sanctum stateful domains limited to production origins |
+| H-5 | Exposed services | Ports published on `127.0.0.1` for local tools | Only the HTTPS entry point is public; database, Redis and storage on private networks |
+| H-6 | Image pinning | MinIO pinned by digest; other images on minor-version tags | All production images pinned by digest and scanned for vulnerabilities |

@@ -20,12 +20,12 @@ flowchart LR
 | Component | Technology | Status |
 |---|---|---|
 | Web frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, shadcn/ui | **Built** (public pages) |
-| API | Laravel (current stable), PHP in Docker | Planned (M0 Docker phase) |
-| Database | PostgreSQL | Planned |
-| Cache / queues | Redis | Planned |
-| Object storage | S3-compatible (MinIO locally) | Planned |
-| Local mail | Mailpit | Planned |
-| Container runtime | Docker Desktop with WSL2 | Planned (installation pending) |
+| API | Laravel 13.44, PHP 8.5 FPM + nginx 1.29 in Docker | **Built** (skeleton, `/api/v1/health`) |
+| Database | PostgreSQL 18 | **Built** (local) |
+| Cache / queues / sessions | Redis 8 | **Built** (local) |
+| Object storage | S3-compatible (MinIO locally, D-014) | **Built** (local buckets) |
+| Local mail | Mailpit 1.34 | **Built** |
+| Container runtime | Docker Desktop 4.100 with WSL2 | **Built** |
 
 ## 2. Repository structure (monorepo)
 
@@ -35,7 +35,7 @@ apps/api                 Laravel API
 infrastructure/docker    Dockerfiles, nginx config, bucket bootstrap
 infrastructure/scripts   Helper scripts
 documentation            Project documentation
-docker-compose.yml       Local service orchestration (planned)
+docker-compose.yml       Local service orchestration
 ```
 
 The two applications are deployed independently and communicate only over
@@ -60,7 +60,7 @@ Public routes: `/`, `/about`, `/opportunities`, `/marketplace`, `/mentorship`,
 `/learning`, `/login`, `/register`. Login and registration forms are disabled
 placeholders until M1.
 
-## 4. Backend (apps/api) — Planned
+## 4. Backend (apps/api) — Skeleton built in M0; modules from M1
 
 ### 4.1 Modular structure
 
@@ -81,7 +81,7 @@ writing to another module's tables.
 - Base path `/api/v1`; JSON only; consistent error envelope.
 - FormRequest validation on every endpoint.
 - API Resources for output (no raw models).
-- `GET /api/v1/health` reports app, database, Redis and storage status (M0).
+- `GET /api/v1/health` reports app, database, Redis and storage status. **Built**; contract in DECISIONS_LOG D-019.
 
 ### 4.3 Authentication and authorisation
 
@@ -94,7 +94,10 @@ writing to another module's tables.
 
 ### 4.4 Data
 
-- **UUID** primary keys (time-ordered) on every table.
+- **UUID** primary keys (time-ordered) on every **domain** table (users, profiles,
+  jobs, orders, ledgers, …). Laravel framework infrastructure tables (queue jobs,
+  failed jobs, job batches, cache, sessions, Sanctum token IDs, migrations) keep
+  their required/default key types (DECISIONS_LOG D-018).
 - PostgreSQL with migrations only; no manual schema changes.
 - Money stored as **integer minor units** (ngwee) with an explicit currency (`ZMW`). No floats.
 
@@ -135,8 +138,24 @@ Provider interface with server-held API key; queued jobs, rate limiting,
 credit metering and minimal personal data in prompts. No provider is called
 until IAZ approves the integration and costs.
 
-## 7. Local environment — Planned (M0 Docker phase)
+## 7. Local environment — Built (M0 Phase B)
 
-Docker Compose services: `postgres`, `redis`, `minio`, `mailpit`, `api`
-(PHP-FPM + nginx), `queue`, `web`. Named volumes for persistence, health checks
-on every service, an internal network, and published ports bound to `127.0.0.1` only.
+Docker Compose services: `postgres`, `redis`, `minio` (+ one-shot `minio-init`),
+`mailpit`, `api` (PHP-FPM), `nginx`, `queue`, `web`. Named volumes for data and
+for dependencies (D-015), health checks on every service, one bridge network,
+and published ports bound to `127.0.0.1` only. Secrets come only from the root
+`.env` (D-016). Details: `documentation/DEVELOPMENT_SETUP.md`.
+
+```mermaid
+flowchart LR
+  H[Browser on host] -->|127.0.0.1:3000| WEB[web<br/>Next.js dev]
+  H -->|127.0.0.1:8000| NG[nginx]
+  WEB -->|API_INTERNAL_URL<br/>http://nginx/api/v1| NG
+  NG -->|FastCGI :9000| API[api<br/>PHP-FPM / Laravel]
+  Q[queue worker] --> R
+  API --> PG[(postgres)]
+  API --> R[(redis)]
+  API --> MI[(minio)]
+  API --> MP[mailpit]
+  Q --> MP
+```

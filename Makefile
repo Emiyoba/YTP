@@ -1,22 +1,54 @@
 # Youth Talent Portal - developer task shortcuts.
 #
 # Requires GNU make (available in WSL2 / Linux / macOS). On Windows without
-# make, use infrastructure/scripts/check-web.ps1 or run the npm scripts directly.
-#
-# Docker targets (up, down, logs, api-test, migrate, ...) are added in the
-# Docker phase of M0.
+# make, run the docker compose / npm commands shown below directly, or use
+# infrastructure/scripts/check-web.ps1 and check-stack.ps1.
 
 WEB_DIR := apps/web
+DC      := docker compose
+ARTISAN := $(DC) exec api php artisan
 
-.PHONY: help web-install web-dev web-lint web-typecheck web-test web-build web-check
+.PHONY: help up down restart ps logs migrate api-test api-pint api-shell \
+        check web-install web-dev web-lint web-typecheck web-test web-build web-check
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
 
+# ---- Docker stack ----
+up: ## Build and start every service in the background
+	$(DC) up -d --build
+
+down: ## Stop and remove containers (data volumes are kept)
+	$(DC) down
+
+restart: ## Restart every service
+	$(DC) restart
+
+ps: ## Show service status and health
+	$(DC) ps
+
+logs: ## Follow logs of all services (Ctrl+C to stop)
+	$(DC) logs -f --tail=100
+
+migrate: ## Run database migrations (development database)
+	$(ARTISAN) migrate
+
+api-test: ## Run API tests (Unit, Feature, Integration) against ytp_test
+	$(ARTISAN) test
+
+api-pint: ## Check API code style
+	$(DC) exec api ./vendor/bin/pint --test
+
+api-shell: ## Open a shell in the API container
+	$(DC) exec api sh
+
+check: api-test api-pint web-check ## Run every check (stack must be up)
+
+# ---- Web app (runs on the host) ----
 web-install: ## Install web dependencies from the lockfile
 	cd $(WEB_DIR) && npm ci
 
-web-dev: ## Run the Next.js dev server on http://localhost:3000
+web-dev: ## Run the Next.js dev server on the host (stop the `web` container first)
 	cd $(WEB_DIR) && npm run dev
 
 web-lint: ## Lint the web app

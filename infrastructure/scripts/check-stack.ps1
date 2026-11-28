@@ -1,0 +1,50 @@
+<#
+.SYNOPSIS
+  Verifies the local Docker stack: service health, API health endpoint,
+  web -> API connection, API test suite (incl. integration) and Pint style.
+  Windows equivalent of `make check`.
+.DESCRIPTION
+  Assumes the stack is running (`docker compose up -d --build`).
+  Read-only apart from the API test suite, which only uses the ytp_test database.
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File infrastructure\scripts\check-stack.ps1
+#>
+$ErrorActionPreference = 'Stop'
+$root = Join-Path $PSScriptRoot '..\..' | Resolve-Path
+Push-Location $root
+try {
+    Write-Host '==> Service health'
+    $services = docker compose ps --format '{{.Service}}|{{.Health}}'
+    if ($LASTEXITCODE -ne 0) { throw 'docker compose ps failed (is Docker Desktop running?)' }
+    $expected = 'postgres', 'redis', 'minio', 'mailpit', 'api', 'nginx', 'queue', 'web'
+    foreach ($name in $expected) {
+        $line = $services | Where-Object { $_ -like "$name|*" }
+        if (-not $line) { throw "Service '$name' is not running" }
+        $health = ($line -split '\|')[1]
+        if ($health -ne 'healthy') { throw "Service '$name' is '$health', expected 'healthy'" }
+        Write-Host "    $name healthy"
+    }
+
+    Write-Host '==> GET http://localhost:8000/api/v1/health'
+    $health = Invoke-RestMethod -Uri 'http://localhost:8000/api/v1/health' -TimeoutSec 15
+    if ($health.status -ne 'ok') { throw "API health is '$($health.status)'" }
+    $health.checks.PSObject.Properties | ForEach-Object { Write-Host "    $($_.Name): $($_.Value.status)" }
+
+    Write-Host '==> GET http://localhost:3000/status (web -> API)'
+    $page = Invoke-WebRequest -Uri 'http://localhost:3000/status' -UseBasicParsing -TimeoutSec 60
+    if ($page.Content -notmatch 'Operational') { throw 'Status page does not report the API as operational' }
+    Write-Host '    Operational'
+
+    Write-Host '==> API tests (Unit, Feature, Integration)'
+    docker compose exec -T api php artisan test
+    if ($LASTEXITCODE -ne 0) { throw 'API tests failed' }
+
+    Write-Host '==> API code style (Pint)'
+    docker compose exec -T api ./vendor/bin/pint --test
+    if ($LASTEXITCODE -ne 0) { throw 'Pint reported style issues' }
+
+    Write-Host 'All stack checks passed.' -ForegroundColor Green
+}
+finally {
+    Pop-Location
+}

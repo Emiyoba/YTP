@@ -1,19 +1,16 @@
-# Docker infrastructure — pending
+# Docker infrastructure
 
-Created in the **Docker phase of M0** (requires WSL2 + Docker Desktop).
-
-Planned contents:
+Used by the root `docker-compose.yml`. See `documentation/DEVELOPMENT_SETUP.md`.
 
 | Path | Purpose |
 |---|---|
-| `php/Dockerfile` | PHP-FPM image with pdo_pgsql, redis, intl, zip, gd, bcmath, opcache, Composer |
-| `nginx/default.conf` | Serves the Laravel API |
-| `web/Dockerfile` | Node image for the Next.js app |
-| `minio/` | Bucket bootstrap (private and public buckets) |
+| `php/Dockerfile` | PHP 8.5 FPM (Alpine) with pdo_pgsql, pgsql, redis, intl, zip, gd, bcmath, pcntl, OPcache and Composer. Image `ytp-php:dev`, used by `api` and `queue` |
+| `php/entrypoint.sh` | Runs `composer install` into the `vendor` volume when `composer.lock` changes (D-015) |
+| `php/conf.d/ytp.ini` | PHP and OPcache settings (development) |
+| `php/fpm/zz-ytp.conf` | FPM pool: `/fpm-ping` health probe, worker output to logs |
+| `nginx/default.conf` | Serves `apps/api/public`; only `index.php` executes; dotfiles denied |
+| `postgres/init/` | First-start scripts: creates the `<db>_test` database |
+| `minio/bootstrap.sh` | Idempotent: private and public buckets, anonymous-read on public only, least-privilege `ytp-app` policy and app user |
 
-The root `docker-compose.yml` will define: `postgres`, `redis`, `minio`,
-`mailpit`, `api` (php-fpm + nginx), `queue` and `web`, with named volumes,
-health checks, an internal network, and only the necessary ports published
-to `127.0.0.1`.
-
-Nothing in this directory is implemented yet.
+The web service uses the stock `node:24-alpine` image; no Dockerfile is needed
+for development. Production images are planned for M11.
