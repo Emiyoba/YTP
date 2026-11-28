@@ -838,3 +838,147 @@ incident. Test commands in the container pass both variables explicitly. A local
   text (as D-053).
 - **Tests:** E2E catalogue rows are named "E2E …" and removed by the E2E teardown
   after the test accounts.
+
+### D-075 — Custom-entry moderation: decisions (checkpoint 4.3)
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ); approach approved in principle, implementation not yet authorised
+- Exact normalised custom terms may be restricted with one of five reasons: abusive or
+  insulting language; discriminatory or hateful language; sexually explicit content;
+  threatening content; other prohibited content.
+- Only `iaz_admin` and `super_admin` hold the new `content.moderate` permission;
+  catalogue editors do not.
+- The owner's notice reads: "This skill is hidden from other users because it may not
+  comply with YTP's content guidelines. You can edit it or request an IAZ review."
+- Appeals are in-app only; no email notifications in the first implementation.
+- A prohibited-content clause for the terms of use is drafted (M2_PLAN §1c) for separate
+  IAZ and legal review; it is not adopted by this decision.
+- Reporting by other users is a separately designed M3 feature.
+
+**Further IAZ decisions (2026-11-28, on the seven design questions):**
+1. Per-entry exceptions are approved: they cover only the exact appealed wording on that
+   entry, never other users' entries, and end when the wording changes. The moderator, time
+   and rationale are recorded, and the owner is told that the exception applies only to
+   that entry.
+2. Registry officers get no automatic access: in Stage 8 they see the same filtered content
+   as other third parties. Any exceptional investigative access is a separate,
+   permission-controlled and audited Stage 8 decision, outside 4.3.
+3. Appellants may see the decision note written for them, which must not expose internal
+   deliberations, personal information or security-sensitive details. Internal notes are
+   separate and visible only to moderators.
+4. On account deletion, appeal records are kept anonymised: identifying details and the
+   account link are removed, and the minimum moderation history is kept. Retention periods
+   and deletion treatment need IAZ and data-protection review before production; no final
+   retention period is decided.
+5. The language notice reads: "This language is hidden from other users because it may not
+   comply with YTP's content guidelines. You can edit it or request an IAZ review."
+6. Provisionally, one pending appeal per entry and at most 10 appeal submissions per user
+   in any rolling 24 hours, enforced server-side. Superseded and withdrawn appeals are not
+   pending, and edits must not bypass the limit.
+7. A catalogue name that exactly matches an active restricted wording cannot be created or
+   activated. The validation message is neutral, and catalogue editors get no access to
+   moderation records or appellants.
+
+**Final IAZ decisions (2026-11-28):**
+1. The exception notice reads: "IAZ reviewed this entry and approved it for visibility.
+   This exception applies only to this entry and its current wording. Editing the entry
+   ends the exception." It is an exception to the visibility restriction, not certification
+   or verification (D-066).
+2. Wording snapshots are kept after account deletion for moderation history, are flagged
+   for data-protection and retention review, and can be redacted where legally or
+   operationally required, with an audit trail that keeps no copy of the text. No final
+   retention period is decided.
+3. Moderation queues show a pseudonymous case reference, not the appellant's name. Identity
+   is shown only with a documented reason, and that access is audited. Catalogue editors and
+   `iaz_staff` stay excluded from moderation information.
+4. A wording that also exists as a catalogue name or alias may be restricted. The moderator
+   is warned that only custom entries are affected; the restriction is not blocked.
+5. A restriction's reason may be corrected without lifting it. The correction is audited
+   (previous and new reason, moderator, time, rationale), the restriction keeps its
+   identity and history, and existing valid exceptions remain.
+6. The limit of 10 appeal submissions per user per rolling 24 hours, counting all
+   submissions including withdrawn and superseded ones, is confirmed. It is shown to users,
+   and a retry time is returned when it is reached.
+
+**Further IAZ decisions (2026-11-29):**
+7. Redaction needs two people: an authorised moderator requests it, and a *different*
+   `super_admin` approves it. Nobody approves their own request, including a `super_admin`.
+   The request, approval, rationales, timestamps and outcome are recorded, and the redacted
+   wording is never copied into the audit trail or any other record.
+8. Appellants are told in-app when their identity is accessed: that an authorised
+   moderator accessed it, with the date and case reference, and no further investigation
+   details. The notice may be delayed only for a documented legal or safety reason; the
+   reason and the eventual notice are recorded and audited.
+9. Owners can see and quote their own case references. A case reference never grants
+   access to another person's case or moderation information.
+
+10. Production must have at least two named, active `super_admin` accounts so that
+    redaction always has independent two-person approval; a `super_admin` never approves
+    their own request. An account-recovery and succession procedure is required before
+    launch. This does not authorise recreating the development super administrator.
+11. Delayed identity notices are reviewed every 30 calendar days. Each continued delay needs
+    a fresh documented legal or safety justification and an audit event, and the notice is
+    released as soon as the justification no longer applies. No absolute maximum delay.
+12. If the appellant's account no longer exists, the notice is recorded as
+    `not_deliverable`, with the fact that the account was deleted and its audit event kept.
+    Accounts are not recreated, and no contact details are kept in order to deliver notices.
+
+13. If no authorised moderator renews a delay with a fresh justification by its 30-day
+    deadline, the notice is released automatically. The release, its time and reason are
+    audited, and the user is told through the normal in-app notice, or the notice is
+    recorded as `not_deliverable` if the account was deleted. The automated process is
+    idempotent: it never releases or notifies twice. Moderators may renew before the
+    deadline, under the existing authorisation and audit rules.
+
+**Explicitly unresolved:** retention periods and the treatment of anonymised appeals,
+wording snapshots, decision notes, internal notes and identity-access logs, and any broader
+erasure process beyond the appeal snapshot (IAZ data-protection review); the
+prohibited-content clause (separate IAZ and legal review; not adopted policy).
+
+### D-076 — Custom-entry moderation: detailed design (checkpoint 4.3), revision 6
+**Date:** 2026-11-28 · **Status:** Proposed (awaiting IAZ approval; M2_PLAN §1c)
+- **Restrictions** are global and exact, kept in `content_restrictions` (no user identifiers,
+  history kept, a new row each time a wording is restricted again), separate from the
+  anonymous `catalogue_terms` review. Catalogue entries and aliases are never affected.
+  Restricting a wording that is also a catalogue name or alias is allowed after a warning.
+  Reasons can be corrected (`content_restriction_reason_changes`, audited) without lifting.
+  Lifting is explicit and warns that all matching entries may become visible again.
+- **Exceptions** (`moderation_exceptions`) are tied to one restriction record, one entry
+  and the hash of the exact appealed wording. They end on edit, deletion, lifting or account
+  deletion, are never reactivated, survive reason corrections, and never override a newer
+  restriction of the same wording. The owner's notice says the exception concerns visibility
+  only, not verification. Appeals never lift a restriction.
+- **Appeals** keep a wording snapshot. Redaction needs two people: a moderator requests it
+  and a different `super_admin` approves it (`moderation_redaction_requests`; a database CHECK
+  stops self-approval). It removes **only the appeal's snapshot**: the owner's entry, the
+  restriction record and exception hashes are not altered, so copies may remain, and the
+  design never claims full erasure. The process writes no copy of the wording to the audit log
+  or any other record. Broader erasure is a separate, audited data-protection process, subject
+  to IAZ's review. Production keeps at least two named, active `super_admin`s, with a
+  recovery and succession procedure (M11 checklist). Editing
+  supersedes and deleting withdraws a pending appeal; decisions never apply to a different
+  wording. Limits: one pending per entry, and 10 submissions per rolling 24 hours counting
+  every submission, with a retry time. Notes for the owner are kept separate from internal
+  notes.
+- **Access:** only `content.moderate` holders (`iaz_admin`, `super_admin`) see moderation
+  data, and the queue is pseudonymous (case references). Revealing identity needs a
+  documented reason and is recorded in `moderation_identity_access` and the audit log.
+  The appellant is told in-app when their identity is accessed (date and case reference); a
+  delay needs a documented legal or safety reason, is reviewed every 30 days with a fresh
+  justification before the deadline (`moderation_notice_delay_reviews`, audited), ends as soon
+  as the reason no longer applies, and is released automatically at the deadline if not
+  renewed (idempotent scheduled command plus a read-time backstop; audited). This uses a
+  `scheduler` service in Docker Compose (same image, no new dependencies), approved in
+  principle (2026-11-29). Notices for deleted accounts are recorded as `not_deliverable`.
+  Owners see their own status, appeals and case references; a case reference is never an
+  access key. Catalogue editors and `iaz_staff` see nothing of moderation; catalogue editors
+  only meet a neutral message when a catalogue name matches an active restriction.
+- **Visibility filter:** the single mandatory filter covers third-party API responses,
+  profile views, search and discovery, employer views, and CV generation and export
+  (requirements recorded for Stage 7, Stage 8 and M3), enforced by an architecture test.
+  Owners always see their own entries. Nothing is deleted or rewritten.
+- **Account deletion:** appeals are anonymised (user link, entry link and message removed;
+  decisions and the wording snapshot kept). Retention and the treatment of moderation
+  records are flagged for IAZ data-protection review, and the prohibited-content clause
+  awaits separate legal review; neither is decided by this design. Exception hashes are not
+  necessarily anonymous (short or predictable wording can be guessed and tested against
+  them); the review must decide the retention and deletion of hashes of ended exceptions,
+  as distinct from those still needed to match active exceptions.

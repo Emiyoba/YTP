@@ -5,7 +5,8 @@ one stage at a time; each stage needs IAZ review before the next starts.
 **Revision:** 4 (2026-11-28): rev. 3 + Stage 3 decisions (education and certifications).
 **Product principle (accepted 2026-11-28, D-062):** low barriers to entry, user-controlled talent profiles, employer-led assessment (§0).
 **Revision 5 (2026-11-28, Stage 4 plan approved by IAZ, D-072; implementation in two checkpoints):** Stage 4 design in §1b and acceptance criteria (D-055 to D-058, D-061, D-064, D-065, D-069, D-070), and guidance for later stages (§0a, D-068).
-**Decisions:** DECISIONS_LOG D-031 to D-058 and D-061 to D-072 (accepted); D-059 and D-060 superseded. Open items: §0b.
+**Revision 6 (2026-11-29, proposed; awaiting IAZ approval):** adds the proposed checkpoint 4.3 custom-entry moderation design (§1c) and its associated decisions (D-075 accepted; D-076 proposed). Not implemented.
+**Decisions:** DECISIONS_LOG D-031 to D-058 and D-061 to D-075 (accepted); D-076 (proposed, checkpoint 4.3); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -455,9 +456,316 @@ model must be a deliberate, documented decision that considers existing users.
 | Checkpoint | Contents | Commit |
 |---|---|---|
 | **4.1 Skills and Languages** | Catalogue tables and seed (categories, starter skills, aliases), skill search, user skills and languages (catalogue and custom), Skills and Languages tabs, Summary | Its own implementation commit after IAZ review of 4.1 |
-| **4.2 Catalogue administration and aggregated review** | `skills.catalogue.manage` holder role, admin skills and alias screens, `catalogue_terms` review, the "now in the catalogue: link it?" prompt | Its own implementation commit after IAZ review of 4.2 |
+| **4.2 Catalogue administration and aggregated review** | `skills.catalogue.manage` holder role, admin skills and alias screens, `catalogue_terms` review, the "now in the catalogue: link it?" prompt | Committed `97b1f92` |
+| **4.3 Custom-entry moderation** (proposed, §1c) | Exact-term restrictions, owner notices, appeals, the mandatory visibility filter | Its own commit, only after IAZ authorises implementation |
 
 Each checkpoint has its own report, regression, browser evidence and approval gate.
+
+#### 1c. Checkpoint 4.3: custom-entry moderation, PROPOSED design (D-075, D-076)
+
+> **Status:** approach and policy decisions accepted by IAZ (D-075); this detailed design
+> (D-076, revision 6) awaits IAZ approval. **Not implemented.** Reporting by other users is a
+> separate M3 feature. Exceptional registry access is a separate Stage 8 question (outside 4.3).
+
+**Principle:** ordinary custom skills and languages stay immediately available with no approval.
+Only *exact* custom wordings that IAZ has restricted are hidden from other people. Nothing is
+ever deleted or rewritten. Owners always see their own entries, with the restriction and appeal
+status, and can edit, remove or appeal them.
+
+**Data** (one new migration; completed migrations unchanged)
+
+| Table | Columns and rules |
+|---|---|
+| `content_restrictions` | `id`, `kind` (`skill` \| `language`), `term_key` (exact normalised wording), `reason` (5 codes), `internal_note?` (moderators only, ≤ 500), `status` (`active` \| `lifted`), `restricted_by`, `restricted_at`, `lifted_by?`, `lifted_at?`, `lift_internal_note?`. One **active** restriction per (`kind`, `term_key`) (partial unique index). Lifting keeps the row; restricting the same wording again creates a **new** row. No user identifiers. Separate from the anonymous `catalogue_terms` review |
+| `content_restriction_reason_changes` | `id`, `restriction_id` (FK), `previous_reason`, `new_reason`, `rationale` (≤ 500), `changed_by`, `changed_at`. Append-only history of reason corrections; the restriction keeps its identity |
+| `moderation_appeals` | `id`, `case_reference` (pseudonymous, unique, random, for example `MOD-7K3Q9X`; shown to moderators instead of a name and to the owner for their own case; never an access key), `user_id?` (owner; set NULL on anonymisation), `entry_type`, `entry_id?` (set NULL when the entry is deleted or the account is anonymised), `restriction_id` (FK, restrict), `wording?` (exact snapshot at submission; NULL only after redaction), `term_key?` (NULL only after redaction), `message?` (owner's, ≤ 500; cleared on anonymisation), `status` (`pending` \| `upheld` \| `exception_granted` \| `withdrawn` \| `superseded`), `decided_by?`, `decided_at?`, `decision_note_for_owner?` (≤ 500, shown to the appellant), `internal_note?` (≤ 500, moderators only), `anonymised_at?`, `redacted_at?`, `redaction_request_id?` (FK to the approved request), timestamps. CHECK: `wording` and `term_key` may be NULL only when `redacted_at` is set. Partial unique index: one `pending` appeal per (`entry_type`, `entry_id`) |
+| `moderation_exceptions` | `id`, `appeal_id` (FK), `restriction_id` (FK), `entry_type`, `entry_id?`, `wording_sha256` (hash of the exact appealed wording, so the text is not stored a second time), `rationale` (moderator, ≤ 500), `granted_by`, `granted_at`, `status` (`active` \| `ended`), `ended_at?`, `end_reason?` (`wording_changed` \| `entry_deleted` \| `restriction_lifted` \| `account_deleted`). Ended exceptions are never reactivated |
+| `moderation_redaction_requests` | `id`, `appeal_id` (FK), `requested_by`, `redaction_reason` (`legal_requirement` \| `operational_requirement` \| `data_subject_request`), `request_rationale` (≤ 500), `requested_at`, `status` (`pending` \| `approved` \| `rejected` \| `cancelled`), `decided_by?`, `decided_at?`, `decision_rationale?` (≤ 500). CHECK `decided_by <> requested_by`. Never contains the wording |
+| `moderation_identity_access` | `id`, `appeal_id` (FK), `actor_id`, `reason` (required, 10–500), `created_at`, `notice_status` (`sent` \| `delayed` \| `not_deliverable`), `delay_basis?` (`legal` \| `safety`), `delay_reason?` (≤ 500), `delay_review_due_at?`, `notified_at?`, `released_by?` (NULL for an automatic release), `release_type?` (`moderator` \| `automatic`), `not_deliverable_reason?` (`account_deleted`), `not_deliverable_at?`. Append-only for the access itself; only the notice fields change |
+| `moderation_notice_delay_reviews` | `id`, `identity_access_id` (FK), `reviewed_by`, `basis` (`legal` \| `safety`), `justification` (≤ 500, fresh for each review), `reviewed_at`, `next_review_due_at`. Append-only history of each 30-day continuation |
+
+Reason codes (D-075): `abusive` Abusive or insulting language · `discriminatory` Discriminatory or
+hateful language · `sexually_explicit` Sexually explicit content · `threatening` Threatening content
+· `other` Other prohibited content.
+
+**Rules**
+
+1. **Exact match, global, custom entries only.** A restriction matches a custom entry when the
+   entry's normalised key equals `term_key` exactly, never part of a word. It affects **every**
+   matching custom entry of that kind. Catalogue skills and listed languages are never affected.
+   The restrict screen says: "This hides every custom entry with exactly this wording from other
+   users."
+2. **Saving and rewording.** Every new or edited custom entry is checked at save time. It is always
+   saved and shown to its owner; if it matches an active restriction, it is hidden from others and
+   the notice appears straight away.
+3. **Visible to others** (the single mandatory filter, `TalentContentVisibility::visibleToOthers()`):
+   an entry is visible to others if it is a catalogue entry, or its key matches no **active**
+   restriction, or it has an **active exception** whose `restriction_id` is the current active
+   restriction, whose `entry_id` is this entry, and whose `wording_sha256` equals the hash of the
+   entry's current wording exactly. An exception granted under an older (lifted) restriction never overrides a new
+   restriction for the same wording.
+4. **Owner notices** (accessible: text label, not colour alone, announced to screen readers):
+   - Hidden skill (D-075): "This skill is hidden from other users because it may not comply with
+     YTP's content guidelines. You can edit it or request an IAZ review."
+   - Hidden language (D-075): "This language is hidden from other users because it may not comply
+     with YTP's content guidelines. You can edit it or request an IAZ review."
+   - Appeal pending: "Review requested."
+   - Appeal upheld: the decision note written for the owner, if any.
+   - Exception granted (D-075): "IAZ reviewed this entry and approved it for visibility. This
+     exception applies only to this entry and its current wording. Editing the entry ends the
+     exception." This is an exception to the visibility restriction only. It is **not**
+     certification or verification of the skill or language: the entry keeps its "Self-declared"
+     label (D-066).
+5. **Appeals never lift a restriction.** A moderator decides either *upheld* (the entry stays
+   hidden) or *exception granted*. An exception covers only that entry, with exactly the appealed
+   wording, under that restriction record, and never affects other users' entries. The moderator,
+   time and rationale are recorded. Lifting a restriction is a separate, explicit action with the
+   warning: "All custom entries with exactly this wording may become visible to other users again."
+6. **Changes while an appeal is pending, or after an exception.** The appeal keeps its wording
+   snapshot.
+   - The owner edits the wording: a pending appeal becomes `superseded` and an active exception
+     ends (`wording_changed`). The new wording is checked afresh; if it is still restricted, the
+     owner may appeal again (within the limits).
+   - The owner deletes the entry: a pending appeal becomes `withdrawn` and an active exception ends
+     (`entry_deleted`). `entry_id` is set to NULL and the records are kept.
+   - The owner withdraws the appeal: `withdrawn`.
+   - The restriction is lifted: pending appeals become `superseded` and exceptions end
+     (`restriction_lifted`).
+   - A decision always refers to the snapshot wording. It can never apply to a different wording.
+7. **Appeal limits** (D-075): one pending appeal per entry, and at most 10 appeal submissions per
+   user in any rolling 24 hours. The count includes every submission, including withdrawn and
+   superseded ones, so repeated edits cannot bypass it. Enforced server-side. The appeal form
+   says: "You can request up to 10 reviews in any 24 hours." When the limit is reached the API
+   returns 429 with a `Retry-After` header and `retry_at` (when the oldest counted submission
+   leaves the 24-hour window), and the page says when the user can try again.
+8. **Decision notes.** `decision_note_for_owner` is shown to the appellant. The moderator screen
+   reminds: "Visible to the user. Do not include internal discussion, personal information or
+   security details." `internal_note` fields are visible only to `content.moderate` holders.
+9. **Catalogue conflict safeguard.** Catalogue managers cannot create a skill name or alias, rename
+   a skill, or reactivate a skill or alias whose normalised form exactly matches an **active**
+   restriction of kind `skill`. They receive a neutral message: "This name can't be used in the
+   catalogue. Choose a different name." It reveals nothing about usage, users or moderation, and
+   catalogue editors see no restriction records. Restricted wordings also drop out of the anonymous
+   catalogue review list without explanation. (Listed languages come from configuration (D-045):
+   the configuration review checks them.)
+10. **No disclosure of usage.** Restrict and lift responses are identical whether or not anyone uses
+    the wording. Moderation listings show no usage counts.
+11. **Account deletion** (D-075, retention to be reviewed): appeals are anonymised rather than
+    deleted. `user_id` and `entry_id` are set to NULL, `message` is cleared and `anonymised_at` is
+    set. Status, reasons, decisions, decision notes, the wording snapshot and timestamps are kept
+    as the minimum moderation history, and exceptions end (`account_deleted`). **The wording
+    snapshot, decision notes and retention periods are flagged for IAZ data-protection and
+    retention review before production;** no final retention period is set here.
+12. **Redaction (two-person control, D-075).** Where legally or operationally required:
+    - a `content.moderate` holder **requests** redaction of an appeal's wording snapshot, giving a
+      reason code and rationale;
+    - a **different `super_admin`** approves or rejects it with a rationale. The requester can never
+      approve their own request, even as a `super_admin` (enforced in the API and by a database
+      CHECK). Production must have **at least two named, active `super_admin` accounts** so
+      independent approval is always possible (see "Operational requirements" below);
+    - on approval, the appeal's snapshot (`moderation_appeals.wording` and `term_key`) is cleared,
+      `redacted_at` and `redaction_request_id` are set, and the appeal shows "Wording redacted
+      from this appeal".
+
+    **Scope:** this redacts **only the historical wording snapshot held by the appeal**. It does
+    not delete or alter the owner's original skill or language entry, the global restriction
+    record (`content_restrictions.term_key`), or the one-way hash in any exception
+    (`moderation_exceptions.wording_sha256`, still needed to match an active exception). Copies of
+    the wording may therefore remain in those records, and neither the screens nor the API say
+    that the wording has been erased everywhere. A broader erasure request (for example, to remove
+    every copy, including the profile entry or restriction record) goes through a **separate,
+    audited data-protection process**, subject to IAZ's data-protection review and applicable
+    obligations; it is not part of 4.3.
+
+    The request, approval or rejection, rationales, timestamps and outcome are recorded in
+    `moderation_redaction_requests`. The redaction process never writes the wording into the
+    request, the audit log or any other record, so the audit trail does not reproduce the redacted
+    snapshot. Audit entries (`moderation.redaction_requested`, `…_approved`, `…_rejected`,
+    `…_cancelled`) hold ids, actors and reason codes only.
+13. **Pseudonymous queue.** The appeals queue shows a case reference, the appealed entry type,
+    wording snapshot, message, restriction reason and the case's history, but **not** the
+    appellant's name. If identity is genuinely needed for one case, the moderator enters a
+    documented reason (10–500 characters). The access is recorded in `moderation_identity_access`
+    and audited (`moderation.identity_revealed`), and only then are the name and email shown.
+14. **Restricting a wording that is also in the catalogue.** Allowed. If the exact wording is also
+    an IAZ catalogue name or alias, the moderator sees a warning before confirming: "This wording
+    is also a catalogue skill or alias. The restriction affects custom entries only; the catalogue
+    entry and its aliases are not affected." The restriction is never blocked for this reason.
+15. **Correcting a restriction reason.** A moderator can correct the reason without lifting and
+    re-creating the restriction. The restriction keeps its id and history; the previous and new
+    reason, moderator, time and rationale are recorded in `content_restriction_reason_changes` and
+    audited (`moderation.reason_corrected`). Existing valid exceptions stay in force. Lifting
+    remains a separate action.
+16. **Identity-access notice (D-075).** The appellant is told in-app, on their own moderation
+    page: "An authorised IAZ moderator accessed your identity for case MOD-7K3Q9X on 29 Nov
+    2026." No investigation details are given. The notice is sent at the time of access unless the
+    moderator records a documented **legal or safety** reason for delaying it (`delay_basis`,
+    `delay_reason`, audited as `moderation.identity_notice_delayed`). Delay reasons are never
+    shown to the appellant.
+    - **30-day review (D-075):** each delayed notice has `delay_review_due_at` 30 calendar days
+      ahead. **Before** that deadline a `content.moderate` holder may renew the delay with a
+      **fresh** legal or safety justification (`moderation_notice_delay_reviews`, audited as
+      `moderation.identity_notice_delay_renewed`), which sets the next deadline 30 days later.
+      Renewal at or after the deadline is refused (409). There is no absolute maximum delay.
+    - **Release by a moderator** as soon as the justification no longer applies (`release_type`
+      `moderator`, `released_by`, `notified_at`, audited as `moderation.identity_notice_sent`).
+    - **Automatic release at the deadline (D-075):** if no renewal has been recorded by
+      `delay_review_due_at`, the notice is released automatically (`release_type` `automatic`,
+      `released_by` NULL, `notified_at`) and audited as `moderation.identity_notice_auto_released`
+      with the time and the reason `delay_review_expired`. The user then sees it through the
+      normal in-app notice on their moderation page. If the account no longer exists, the notice is
+      recorded as `not_deliverable` (`account_deleted`) instead, with the same audit trail.
+    - **Idempotent processing:** a scheduled command (`ytp:release-overdue-identity-notices`,
+      every 5 minutes) updates each due row with a single conditional update
+      (`WHERE notice_status = 'delayed' AND delay_review_due_at <= now()`, inside a transaction
+      with a row lock). Only the run that changes the row writes the audit event, so a notice is
+      never released, audited or shown twice, even if runs overlap or repeat. As a backstop, the
+      same idempotent release also runs before the owner's moderation page or a moderator list is
+      served, so a missed schedule run never keeps an expired delay in force.
+    - **Upcoming deadlines** (within 7 days) are listed first in the moderation area so moderators
+      can renew in time if a justification still applies.
+    - **Deleted accounts (D-075):** if the appellant's account is deleted while a notice is delayed,
+      or before it can be shown, the notice becomes `not_deliverable` with `account_deleted` and
+      the time, audited as `moderation.identity_notice_not_deliverable`. The access record and its
+      audit event are kept. Accounts are never recreated and no contact details are kept in order
+      to deliver notices.
+17. **Case references for owners (D-075).** Owners see the case reference of each of their own
+    appeals and can quote it to IAZ support. A case reference is random and is **never** an access
+    key: every owner endpoint is scoped to the signed-in user, no owner endpoint accepts a case
+    reference, and moderators look cases up only within `content.moderate` routes. Knowing
+    someone else's reference reveals nothing.
+
+**Access**
+
+| Who | Can |
+|---|---|
+| Owner (Youth) | See their own entries with restriction, appeal and exception status; submit, view and withdraw **their own** appeals; see their own case references, decision notes written for them, and identity-access notices (another user's entry or appeal → 404) |
+| `content.moderate` (**`iaz_admin`, `super_admin` only**) | Restrict, correct reasons and lift; **request** redaction (approval only by a different `super_admin`); release delayed identity notices; see the pseudonymous appeals queue (case reference, entry, wording snapshot, message, history); decide appeals; read internal notes; reveal an appellant's identity only with a documented, audited reason |
+| `iaz_catalogue_editor`, `iaz_staff`, all others | No access to restrictions, appeals, exceptions, appellant identities or moderation notes (403). Catalogue editors only meet the neutral message in rule 9 |
+
+**Endpoints** (rate limit `moderation` 30/min/user; appeal submissions also limited by rule 7)
+
+- `GET/POST admin/moderation/restrictions` (`{kind, term, reason, internal_note?, confirm_catalogue_overlap?}`), `POST …/{id}/correct-reason` (`{reason, rationale}`), `POST …/{id}/lift` (`{internal_note?, confirm: true}`)
+- `GET admin/moderation/appeals?status=`, `POST …/{id}/uphold` and `POST …/{id}/grant-exception` (`{decision_note_for_owner?, internal_note?, rationale}` (rationale required for an exception)), `POST …/{id}/reveal-identity` (`{reason, delay_notice?: {basis: legal|safety, reason}}`), `POST …/{id}/redaction-requests` (`{redaction_reason, rationale}`)
+- `GET admin/moderation/redaction-requests?status=`, `POST …/{id}/approve` and `POST …/{id}/reject` (`{rationale}`; `super_admin` only, never the requester), `POST …/{id}/cancel` (requester only, while pending)
+- `GET admin/moderation/identity-notices?status=delayed`, `POST admin/moderation/identity-notices/{id}/release`
+- `GET me/moderation/appeals` (own appeals with case references, decision notes and identity-access notices), `POST me/talent/{skills|languages}/{id}/appeal` (`{message?}`), `POST me/moderation/appeals/{id}/withdraw`
+
+**Audit** (ids and reason codes only; never wording, messages or notes):
+`moderation.term_restricted`, `moderation.reason_corrected` (previous and new reason codes),
+`moderation.term_lifted`, `moderation.appeal_upheld`, `moderation.exception_granted`,
+`moderation.exception_ended`, `moderation.identity_revealed`, `moderation.identity_notice_delayed`,
+`moderation.identity_notice_delay_renewed`, `moderation.identity_notice_sent`,
+`moderation.identity_notice_auto_released`, `moderation.identity_notice_not_deliverable`,
+`moderation.redaction_requested`, `moderation.redaction_approved`,
+`moderation.redaction_rejected`, `moderation.redaction_cancelled`,
+`talent.appeal_submitted`, `talent.appeal_withdrawn`, `talent.appeal_superseded`,
+`moderation.appeal_anonymised`.
+
+**Requirements recorded for later stages** (D-076)
+
+| Stage | Requirement |
+|---|---|
+| **Stage 7** (CVs) | CV generation, preview and export for anyone other than the owner, and any shared CV link, use `visibleToOthers()`. The owner's own CV builder shows restricted entries with the notice and leaves them out of shared or exported versions |
+| **Stage 8** (registry) | Registry officers see the same filtered content as other third parties. Any exceptional investigative access needs its own permission-controlled, audited Stage 8 design decision; it is not part of 4.3 |
+| **M3** (discovery, employers) | Search, discovery results, employer-facing profile views and every third-party API response use `visibleToOthers()`. Reporting by other users is designed in M3 |
+| **All** | An architecture test fails if any class outside the owner-scoped controllers reads `talent_skills` or `talent_languages` without the filter |
+
+**Out of scope for 4.3:** reporting by other users (M3), exceptional registry access (Stage 8),
+automatic detection or keyword lists, email notifications (D-075), deleting or rewriting content.
+
+**Operational requirements (D-075; for the M11 launch checklist, not code in 4.3):**
+- **At least two named, active `super_admin` accounts** in production at all times, held by
+  different people, so two-person redaction approval is always possible. If fewer than two are
+  active, redaction requests stay pending and the moderation home page shows a warning.
+- **Account recovery and succession procedure** (to be written and approved by IAZ before
+  launch): designated successors for each `super_admin`; a documented, audited recovery route
+  for a lost `super_admin` account (the existing `ytp:create-super-admin` command, run only by the
+  infrastructure owner with IAZ authorisation and recorded); prompt removal of roles from people
+  who leave; a periodic check that at least two active `super_admin`s exist.
+- This does **not** authorise recreating the development super administrator account.
+
+**Infrastructure requirement (approved in principle (2026-11-29)):** automatic release needs
+Laravel's scheduler. The stack has a `queue` service but no scheduler, so 4.3 would add a
+`scheduler` service to `docker-compose.yml`: same API image, command
+`php artisan schedule:work`, no new dependencies or ports. Until it runs, the read-time backstop
+above still releases expired delays.
+
+**Explicitly unresolved (not decided by this checkpoint):**
+- **Retention and data protection:** retention periods and treatment of anonymised appeals, wording
+  snapshots, decision notes, internal notes, redaction requests and identity-access logs are
+  subject to IAZ's data-protection review before production.
+- **Broader erasure:** the separate, audited data-protection process for erasing wording beyond
+  the appeal snapshot (profile entries, restriction records, exception hashes) and the wider
+  treatment of personal data await the same IAZ review. Not designed or implemented in 4.3.
+- **Exception hashes are not necessarily anonymous:** `moderation_exceptions.wording_sha256` is a
+  one-way hash, but short or predictable wording can be guessed and tested against it, so the
+  hash may still reveal the wording. The IAZ data-protection review must decide the retention and
+  eventual deletion of hashes held by **ended** exceptions, as distinct from hashes still needed
+  to match **active** exceptions. The matching mechanism itself is unchanged.
+- **Prohibited-content clause:** the draft below is subject to separate IAZ and legal review. It is
+  **not** adopted policy.
+
+**Tests:**
+- **Matching:** exact versus partial-word cases; catalogue entries never affected; both kinds;
+  saving and rewording checks.
+- **Visibility:** owner visibility and notices; the filter excludes entries for others.
+- **Exceptions:** granted for one entry only, other users' matching entries still hidden; an
+  exception ends on edit, delete or lift; an exception under a lifted restriction does not override
+  a new restriction; ended exceptions are never reactivated.
+- **Appeal lifecycle:** pending, edit, delete and withdraw; appeals never lift a restriction.
+- **Limits:** one pending per entry; the 11th submission in 24 hours is refused, even after
+  edit-supersede and withdraw cycles, with 429, `Retry-After` and a correct `retry_at`.
+- **Notes:** decision notes visible to the owner; internal notes only to moderators.
+- **Exception wording:** the exception notice is shown and the "Self-declared" label is kept.
+- **Pseudonymous queue:** no name or email in queue responses; identity is revealed only with a
+  reason (422 without), and each reveal writes an access record and an audit entry.
+- **Redaction:** a request alone changes nothing; the requester cannot approve (403, also as
+  `super_admin`, and a database CHECK); an `iaz_admin` cannot approve; a different `super_admin`
+  approves, the appeal's snapshot is removed and "Wording redacted from this appeal" is shown;
+  rejecting keeps the snapshot; the owner's entry, the restriction record and exception hashes
+  are unchanged by redaction; the wording never appears in the request or the audit log.
+- **Identity notice:** a reveal creates the owner's notice with the date and case reference and no
+  investigation details; a delay needs a legal or safety reason, keeps the notice hidden until it
+  is released, and both steps are audited.
+- **Delay reviews:** renewal before the deadline needs a fresh justification (422 without) and
+  writes a review row and an audit event; renewal at or after the deadline → 409; a moderator
+  release shows the notice.
+- **Automatic release:** at the deadline, with no renewal, the command releases the notice, writes
+  `moderation.identity_notice_auto_released` with the time and reason, and the owner sees it; a
+  deleted account gives `not_deliverable` instead; running the command twice, two overlapping
+  runs and the read-time backstop each release, audit and show the notice **once only**; a renewed
+  delay is not released.
+- **Deleted accounts:** deleting the appellant's account marks pending or delayed notices
+  `not_deliverable` (`account_deleted`), keeps the access record and audit event, and keeps no
+  contact details.
+- **Case references:** the owner sees their own reference; another user's reference grants nothing
+  (no owner endpoint accepts one; other users' appeals → 404).
+- **Catalogue overlap:** restricting a wording that is a catalogue name or alias needs the
+  confirmation and works; catalogue entries remain searchable and selectable.
+- **Reason correction:** the restriction keeps its id; the history row and audit entry are written;
+  existing exceptions stay active.
+- **Catalogue safeguard:** create, rename, alias and reactivate are refused with the neutral
+  message, and the response is identical whether or not the wording is used.
+- **Permissions:** catalogue editor, `iaz_staff`, youth and others 403; guests 401; `iaz_admin`
+  and `super_admin` allowed; other users' appeals 404.
+- **No disclosure and no deletion:** identical responses whether or not a term is used; profile rows
+  unchanged by every moderation action.
+- **Account deletion:** anonymisation clears the user link and message and keeps the decision
+  history.
+- **Audit and architecture:** audit content; database rules; the filter architecture test.
+- **Web and browser:** web unit tests; a browser journey (restrict, owner notice, appeal, exception,
+  edit ends exception); axe on desktop and mobile; full regression.
+
+**Draft prohibited-content clause for the YTP terms of use** (for separate IAZ and legal review;
+not adopted):
+
+> *Content you add to your profile.* You are responsible for the information you add to YTP,
+> including skills and languages written in your own words. Do not add content that is abusive or
+> insulting, discriminatory or hateful, sexually explicit, threatening, or otherwise unlawful or
+> harmful. IAZ may hide content from other users if it may not comply with these guidelines. Hidden
+> content stays visible to you, is not deleted, and you can edit it or request a review by IAZ.
+> IAZ does not verify or endorse information users add to their profiles.
 
 ### Documents and CVs
 
