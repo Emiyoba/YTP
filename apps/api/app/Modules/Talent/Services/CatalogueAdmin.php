@@ -7,6 +7,7 @@ use App\Modules\Audit\AuditLogger;
 use App\Modules\Talent\Models\Skill;
 use App\Modules\Talent\Models\SkillAlias;
 use App\Modules\Talent\Models\SkillCategory;
+use App\Modules\Talent\Moderation\Services\ContentRestrictions;
 use App\Modules\Talent\Support\TermKey;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,8 @@ use Illuminate\Validation\ValidationException;
  */
 class CatalogueAdmin
 {
+    public const NEUTRAL_REFUSAL = "This name can't be used in the catalogue. Choose a different name.";
+
     public function __construct(private readonly AuditLogger $audit) {}
 
     /** @param array{name: string, description: string} $data */
@@ -86,6 +89,15 @@ class CatalogueAdmin
         }
 
         $status = $data['status'] ?? $skill->status;
+        // Reactivating a skill whose name or alias matches an active restriction is refused (rule 9).
+        if ($status === Skill::ACTIVE && ! $skill->isActive()) {
+            $keys = [TermKey::of($data['name'] ?? $skill->name), ...$skill->aliases()->pluck('alias_key')->all()];
+            foreach ($keys as $key) {
+                if (ContentRestrictions::skillWordingRestricted($key)) {
+                    throw ValidationException::withMessages(['status' => self::NEUTRAL_REFUSAL]);
+                }
+            }
+        }
         if ($status !== 'retired') {
             $data['replaced_by_skill_id'] = null;
         } elseif (array_key_exists('replaced_by_skill_id', $data) && $data['replaced_by_skill_id'] !== null) {
@@ -138,6 +150,10 @@ class CatalogueAdmin
     {
         if (mb_strlen($key) < 1) {
             throw ValidationException::withMessages([$field => 'Enter a name with at least one letter or number.']);
+        }
+        // Checkpoint 4.3 rule 9: never reveal usage, users or moderation details.
+        if (ContentRestrictions::skillWordingRestricted($key)) {
+            throw ValidationException::withMessages([$field => self::NEUTRAL_REFUSAL]);
         }
         $skill = Skill::where('name_key', $key)->when($exceptSkillId, fn ($q) => $q->whereKeyNot($exceptSkillId))->first();
         $alias = SkillAlias::with('skill')->where('alias_key', $key)->first();

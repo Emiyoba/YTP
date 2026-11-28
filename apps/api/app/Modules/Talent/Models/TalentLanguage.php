@@ -2,6 +2,7 @@
 
 namespace App\Modules\Talent\Models;
 
+use App\Modules\Talent\Moderation\Services\ModerationLifecycle;
 use App\Modules\Talent\Support\TermKey;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -46,6 +47,14 @@ class TalentLanguage extends Model
         static::saving(function (TalentLanguage $l) {
             $l->custom_key = $l->custom_name === null ? null : TermKey::of($l->custom_name);
         });
+        // Checkpoint 4.3: an edited or linked wording supersedes a pending appeal and ends any
+        // exception; deletion withdraws the appeal and ends the exception (M2_PLAN §1c rule 6).
+        static::updated(function (TalentLanguage $l) {
+            if ($l->wasChanged(['custom_name', 'language_id'])) {
+                app(ModerationLifecycle::class)->wordingChanged('language', $l->id);
+            }
+        });
+        static::deleted(fn (TalentLanguage $l) => app(ModerationLifecycle::class)->entryDeleted('language', $l->id));
     }
 
     /** @return BelongsTo<Language, $this> */

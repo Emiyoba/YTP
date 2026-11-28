@@ -3,6 +3,7 @@
 namespace App\Modules\Talent\Http\Resources;
 
 use App\Modules\Talent\Models\TalentLanguage;
+use App\Modules\Talent\Moderation\Services\TalentContentVisibility;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,6 +36,8 @@ class TalentLanguageResource extends JsonResource
             'is_first_language' => $l->is_first_language,
             'position' => $l->position,
             'verification' => VerificationLabel::for('self_declared'),
+            // Owner-only moderation status; never the restriction reason (D-077).
+            'moderation' => app(TalentContentVisibility::class)->ownerStatus($l),
             'updated_at' => $l->updated_at?->toIso8601ZuluString(),
         ];
     }

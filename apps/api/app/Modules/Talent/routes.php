@@ -9,6 +9,7 @@
 use App\Modules\Talent\Http\Controllers\CatalogueAdminController;
 use App\Modules\Talent\Http\Controllers\CertificationController;
 use App\Modules\Talent\Http\Controllers\EducationController;
+use App\Modules\Talent\Http\Controllers\ModerationRestrictionController;
 use App\Modules\Talent\Http\Controllers\PrivacyController;
 use App\Modules\Talent\Http\Controllers\ReferenceController;
 use App\Modules\Talent\Http\Controllers\TalentLanguageController;
@@ -96,4 +97,17 @@ Route::prefix('admin')->name('api.v1.admin.catalogue.')
         Route::get('catalogue-terms', [CatalogueAdminController::class, 'terms'])->name('terms.index');
         Route::post('catalogue-terms/{kind}/{action}', [CatalogueAdminController::class, 'decideTerm'])
             ->whereIn('kind', ['skill', 'language'])->whereIn('action', ['add', 'alias', 'dismiss', 'reopen'])->name('terms.decide');
+    });
+
+// Checkpoint 4.3: custom-entry moderation (M2_PLAN §1c, D-075 to D-078). Needs
+// content.moderate (iaz_admin, super_admin only). No route here returns who uses
+// a wording or any profile content.
+Route::pattern('restriction', '[0-9a-fA-F-]{36}');
+Route::prefix('admin/moderation')->name('api.v1.admin.moderation.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.admin.access', 'can:content.moderate', 'throttle:moderation'])
+    ->group(function () {
+        Route::get('restrictions', [ModerationRestrictionController::class, 'index'])->name('restrictions.index');
+        Route::post('restrictions', [ModerationRestrictionController::class, 'store'])->name('restrictions.store');
+        Route::post('restrictions/{restriction}/correct-reason', [ModerationRestrictionController::class, 'correctReason'])->name('restrictions.correct');
+        Route::post('restrictions/{restriction}/lift', [ModerationRestrictionController::class, 'lift'])->name('restrictions.lift');
     });

@@ -47,6 +47,8 @@ return [
         'audit.view' => 'View the audit log (privacy and consent events excluded)',
         'talent.profile.manage' => 'Create and manage your own Talent Profile',
         'skills.catalogue.manage' => 'Maintain the skills catalogue: categories, skills, aliases, replacements and the anonymous review of custom terms (D-071)',
+        'content.moderate' => 'Restrict exact custom wordings, decide appeals and request redactions (checkpoint 4.3, D-075)',
+        'moderation.redaction.approve' => 'Approve or reject a redaction requested by someone else (two-person control, D-077)',
         'privacy.records.view' => 'View privacy and consent events in the audit log (reserved; held by no role by default)',
     ],
 
@@ -123,7 +125,7 @@ return [
             'rank' => 80,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate'],
         ],
         'super_admin' => [
             'name' => 'Super Administrator',
@@ -132,7 +134,7 @@ return [
             'rank' => 100,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve'],
         ],
     ],
 

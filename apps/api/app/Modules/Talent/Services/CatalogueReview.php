@@ -9,6 +9,7 @@ use App\Modules\Talent\Models\Language;
 use App\Modules\Talent\Models\ReferenceItem;
 use App\Modules\Talent\Models\Skill;
 use App\Modules\Talent\Models\TalentLanguage;
+use App\Modules\Talent\Moderation\Models\ContentRestriction;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -56,6 +57,9 @@ class CatalogueReview
 
         if ($status === 'open') {
             $decided = CatalogueTerm::where('kind', $kind)->where('status', '!=', 'open')->pluck('term_key')->all();
+            // Checkpoint 4.3 rule 9: actively restricted wordings are not listed (no explanation given).
+            $restricted = ContentRestriction::where('kind', $kind)->where('status', 'active')->pluck('term_key')->all();
+            $decided = array_merge($decided, $restricted);
 
             return $live->reject(fn ($t) => in_array($t['term_key'], $decided, true) || $this->inCatalogue($kind, $t['term_key']))
                 ->sortByDesc('users')->values()

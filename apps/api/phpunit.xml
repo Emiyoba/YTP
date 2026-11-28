@@ -34,6 +34,9 @@
              infrastructure/docker/postgres/init), never the development one. -->
         <env name="DB_CONNECTION" value="pgsql" force="true"/>
         <env name="DB_DATABASE" value="ytp_test" force="true"/>
+        <!-- Fixed, NON-SECRET test keys for moderation exception HMACs (D-077). -->
+        <env name="MODERATION_HMAC_KEYS" value="v1:dGVzdC1vbmx5LW1vZGVyYXRpb24ta2V5LW5vdC1zZWNyZXQtMDE=,v2:dGVzdC1vbmx5LW1vZGVyYXRpb24ta2V5LW5vdC1zZWNyZXQtMDI=" force="true"/>
+        <env name="MODERATION_HMAC_CURRENT" value="v1" force="true"/>
         <env name="DB_URL" value=""/>
         <env name="LOG_CHANNEL" value="null" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
