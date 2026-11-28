@@ -61,6 +61,32 @@ export async function login(page: Page, address: string, password: string) {
   await page.getByRole("button", { name: "Log in" }).click();
 }
 
+/**
+ * Registers through the real UI and confirms the email through Mailpit.
+ * `immediate` are the account types granted at once (youth, client).
+ */
+export async function registerVerifiedUser(
+  page: Page,
+  label: string,
+  immediate: ("youth" | "client")[],
+): Promise<{ email: string; password: string }> {
+  const user = { email: email(label), password: "correct horse battery staple" };
+  await page.goto("/register");
+  await page.getByLabel("First name").fill(label.charAt(0).toUpperCase() + label.slice(1));
+  await page.getByLabel("Last name").fill("E2E");
+  await page.getByLabel("Email address").fill(user.email);
+  await page.getByLabel("Password", { exact: true }).fill(user.password);
+  await page.getByLabel("Confirm password").fill(user.password);
+  for (const [type, pattern] of [["youth", /^Youth/], ["client", /^Client/]] as const) {
+    await page.getByRole("checkbox", { name: pattern }).setChecked(immediate.includes(type));
+  }
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/verify-email$/);
+  await page.goto(await linkFromEmail(user.email, /Confirm your Youth Talent Portal email/, "/verify-email/confirm?"));
+  await expect(page.getByText("Your email address is confirmed.")).toBeVisible();
+  return user;
+}
+
 export async function logout(page: Page) {
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL(/\/login$/);

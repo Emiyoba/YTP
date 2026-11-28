@@ -1,57 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { EmailForm, PasswordForm, ProfileForm } from "@/components/app/account-forms";
-import { MyRoleRequests } from "@/components/app/role-requests";
-import { WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
-import { adminGet } from "@/lib/auth/admin-data";
-import { requireUser } from "@/lib/auth/session";
-import type { RequestableRole, RoleRequest } from "@/lib/auth/types";
+import { AccountSettings } from "@/components/app/account-settings";
+import { WorkspaceLoading } from "@/components/app/workspace-shell";
 
 export const metadata: Metadata = { title: "Account settings" };
 
+/** Account settings for every signed-in user (also shown at /app/talent/settings). */
 export default function AccountPage() {
   return (
     <Suspense fallback={<WorkspaceLoading />}>
-      <Account />
+      <AccountSettings next="/app/account" />
     </Suspense>
-  );
-}
-
-async function Account() {
-  const user = await requireUser({ next: "/app/account" });
-  const requests = await adminGet<{ data: RoleRequest[]; requestable: RequestableRole[] }>("/me/role-requests");
-
-  return (
-    <>
-      <WorkspaceHeading title="Account settings" intro="Manage your name, email address and password." />
-      <div className="mx-auto grid w-full max-w-3xl gap-6 px-4 py-10 sm:px-6">
-        <section aria-labelledby="roles-heading" className="rounded-xl border bg-card p-5 sm:p-6">
-          <h2 id="roles-heading" className="text-lg font-semibold text-brand-navy">
-            Your roles
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Roles decide which workspaces you can open.</p>
-          {user.roles.length === 0 ? (
-            <p className="mt-4 text-sm">
-              You have no workspace yet. Your applications below are waiting for IAZ review.
-            </p>
-          ) : (
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {user.roles.map((role) => (
-                <li key={role.slug} className="rounded-full border px-3 py-1 text-sm">
-                  {role.name}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        {requests.status === "ok" && (
-          <MyRoleRequests requests={requests.data.data} requestable={requests.data.requestable} />
-        )}
-        <ProfileForm firstName={user.first_name} lastName={user.last_name} />
-        <EmailForm email={user.email} verified={user.email_verified} />
-        <PasswordForm />
-      </div>
-    </>
   );
 }

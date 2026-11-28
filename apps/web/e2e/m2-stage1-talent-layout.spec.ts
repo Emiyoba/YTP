@@ -1,0 +1,169 @@
+import { mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { login, registerVerifiedUser } from "./support";
+
+/**
+ * M2 Stage 1 acceptance criteria (M2_PLAN §8): Youth workspace sidebar,
+ * mobile drawer, Overview shell, Coming soon routes and settings inside the
+ * layout, with M1 access rules unchanged.
+ */
+const EVIDENCE = path.join(tmpdir(), "ytp-e2e-evidence", "m2-stage1");
+mkdirSync(EVIDENCE, { recursive: true });
+
+const sections = [
+  { label: "Overview", href: "/app/talent", heading: "Talent workspace" },
+  { label: "My Talent Profile", href: "/app/talent/profile", heading: "My Talent Profile" },
+  { label: "My CVs", href: "/app/talent/cvs", heading: "My CVs" },
+  { label: "Jobs & Internships", href: "/app/talent/jobs", heading: "Jobs & Internships" },
+  { label: "Skills Marketplace", href: "/app/talent/marketplace", heading: "Skills Marketplace" },
+  { label: "Mentorship", href: "/app/talent/mentorship", heading: "Mentorship" },
+  { label: "Learning Centre", href: "/app/talent/learning", heading: "Learning Centre" },
+  { label: "Account Settings", href: "/app/talent/settings", heading: "Account settings" },
+];
+
+const sidebar = (page: Page) => page.getByRole("complementary").getByRole("navigation", { name: "Talent workspace" });
+
+test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
+  let youth: { email: string; password: string };
+  let client: { email: string; password: string };
+
+  test.beforeAll(async ({ browser }) => {
+    const page = await (await browser.newContext()).newPage();
+    youth = await registerVerifiedUser(page, "layoutyouth", ["youth"]);
+    await page.context().clearCookies();
+    client = await registerVerifiedUser(page, "layoutclient", ["client"]);
+    await page.context().close();
+  });
+
+  test("desktop: persistent sidebar with all eight sections, the current one marked", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await login(page, youth.email, youth.password);
+    await expect(page).toHaveURL(/\/app\/talent$/);
+
+    const nav = sidebar(page);
+    await expect(nav).toBeVisible();
+    await expect(nav.getByRole("link")).toHaveCount(8);
+    for (const s of sections) await expect(nav.getByRole("link", { name: new RegExp(s.label) })).toBeVisible();
+    await expect(nav.getByRole("link", { name: /Overview/ })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByText("Coming soon")).toHaveCount(6);
+
+    // Header and branding unchanged.
+    await expect(page.getByRole("banner").getByRole("link", { name: /Youth Talent Portal/ })).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("button", { name: "Log out" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
+    await page.screenshot({ path: path.join(EVIDENCE, "1-desktop-overview.png"), fullPage: true });
+  });
+
+  test("Overview: welcome and Coming soon panels, no invented figures", async ({ page }) => {
+    await login(page, youth.email, youth.password);
+    await expect(page.getByText(/Welcome, Layoutyouth\./)).toBeVisible();
+    const main = page.getByRole("main");
+    for (const panel of [
+      "Profile completion",
+      "Latest jobs and internships",
+      "Application activity",
+      "Career and learning recommendations",
+      "Announcements and programmes",
+    ]) {
+      await expect(main.getByRole("region", { name: panel })).toContainText("Coming soon");
+    }
+    const panelsText = await main.getByRole("region").allTextContents();
+    expect(panelsText.join(" ")).not.toMatch(/\d/);
+    await expect(main.getByText("not a rating of you")).toBeVisible();
+  });
+
+  test("each section opens its own page inside the same layout", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await login(page, youth.email, youth.password);
+
+    for (const s of sections) {
+      await sidebar(page).getByRole("link", { name: new RegExp(s.label) }).click();
+      await expect(page).toHaveURL(new RegExp(`${s.href.replace(/\//g, "\\/")}$`));
+      await expect(page.getByRole("heading", { level: 1, name: s.heading })).toBeVisible();
+      await expect(sidebar(page).getByRole("link", { name: new RegExp(s.label) })).toHaveAttribute("aria-current", "page");
+    }
+    await page.goto("/app/talent/jobs");
+    await expect(page.getByRole("status").filter({ hasText: "This section is not open yet." })).toBeVisible();
+    await page.screenshot({ path: path.join(EVIDENCE, "2-desktop-coming-soon-jobs.png"), fullPage: true });
+  });
+
+  test("Account Settings works inside the layout and /app/account still works", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await login(page, youth.email, youth.password);
+    await expect(page).toHaveURL(/\/app\/talent$/); // session established
+
+    await page.goto("/app/talent/settings");
+    await expect(sidebar(page)).toBeVisible();
+    await expect(page.getByRole("form", { name: "Your name" })).toBeVisible();
+    await expect(page.getByRole("form", { name: "Password" })).toBeVisible();
+    await page.screenshot({ path: path.join(EVIDENCE, "3-desktop-settings.png"), fullPage: true });
+
+    await page.goto("/app/account");
+    await expect(page.getByRole("heading", { level: 1, name: "Account settings" })).toBeVisible();
+    await expect(page.getByRole("form", { name: "Your name" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Talent workspace" })).toHaveCount(0);
+  });
+
+  test("mobile: drawer opens, traps focus, closes with Escape and on navigation", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await login(page, youth.email, youth.password);
+    await expect(page).toHaveURL(/\/app\/talent$/);
+    await expect(page.getByRole("complementary")).toBeHidden();
+
+    const menu = page.getByRole("button", { name: "Menu" });
+    await menu.click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole("link")).toHaveCount(8);
+    await page.screenshot({ path: path.join(EVIDENCE, "4-mobile-drawer-open.png") });
+
+    // Focus moves into the drawer when it opens and cannot reach the page behind it.
+    const focusInDrawer = () => drawer.evaluate((el) => el.contains(document.activeElement));
+    await expect.poll(focusInDrawer).toBe(true);
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press("Tab");
+      // Never on the page behind the drawer (Base UI's focus guards at the edges send focus straight back in).
+      const leaked = await page.evaluate(() => !!document.activeElement?.closest("main, header, aside"));
+      expect(leaked).toBe(false);
+    }
+
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+
+    await menu.click();
+    await page.getByRole("dialog").getByRole("link", { name: /My CVs/ }).click();
+    await expect(page).toHaveURL(/\/app\/talent\/cvs$/);
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page.getByRole("heading", { level: 1, name: "My CVs" })).toBeVisible();
+
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width).toBeLessThanOrEqual(390); // no horizontal overflow
+    await page.screenshot({ path: path.join(EVIDENCE, "5-mobile-cvs.png"), fullPage: true });
+  });
+
+  test("users without the Talent workspace get Access denied on every Talent route", async ({ page }) => {
+    await login(page, client.email, client.password);
+    await expect(page).toHaveURL(/\/app\/client$/);
+
+    for (const s of sections) {
+      await page.goto(s.href);
+      await expect(page.getByRole("alert").filter({ hasText: "You do not have access" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Talent workspace" })).toHaveCount(0);
+    }
+    await page.screenshot({ path: path.join(EVIDENCE, "6-client-access-denied.png") });
+
+    // Other workspaces are unchanged: the client dashboard has no sidebar.
+    await page.goto("/app/client");
+    await expect(page.getByRole("heading", { name: "Client workspace" })).toBeVisible();
+    await expect(page.getByRole("complementary")).toHaveCount(0);
+  });
+
+  test("guests are sent to log in from any Talent route", async ({ page }) => {
+    await page.goto("/app/talent/learning");
+    await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Ftalent%2Flearning$/);
+  });
+});
