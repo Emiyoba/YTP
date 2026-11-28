@@ -2,8 +2,8 @@
 
 **Status:** Approved by IAZ (architectural review passed 2026-11-28). Implementation proceeds
 one stage at a time; each stage needs IAZ review before the next starts.
-**Revision:** 3 (2026-11-28): rev. 2 + IAZ final documentation amendments 1–6.
-**Decisions:** DECISIONS_LOG D-031 to D-043.
+**Revision:** 4 (2026-11-28): rev. 3 + Stage 3 decisions (education and certifications).
+**Decisions:** DECISIONS_LOG D-031 to D-051.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -36,6 +36,7 @@ record carries `user_id` (multiple records per user).
 | `provinces` | Zambia's 10 provinces |
 | `districts` | **Imported only from an official dataset; ZamStats (Zambia Statistics Agency) is the preferred source, subject to IAZ confirming the current publication** (D-037). The import records the source and edition. Until then the district field is hidden; profiles store province + town |
 | `languages` | Curated, manageable list (D-037), IAZ can extend via config + seeder |
+| `countries` | ISO 3166-1 alpha-2 codes with English short names, seeded from a recorded official source (D-049). Same governance as other reference data (D-045) |
 | `skills` | `name`, `slug`, `category` (technical, digital, soft, industry-specific), `industry_id?`, `status` (active / pending / retired), `source` (iaz / user / external), `external_scheme?` (e.g. `esco`), `external_code?`, `external_uri?` (D-036) |
 | `skill_aliases` | Alternative names per skill (search, later mapping to ESCO) |
 | `skill_suggestions` | User-proposed skills, moderated by IAZ (pending / approved / rejected) |
@@ -47,8 +48,8 @@ record carries `user_id` (multiple records per user).
 | `talent_profiles` (1:1 user) | `category` (student, intern, graduate, professional), `headline`, `bio` (plain text, ≤ 2,000), `province_id?`, `district_id?`, `town?`, `availability` (immediately, within 1 month, within 3 months, not available), `availability_note?`, `open_to` (jobs, internships, attachments, volunteering), `visibility` (`private` default, `discoverable`) |
 | `talent_profile_industries` | profile ↔ industries |
 | `talent_career_interests` | free-text target roles (ordered, ≤ 10) |
-| `talent_education` | `level`, `institution_name`, `programme`, `field_of_study?`, `start_date`, `end_date?`, `status` (in progress, completed, awaiting results, discontinued), `grade?`, `description?`, `position` + verification columns |
-| `talent_certifications` | `name`, `issuer`, `issued_on?`, `expires_on?`, `credential_id?`, `credential_url?` + verification columns |
+| `talent_education` | Final design in §1a (D-048) |
+| `talent_certifications` | Final design in §1a (D-048) |
 | `talent_skills` | `skill_id`, `proficiency` (beginner, intermediate, advanced, expert), `years?`; unique (user, skill) |
 | `talent_languages` | `language_id`, `speaking`, `writing` (basic, conversational, fluent, native) |
 | `talent_experiences` | `type` (employment, internship, attachment, volunteering, freelancing, entrepreneurship, leadership, community), `title`, `organisation`, `location?`, `start_date`, `end_date?`, `is_current`, `description?` + verification columns |
@@ -56,9 +57,67 @@ record carries `user_id` (multiple records per user).
 | `talent_links` | `kind`, `label`, `url` (https only) |
 
 **Verification columns** (education, certifications, experiences; preparation for M3):
-`verification_status` (`self_declared` default, `submitted`, `verified`, `rejected`),
-`verified_by?`, `verified_at?`, `verification_note?`. In M2 nothing can move a record
-out of `self_declared`; the UI shows the badge. Submission is an M3 feature.
+`verification_status`, `verified_by?`, `verified_at?`, `verification_note?`.
+**Throughout M2 every record is `self_declared` (D-051):** a database CHECK allows only
+`self_declared` and requires the other three columns to be NULL; no endpoint, form or
+input can change them. The values `submitted`, `verified` and `rejected`, the review
+workflow and any "edit resets verification" rule are **M3 considerations**: an M3
+migration will widen the constraint when that workflow is approved.
+
+#### 1a. Education and certifications: final design (Stage 3, D-048 to D-051)
+
+**`talent_education`**: `id` (uuid), `user_id` (FK users, cascade on delete), `level`,
+`institution_name` (2–150), `qualification` (2–150), `field_of_study?` (≤ 120),
+`country_id?` (FK countries, restrict on delete; **optional**, Zambia is only the form default),
+`location?` (≤ 100), `start_date`, `end_date?`, `status`, `grade?` (≤ 50),
+`description?` (≤ 1,000, plain text), `position`, verification columns, timestamps.
+Index (`user_id`, `position`). Maximum 20 per user.
+
+- `level`: secondary school, certificate, diploma, advanced diploma, bachelor's, honours,
+  postgraduate diploma, master's, doctorate, other. A user-friendly initial list; **not**
+  claimed to be aligned with the Zambia Qualifications Framework.
+- `status` and dates (month precision, stored as the first day of the month):
+
+  | Status | End date |
+  |---|---|
+  | Currently studying (`in_progress`) | Optional; when given it is the expected completion date and may be in the future |
+  | Completed | Required; not in the future |
+  | Awaiting results | Required; not in the future |
+  | Discontinued | Required; not in the future |
+
+  Start date: required, not before 1950-01, at most 12 months ahead, never after the end date.
+
+**`talent_certifications`**: `id`, `user_id` (cascade), `name` (2–150), `issuer` (2–150),
+`issued_on?`, `expires_on?` (empty = does not expire), `credential_id?` (≤ 100),
+`credential_url?` (https only, ≤ 2,048, never fetched by the server), `position`,
+verification columns, timestamps. Index (`user_id`, `position`). Maximum 50 per user.
+Issue date: not before 1950-01, not in the future. Expiry: not before the issue date
+(may be in the future). An **Expired** label is shown when the expiry month has passed;
+it is a date fact only and implies nothing about authenticity or fraud.
+
+**Database constraints** (API validation mirrors all of them and adds the
+time-relative rules, which cannot be CHECK constraints in PostgreSQL):
+
+| Table | Constraint |
+|---|---|
+| both | `verification_status = 'self_declared'` and `verified_by`, `verified_at`, `verification_note` IS NULL (M2) |
+| both | dates are the first day of a month |
+| education | `level` in the 10 values; `status` in the 4 values |
+| education | `status = 'in_progress' OR end_date IS NOT NULL` |
+| education | `end_date IS NULL OR end_date >= start_date` |
+| education | `start_date >= '1950-01-01'` |
+| certifications | `expires_on IS NULL OR issued_on IS NULL OR expires_on >= issued_on` |
+| certifications | `issued_on IS NULL OR issued_on >= '1950-01-01'` |
+| certifications | `credential_url IS NULL OR credential_url LIKE 'https://%'` |
+| both | `position >= 0`; text length limits as above |
+
+API only (relative to the current month in Africa/Lusaka): start ≤ now + 12 months;
+completed / awaiting results / discontinued end date ≤ now; issue date ≤ now; the
+20 / 50 record limits.
+
+**Deleting** a record removes it permanently; the audit log keeps a field-free entry.
+In Stage 6, evidence links (`talent_evidence`) are removed with the record; the documents
+themselves follow D-039.
 
 **Not collected (D-035):** NRC or any national ID number, date of birth, gender.
 
@@ -163,7 +222,12 @@ branding, workspace switcher and components are kept.
 | Account Settings | `/app/talent/settings` | M1 account components inside the sidebar layout |
 
 Completion indicator: "Profile completion", with the text "This shows how much of
-your profile is filled in. It is not a rating of you or your employability."
+your profile is filled in. It is not a rating of you or your employability." The
+percentage counts equally weighted checklist items for the **currently available
+sections** and uses **normal rounding** (half up, e.g. 7 of 8 = 88%) (D-050). From
+Stage 3 there are **8 items**: the 7 personal-profile items plus "at least one education
+record". Certifications are optional and not counted. The panel explains that the
+percentage may change when new sections become available.
 
 **Journeys:** build profile (guided by missing-item hints) · upload CV (pending scan →
 ready) · build CV → save version 1 → edit profile → version 1 unchanged → "Refresh from
@@ -272,12 +336,27 @@ changed files, test counts and browser evidence; **IAZ approval before the next 
 |---|---|---|
 | 1 | Sidebar layout, Overview shell, Coming soon routes, settings in layout | 8 sidebar items render on every `/app/talent/*` page with the current one marked `aria-current`; at ≤ 1023 px the sidebar is replaced by a drawer that opens, closes (Escape and link click) and traps focus; Overview shows a welcome and *Coming soon* panels with no figures; 4 module routes and `/app/talent/settings` load for Youth; non-Youth users get *Access denied* on every new route; `/app/account` still works; no new dependencies; other workspaces unchanged |
 | 2 | Personal profile, reference data, privacy and consent, completeness | New profile is `private`; profile CRUD validated (422 on bad input); provinces seeded (10); districts not shown until an approved ZamStats import exists; discoverable impossible without consent (API test); withdrawal reverts to private atomically; consent records reject UPDATE/DELETE (trigger test); no IP/UA stored; completeness returns missing items and never a "score"; ownership tests 404 for other users |
-| 3 | Education and certifications | Multiple records per user with ordering; date rules (end ≥ start, `is_current`); `verification_status` defaults to `self_declared` and cannot be changed by any M2 endpoint (test); badges shown; ownership/IDOR suite passes for both collections |
+| 3 | Education and certifications | See the Stage 3 criteria list below (D-048 to D-051) |
 | 4 | Skills catalogue, skills, languages, suggestions | IAZ starter catalogue seeded with `source = iaz`; search returns active skills only; duplicate skill per user rejected; proficiency validated; suggestions visible only to the proposer until approved; approve/reject needs `skills.catalogue.manage` (403 otherwise); `external_scheme`/`external_code` columns present and unused |
 | 5 | Experience, projects, links | All 8 experience types and 5 project types accepted, others 422; links `https://` only (`javascript:`, `http:`, `data:` rejected); links rendered with `rel="noopener noreferrer nofollow"`; ownership suite passes |
 | 6 | Private documents and ClamAV | ClamAV service pinned by digest with a 2 GiB limit; EICAR upload → `infected`, object removed; clean PDF → `clean`; scanner stopped → `pending`/`failed` and **no** download possible (fail closed, test); renamed `.exe`, `.docm`, `.doc`, > 5 MB and over-quota uploads rejected; download URL expires ≤ 5 min and only for the owner; in-use document deletion refused with usage list; tombstone keeps audit links; peak memory recorded |
 | 7 | CVs, versions, PDF | Upload lifecycle follows §4 exactly (pending/failed/infected never usable or primary: API + trigger tests); every UPDATE on `cv_versions` rejected by the database (all 7 fields); profile edit leaves saved versions byte-identical (snapshot hash test); refresh changes only the draft; version numbers never reused; deleting the primary clears the pointer with no auto-promotion; dompdf renders all templates, escapes injected HTML, makes no network requests (test), downloads as `attachment` |
 | 8 | Registry roles, access log, data export, accessibility, docs | IAZ Registry Officer and IAZ Verification Officer roles exist, assignable only by a super administrator; no default role holds registry permissions; search, profile access and document access each require a reason (422 without) and write one log entry with actor, subject, resource, time, reason; document access refused without `talent.registry.documents.view`; youth sees their access history; data export contains only the user's data; axe reports **no serious or critical violations** on every M2 page; full E2E journey passes |
+
+### Stage 3 acceptance criteria (final)
+
+1. Several education records (max 20) and certifications (max 50) per user, kept in the user's order; `PUT …/order` accepts only the user's exact set of ids (422 otherwise); the 21st / 51st record is refused (422).
+2. Status/date rules (§1a) pass edge-case tests in the API (422) **and** the database (CHECK violation): currently studying with no end date is valid; currently studying with a future expected end is valid; completed, awaiting results and discontinued without an end date are invalid and with a future end date are invalid; start = end is valid; end one month before start is invalid; start 1949-12 and start more than 12 months ahead are invalid; expiry before issue is invalid; expiry equal to issue is valid.
+3. Every record is `self_declared`: the database CHECK rejects any other value or a non-null `verified_by` / `verified_at` / `verification_note`; verification fields sent by a client are ignored; the "Self-declared" badge appears on every record; no verification transitions exist.
+4. Country is optional: saving without a country is valid; the form preselects Zambia; only active countries can be newly chosen; the countries seed records its source.
+5. Ownership suite for both record types: another user's id returns 404 for read, update, delete and reorder, with that user's data unchanged; guests 401; non-Youth roles and unverified users 403; suspended users signed out.
+6. `credential_url`: `https://` accepted; `http:`, `javascript:`, `data:` rejected (API and CHECK); rendered with `rel="noopener noreferrer nofollow"`; never fetched.
+7. Completion: 8 equally weighted items; education counts, certifications do not; normal rounding (1/8 = 13%, 7/8 = 88%); the "not a rating" and "may change as new sections become available" wording is shown; never stored or exposed.
+8. Expired certifications show an "Expired" label derived from the expiry date only, with no wording about authenticity or fraud.
+9. Audit entries (`talent.education_*`, `talent.certification_*`) contain field names and record ids only, never values.
+10. Axe finds no serious or critical violations on the Education and Certifications pages (empty and filled, desktop and mobile).
+11. No new dependencies; no Stage 4+ functionality; Stage 2 privacy and consent tests unchanged (only completion numbers in Stage 2 tests updated for 8 items and rounding).
+12. Gate: full M0/M1/Stage 1/Stage 2 regression green; Pint, lint, typecheck clean; stage report with browser evidence; IAZ approval before Stage 4.
 
 ## 9. Dependencies (approved in principle; each installed only in its stage)
 

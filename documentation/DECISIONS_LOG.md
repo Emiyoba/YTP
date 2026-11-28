@@ -483,3 +483,61 @@ Automated accessibility checks (WCAG 2.0/2.1 A and AA rules, no serious or criti
 violations allowed) found and led to fixes for two real issues:
 - the logo link's spoken name did not contain its visible text;
 - an in-text link was distinguished by colour only.
+
+## M2 Stage 3 (education and certifications), approved for planning
+
+### D-048 — Education and certification records
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ)
+Final design in M2_PLAN §1a.
+
+**Education:**
+- Fields: level, institution, qualification, field of study, optional country and
+  location, month-precision dates, status, grade, description, order.
+- Status and end date:
+  - **Currently studying:** end date optional; when given, it is the expected completion
+    date and may be in the future.
+  - **Completed, awaiting results and discontinued:** end date required, and never in the future.
+- The start date is never after the end date.
+
+**Certifications:**
+- Fields: name, issuer, optional issue and expiry dates, credential ID and an
+  HTTPS-only credential link that the server never fetches.
+
+**Other rules:**
+- Institutions, qualifications, fields of study and issuing organisations are user-entered free text.
+- The 10 study levels are a user-friendly initial list, **not** claimed to be aligned
+  with the Zambia Qualifications Framework.
+- Limits: 20 education records and 50 certifications per user.
+- Certifications have their own section in My Talent Profile.
+- An **Expired** label comes from the expiry date only, and implies nothing about
+  authenticity or fraud.
+
+### D-049 — Countries reference data
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ)
+- A `countries` reference table with ISO 3166-1 alpha-2 codes and English short names.
+- Seeded from the official ISO 3166-1 list, with its source and retrieval date recorded in
+  `config/reference.php`. During implementation the list is cross-checked against the
+  CLDR region data bundled with PHP's intl extension, which is already installed (no new
+  dependency); any mismatch is reported, never silently resolved.
+- Governance as in D-045.
+- Country is **optional** on education records. Zambia is only the default selection in the form.
+
+### D-050 — Completion: eight items, normal rounding
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ); amends D-046
+- From Stage 3 the checklist has **8 equally weighted items**: the 7 personal-profile items
+  plus "at least one education record". Certifications are optional and not counted.
+- The percentage uses normal rounding (half up: 7 of 8 = 88%, 1 of 8 = 13%), replacing
+  the rounding down used in Stage 2.
+- The wording still says completion is not a rating of the person or their employability,
+  and that it may change as new sections become available.
+
+### D-051 — All records stay self-declared throughout M2
+**Date:** 2026-11-28 · **Status:** Accepted (IAZ); amends the M2_PLAN verification note
+- In Stage 3 (and the rest of M2), every education, certification and later experience
+  record is `self_declared`. A database CHECK allows only that value and requires
+  `verified_by`, `verified_at` and `verification_note` to be NULL.
+- No endpoint, form, database operation or user input can change them.
+- **Considerations recorded for M3:** submission for verification, the IAZ review workflow,
+  the `submitted`, `verified` and `rejected` states, and resetting verification when a
+  verified record is edited (proposed in the Stage 3 plan and deferred by IAZ). An M3
+  migration will widen the constraint once that workflow is approved.
