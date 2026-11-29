@@ -7,7 +7,8 @@ one stage at a time; each stage needs IAZ review before the next starts.
 **Revision 5 (2026-11-28, Stage 4 plan approved by IAZ, D-072; implementation in two checkpoints):** Stage 4 design in §1b and acceptance criteria (D-055 to D-058, D-061, D-064, D-065, D-069, D-070), and guidance for later stages (§0a, D-068).
 **Revision 6 (2026-11-29, proposed; awaiting IAZ approval):** adds the proposed checkpoint 4.3 custom-entry moderation design (§1c) and its associated decisions (D-075 accepted; D-076 proposed). Not implemented.
 **Revision 7 (2026-11-29):** adds the checkpoint 4.3 implementation decisions to §1c (D-077 accepted; D-078 approved in principle; D-076 revision 7 proposed): HMAC exception keys, owner presentation, re-appeal, the redaction-approval permission, the account-deletion guard, visibility enforcement and the migration test procedure. Not implemented.
-**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 (accepted); D-078 (approved in principle); D-076 (proposed, checkpoint 4.3); D-059 and D-060 superseded. Open items: §0b.
+**Revision 8 (2026-11-29):** status reconciliation after checkpoint 4.3 P1–P4 (D-079, D-080): §1b, §1c and delivery-table status updated. No design change.
+**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P4 partially implemented under phase-by-phase IAZ authorisation; P5–P8 pending); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -206,7 +207,7 @@ themselves follow D-039.
 
 #### 1b. Skills catalogue, skills and languages: final Stage 4 design (D-055 to D-070)
 
-> **Status: final plan, ready for IAZ implementation approval. Not implemented; Stage 4 not started.**
+> **Status: final plan, approved by IAZ (D-072). Implemented in checkpoints 4.1 (`adf1244`) and 4.2 (`97b1f92`); checkpoint 4.3 is in progress (§1c).**
 > It applies the accepted product principle (§0, D-062): **low barriers to entry,
 > user-controlled talent profiles, employer-led assessment.** Where it differs from the
 > earlier summary rows in §1 and §2 (marked "see §1b"), this subsection prevails.
@@ -456,17 +457,27 @@ model must be a deliberate, documented decision that considers existing users.
 
 | Checkpoint | Contents | Commit |
 |---|---|---|
-| **4.1 Skills and Languages** | Catalogue tables and seed (categories, starter skills, aliases), skill search, user skills and languages (catalogue and custom), Skills and Languages tabs, Summary | Its own implementation commit after IAZ review of 4.1 |
+| **4.1 Skills and Languages** | Catalogue tables and seed (categories, starter skills, aliases), skill search, user skills and languages (catalogue and custom), Skills and Languages tabs, Summary | Committed `adf1244` |
 | **4.2 Catalogue administration and aggregated review** | `skills.catalogue.manage` holder role, admin skills and alias screens, `catalogue_terms` review, the "now in the catalogue: link it?" prompt | Committed `97b1f92` |
-| **4.3 Custom-entry moderation** (proposed, §1c) | Exact-term restrictions, owner notices, appeals, the mandatory visibility filter | Its own commit, only after IAZ authorises implementation |
+| **4.3 Custom-entry moderation** (in progress, §1c) | Exact-term restrictions, owner notices, appeals, the mandatory visibility filter | Committed per phase: `84d158d` (P1–P2), `7f3162d` (P3), `b8491ff` (P4a), `f35268f` (P4b); P5–P8 not started |
 
 Each checkpoint has its own report, regression, browser evidence and approval gate.
 
-#### 1c. Checkpoint 4.3: custom-entry moderation, PROPOSED design (D-075, D-076)
+#### 1c. Checkpoint 4.3: custom-entry moderation (D-075 to D-080)
 
-> **Status:** approach and policy decisions accepted by IAZ (D-075); this detailed design
-> (D-076, revision 6) awaits IAZ approval. **Not implemented.** Reporting by other users is a
-> separate M3 feature. Exceptional registry access is a separate Stage 8 question (outside 4.3).
+> **Status:** approach and policy decisions accepted by IAZ (D-075). This detailed design
+> (D-076, revision 7) remains **proposed**: full revised-plan approval is pending; P1–P4 are
+> partially implemented under phase-by-phase IAZ authorisation. Implementation decisions D-077
+> to D-080 are accepted.
+> **Implemented and committed:** P1–P2 data, permissions, restrictions and the visibility filter
+> (`84d158d`); P3 appeals and exceptions (`7f3162d`); P4a identity access, owner notices and
+> read-state, renewal and the scheduler (`b8491ff`); P4b account-deletion service and database
+> guard (`f35268f`). The P4a and P4b migrations are applied to the development database.
+> **Not started:** P5 two-person redaction, P6 owner screens, P7 moderator screens, P8 browser,
+> accessibility and regression. The design text below is unchanged and remains the
+> specification for P5–P8.
+> Reporting by other users is a separate M3 feature. Exceptional registry access is a separate
+> Stage 8 question (outside 4.3).
 
 **Principle:** ordinary custom skills and languages stay immediately available with no approval.
 Only *exact* custom wordings that IAZ has restricted are hidden from other people. Nothing is
@@ -792,8 +803,8 @@ automatic detection or keyword lists, email notifications (D-075), deleting or r
   who leave; a periodic check that at least two active `super_admin`s exist.
 - This does **not** authorise recreating the development super administrator account.
 
-**Infrastructure requirement (approved in principle (2026-11-29)):** automatic release needs
-Laravel's scheduler. The stack has a `queue` service but no scheduler, so 4.3 would add a
+**Infrastructure requirement (implemented in P4a, D-077):** automatic release needs
+Laravel's scheduler. The stack had a `queue` service but no scheduler, so 4.3 adds a
 `scheduler` service to `docker-compose.yml`: same API image, command
 `php artisan schedule:work`, no new dependencies or ports, with a health check that
 `check-stack.ps1` verifies (D-077). Until it runs, the read-time backstop above still releases
