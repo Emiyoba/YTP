@@ -8,7 +8,8 @@ one stage at a time; each stage needs IAZ review before the next starts.
 **Revision 6 (2026-11-29, proposed; awaiting IAZ approval):** adds the proposed checkpoint 4.3 custom-entry moderation design (§1c) and its associated decisions (D-075 accepted; D-076 proposed). Not implemented.
 **Revision 7 (2026-11-29):** adds the checkpoint 4.3 implementation decisions to §1c (D-077 accepted; D-078 approved in principle; D-076 revision 7 proposed): HMAC exception keys, owner presentation, re-appeal, the redaction-approval permission, the account-deletion guard, visibility enforcement and the migration test procedure. Not implemented.
 **Revision 8 (2026-11-29):** status reconciliation after checkpoint 4.3 P1–P4 (D-079, D-080): §1b, §1c and delivery-table status updated. No design change.
-**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P4 partially implemented under phase-by-phase IAZ authorisation; P5–P8 pending); D-059 and D-060 superseded. Open items: §0b.
+**Revision 9 (2026-11-29):** status reconciliation after checkpoint 4.3 P5 (9745c01; D-081, accepted for P5 only): §1c and delivery-table status updated; §0b item 6 (data-protection review of remaining wording copies), the P8 concurrency-test harness and the P3/P4 UUID-route follow-up recorded with P5. No design change; D-076 remains proposed; P6–P8 not started.
+**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P5 implemented, tested and committed under phase-by-phase IAZ authorisation; P6–P8 pending); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -464,23 +465,23 @@ model must be a deliberate, documented decision that considers existing users.
 |---|---|---|
 | **4.1 Skills and Languages** | Catalogue tables and seed (categories, starter skills, aliases), skill search, user skills and languages (catalogue and custom), Skills and Languages tabs, Summary | Committed `adf1244` |
 | **4.2 Catalogue administration and aggregated review** | `skills.catalogue.manage` holder role, admin skills and alias screens, `catalogue_terms` review, the "now in the catalogue: link it?" prompt | Committed `97b1f92` |
-| **4.3 Custom-entry moderation** (in progress, §1c) | Exact-term restrictions, owner notices, appeals, the mandatory visibility filter | Committed per phase: `84d158d` (P1–P2), `7f3162d` (P3), `b8491ff` (P4a), `f35268f` (P4b); P5–P8 not started |
+| **4.3 Custom-entry moderation** (in progress, §1c) | Exact-term restrictions, owner notices, appeals, the mandatory visibility filter | Committed per phase: `84d158d` (P1–P2), `7f3162d` (P3), `b8491ff` (P4a), `f35268f` (P4b), `9745c01` (P5); P1–P5 implemented, tested and committed; P6–P8 not started |
 
 Each checkpoint has its own report, regression, browser evidence and approval gate.
 
-#### 1c. Checkpoint 4.3: custom-entry moderation (D-075 to D-080)
+#### 1c. Checkpoint 4.3: custom-entry moderation (D-075 to D-081)
 
 > **Status:** approach and policy decisions accepted by IAZ (D-075). This detailed design
-> (D-076, revision 7) remains **proposed**: full revised-plan approval is pending; P1–P4 are
-> partially implemented under phase-by-phase IAZ authorisation. Implementation decisions D-077
-> to D-080 are accepted.
-> **Implemented and committed:** P1–P2 data, permissions, restrictions and the visibility filter
-> (`84d158d`); P3 appeals and exceptions (`7f3162d`); P4a identity access, owner notices and
-> read-state, renewal and the scheduler (`b8491ff`); P4b account-deletion service and database
-> guard (`f35268f`). The P4a and P4b migrations are applied to the development database.
-> **Implemented, awaiting commit:** P5 two-person redaction API and database safeguards (D-081);
-> its two migrations (the forward-only decider-check correction, then the safeguards) are
-> tested on `ytp_test` only and are not applied to the development database.
+> (D-076, revision 7) remains **proposed**: full revised-plan approval is pending; P1–P5 are
+> implemented, tested and committed under phase-by-phase IAZ authorisation. Implementation
+> decisions D-077 to D-080 are accepted; D-081 is accepted for P5 only.
+> **Implemented, tested and committed:** P1–P2 data, permissions, restrictions and the visibility
+> filter (`84d158d`); P3 appeals and exceptions (`7f3162d`); P4a identity access, owner notices
+> and read-state, renewal and the scheduler (`b8491ff`); P4b account-deletion service and
+> database guard (`f35268f`); P5 two-person redaction API and database safeguards (`9745c01`,
+> D-081). The P4a and P4b migrations are applied to the development database. P5's two
+> migrations (the forward-only decider-check correction, then the safeguards) are tested on
+> `ytp_test` only and are not yet applied to the development database.
 > **Not started:** P6 owner screens, P7 moderator screens, P8 browser, accessibility and
 > regression. The design text below is unchanged and remains the specification for P6–P8.
 > **Scheduled for P8:** an isolated two-connection concurrency test harness for redaction

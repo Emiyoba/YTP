@@ -934,7 +934,7 @@ erasure process beyond the appeal snapshot (IAZ data-protection review); the
 prohibited-content clause (separate IAZ and legal review; not adopted policy).
 
 ### D-076 — Custom-entry moderation: detailed design (checkpoint 4.3), revision 7
-**Date:** 2026-11-28 · **Status:** Proposed (full revised-plan approval pending); P1–P4 partially implemented under phase-by-phase IAZ authorisation; P5–P8 pending.
+**Date:** 2026-11-28 · **Status:** Proposed (full revised-plan approval pending); P1–P5 implemented, tested and committed under phase-by-phase IAZ authorisation; P6–P8 pending.
 - **Restrictions** are global and exact, kept in `content_restrictions` (no user identifiers,
   history kept, a new row each time a wording is restricted again), separate from the
   anonymous `catalogue_terms` review. Catalogue entries and aliases are never affected.
@@ -986,7 +986,7 @@ prohibited-content clause (separate IAZ and legal review; not adopted policy).
   as distinct from those still needed to match active exceptions.
 
 ### D-077 — Checkpoint 4.3 implementation decisions
-**Date:** 2026-11-29 · **Status:** Accepted (IAZ); implemented in checkpoint 4.3 P1–P4
+**Date:** 2026-11-29 · **Status:** Accepted (IAZ); implemented in checkpoint 4.3 P1–P5, except item 1 (owner screens), which is scheduled for P6.
 1. **Owner presentation:** inline notices on Skills and Languages, a new "IAZ Reviews" tab
    under My Talent Profile and a small Overview indicator. No general notification system
    in 4.3.

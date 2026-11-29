@@ -7,7 +7,7 @@ Monetised modules are built only after the payment and credit ledgers (M4).
 |---|---|---|---|
 | M0 | Project foundation | Monorepo, web app, Docker services, Laravel API skeleton, docs | **Done** (11bff85, 185ffa2) |
 | M1 | Identity, RBAC, audit | Registration, email verification, Sanctum auth, roles, policies, audit log | **Done** (11134a7) |
-| **M2** | **Talent Registry** | Profiles, skills taxonomy, education, private document uploads | **In progress**: Stages 1–3 of 8 done and approved. Stage 4 in progress: checkpoints 4.1 and 4.2 done; checkpoint 4.3 (custom-entry moderation) P1–P4 implemented, tested and committed (restrictions and visibility, appeals and exceptions, identity access and notices, account-deletion guard; P4a and P4b migrations applied to the development database `ytp`); P5–P8 not started (M2_PLAN.md) |
+| **M2** | **Talent Registry** | Profiles, skills taxonomy, education, private document uploads | **In progress**: Stages 1–3 of 8 done and approved. Stage 4 in progress: checkpoints 4.1 and 4.2 done; checkpoint 4.3 (custom-entry moderation) P1–P5 implemented, tested and committed (restrictions and visibility, appeals and exceptions, identity access and notices, account-deletion guard, two-person redaction; P4a and P4b migrations applied to the development database `ytp`, P5 migrations not yet applied); P6–P8 not started (M2_PLAN.md) |
 | M3 | Jobs and Internships | Employer organisations, verification, postings, applications, moderation | Not started |
 | M4 | Payments and Credits core | Payment adapter interface, FakeGateway, payments ledger, credits ledger | Not started |
 | M5 | Subscriptions | Plans, entitlements service | Not started |
