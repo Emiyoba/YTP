@@ -19,6 +19,8 @@ export class ApiError extends Error {
     message: string,
     readonly errors: FieldErrors = {},
     readonly code?: string,
+    /** ISO time after which a rate-limited request may be retried (for example the review limit, rule 7). */
+    readonly retryAt?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -83,6 +85,7 @@ export async function apiRequest<T = unknown>(
       typeof data.message === "string" ? data.message : `Request failed (${res.status})`,
       (data.errors as FieldErrors | undefined) ?? {},
       typeof data.code === "string" ? data.code : undefined,
+      typeof data.retry_at === "string" ? data.retry_at : undefined,
     );
   }
   return data as T;

@@ -188,6 +188,18 @@ export type TalentSkillEntry = {
   experience: "lt_1" | "1_2" | "3_5" | "gt_5" | null;
   is_top: boolean;
   verification: Verification;
+  moderation?: EntryModeration;
+};
+
+/**
+ * Owner-only moderation status of a skill or language (checkpoint 4.3). Never
+ * contains the restriction reason (D-077), and has no appeal id: withdrawal is
+ * offered on the Reviews page only (D-082).
+ */
+export type EntryModeration = {
+  hidden_from_others: boolean;
+  exception: boolean;
+  appeal: { status: string; case_reference: string; decision_note_for_owner: string | null } | null;
 };
 
 /** A language on the user's profile: reference or custom, spoken or signed (D-065, D-069). */
@@ -204,6 +216,7 @@ export type TalentLanguageEntry = {
   is_first_language: boolean;
   position: number;
   verification: Verification;
+  moderation?: EntryModeration;
 };
 
 /** Stage 4.2: catalogue administration (D-056, D-071). */

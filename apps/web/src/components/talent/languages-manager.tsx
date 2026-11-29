@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState, type FormEvent } from "react";
 
 import { Field, FormMessage } from "@/components/forms/form-parts";
+import { ModerationNotice } from "@/components/talent/moderation-notice";
 import { RecordActions, VerificationBadge, moved } from "@/components/talent/record-parts";
 import { TermCombobox, type TermChoice, type TermOption } from "@/components/talent/term-combobox";
 import { Badge } from "@/components/ui/badge";
@@ -181,6 +182,13 @@ export function LanguagesManager({ initial, languages, limit }: { initial: Talen
                     </Button>
                   </div>
                 )}
+                <ModerationNotice
+                  kind="language"
+                  entryId={entry.id}
+                  entryName={entry.name}
+                  moderation={entry.moderation}
+                  onRequested={(text) => reload(text)}
+                />
                 <div className="mt-3">
                   <RecordActions
                     label={entry.name}

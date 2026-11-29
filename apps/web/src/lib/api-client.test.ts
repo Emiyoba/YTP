@@ -75,6 +75,20 @@ describe("apiRequest (Sanctum SPA client)", () => {
     expect(error.field("email")).toBe("These credentials do not match our records.");
   });
 
+  it("keeps retry_at from a rate-limited response (review limit, P6)", async () => {
+    document.cookie = "XSRF-TOKEN=t; path=/";
+    const fetchMock = vi.fn(async () =>
+      json({ message: "You can request up to 10 reviews in any 24 hours.", retry_at: "2026-12-01T09:30:00Z" }, 429),
+    );
+
+    const error = (await apiRequest("POST", "/me/talent/skills/s1/appeal", {}, fetchMock as unknown as typeof fetch).catch((e: unknown) => e)) as InstanceType<typeof ApiError>;
+    expect(error.status).toBe(429);
+    expect(error.retryAt).toBe("2026-12-01T09:30:00Z");
+
+    const plain = (await apiRequest("POST", "/auth/login", {}, (async () => json({ message: "Too many." }, 429)) as unknown as typeof fetch).catch((e: unknown) => e)) as InstanceType<typeof ApiError>;
+    expect(plain.retryAt).toBeUndefined();
+  });
+
   it("returns undefined for 204 responses", async () => {
     document.cookie = "XSRF-TOKEN=t; path=/";
     const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));

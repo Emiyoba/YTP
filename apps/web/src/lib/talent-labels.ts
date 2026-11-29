@@ -41,3 +41,52 @@ export function describeLanguage(entry: Pick<TalentLanguageEntry, "mode" | "leve
 
 /** Catalogue status labels (Stage 4.2 admin screens). */
 export const statusLabels: Record<string, string> = { active: "Active", inactive: "Inactive (hidden)", retired: "Retired" };
+
+/**
+ * Custom-entry moderation, owner screens (checkpoint 4.3 P6, D-082). The
+ * notice texts follow M2_PLAN §1c rules 4 and 7, worded neutrally for the
+ * screens (no organisation named). Never show a restriction reason here.
+ */
+export const REVIEW_DAILY_LIMIT = 10;
+
+export const moderationText = {
+  hidden: (kind: "skill" | "language") =>
+    `This ${kind} is hidden from other users because it may not comply with YTP's content guidelines. You can edit it or request a review.`,
+  reviewRequested: "Review requested.",
+  exception:
+    "This entry was reviewed and approved for visibility. This exception applies only to this entry and its current wording. Editing the entry ends the exception.",
+  limit: `You can request up to ${REVIEW_DAILY_LIMIT} reviews in any 24 hours.`,
+} as const;
+
+/** Owner-facing appeal status labels (D-082 item 7): exactly the five statuses the database allows. */
+export const appealStatusLabels: Readonly<Record<string, string>> = {
+  pending: "Review requested",
+  upheld: "Reviewed — remains hidden",
+  exception_granted: "Approved for visibility",
+  withdrawn: "Withdrawn",
+  superseded: "Closed — wording changed",
+};
+
+/** Any other value is never mapped to one of the five labels, and the raw value is never shown. */
+export function appealStatusLabel(status: string): string {
+  return Object.prototype.hasOwnProperty.call(appealStatusLabels, status) ? appealStatusLabels[status] : "Status unavailable";
+}
+
+/** en-GB date and time in the browser's time zone (D-082 item 8), for example "29 Nov 2026, 14:05". */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
+}
+
+/**
+ * en-GB date, for example "29 Nov 2026". Timestamps are shown in the browser's
+ * time zone; a date-only value ("2026-11-29") is a calendar date and is shown
+ * as is, never shifted by the time zone.
+ */
+export function formatDate(iso: string): string {
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+  const date = new Date(dateOnly ? `${iso}T00:00:00Z` : iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", ...(dateOnly ? { timeZone: "UTC" } : {}) }).format(date);
+}

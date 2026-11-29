@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState, type FormEvent } from "react";
 
 import { Field, FormMessage } from "@/components/forms/form-parts";
+import { ModerationNotice } from "@/components/talent/moderation-notice";
 import { VerificationBadge } from "@/components/talent/record-parts";
 import { TermCombobox, type TermChoice, type TermOption } from "@/components/talent/term-combobox";
 import { Badge } from "@/components/ui/badge";
@@ -141,7 +142,14 @@ export function SkillsManager({ initial, limit, topLimit }: { initial: TalentSki
                 />
               </li>
             ) : (
-              <SkillCard key={entry.id} entry={entry} onEdit={() => { setPending(null); setEditing(entry); }} onRemove={() => remove(entry)} onLink={(t) => link(entry, t)} />
+              <SkillCard
+                key={entry.id}
+                entry={entry}
+                onEdit={() => { setPending(null); setEditing(entry); }}
+                onRemove={() => remove(entry)}
+                onLink={(t) => link(entry, t)}
+                onReviewRequested={(text) => reload(text)}
+              />
             ),
           )}
         </ul>
@@ -155,11 +163,13 @@ function SkillCard({
   onEdit,
   onRemove,
   onLink,
+  onReviewRequested,
 }: {
   entry: TalentSkillEntry;
   onEdit: () => void;
   onRemove: () => void;
   onLink: (target: { id: string; name: string }) => void;
+  onReviewRequested: (text: string) => Promise<void> | void;
 }) {
   const offer = entry.catalogue_match ?? entry.skill?.replaced_by ?? null;
   const [confirming, setConfirming] = useState(false);
@@ -194,6 +204,7 @@ function SkillCard({
           </Button>
         </div>
       )}
+      <ModerationNotice kind="skill" entryId={entry.id} entryName={entry.name} moderation={entry.moderation} onRequested={onReviewRequested} />
       <div className="mt-3">
         {confirming ? (
           <div role="group" aria-label={`Confirm removing ${entry.name}`} className="flex flex-wrap items-center gap-2">
