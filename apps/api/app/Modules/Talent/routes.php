@@ -11,6 +11,7 @@ use App\Modules\Talent\Http\Controllers\CertificationController;
 use App\Modules\Talent\Http\Controllers\EducationController;
 use App\Modules\Talent\Http\Controllers\ModerationAppealController;
 use App\Modules\Talent\Http\Controllers\ModerationIdentityController;
+use App\Modules\Talent\Http\Controllers\ModerationRedactionController;
 use App\Modules\Talent\Http\Controllers\ModerationRestrictionController;
 use App\Modules\Talent\Http\Controllers\OwnerAppealController;
 use App\Modules\Talent\Http\Controllers\PrivacyController;
@@ -106,6 +107,7 @@ Route::prefix('admin')->name('api.v1.admin.catalogue.')
 // content.moderate (iaz_admin, super_admin only). No route here returns who uses
 // a wording or any profile content.
 Route::pattern('restriction', '[0-9a-fA-F-]{36}');
+Route::pattern('redactionRequest', '[0-9a-fA-F-]{36}');
 Route::prefix('admin/moderation')->name('api.v1.admin.moderation.')
     ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.admin.access', 'can:content.moderate', 'throttle:moderation'])
     ->group(function () {
@@ -124,6 +126,15 @@ Route::prefix('admin/moderation')->name('api.v1.admin.moderation.')
         Route::get('identity-notices', [ModerationIdentityController::class, 'notices'])->name('identity-notices.index');
         Route::post('identity-notices/{notice}/renew', [ModerationIdentityController::class, 'renew'])->name('identity-notices.renew');
         Route::post('identity-notices/{notice}/release', [ModerationIdentityController::class, 'release'])->name('identity-notices.release');
+
+        // P5: two-person redaction (D-081). Deciding also needs moderation.redaction.approve.
+        Route::post('appeals/{appeal}/redaction-requests', [ModerationRedactionController::class, 'store'])->whereUuid('appeal')->name('redactions.store');
+        Route::get('redaction-requests', [ModerationRedactionController::class, 'index'])->name('redactions.index');
+        Route::post('redaction-requests/{redactionRequest}/cancel', [ModerationRedactionController::class, 'cancel'])->name('redactions.cancel');
+        Route::middleware('can:moderation.redaction.approve')->group(function () {
+            Route::post('redaction-requests/{redactionRequest}/approve', [ModerationRedactionController::class, 'approve'])->name('redactions.approve');
+            Route::post('redaction-requests/{redactionRequest}/reject', [ModerationRedactionController::class, 'reject'])->name('redactions.reject');
+        });
     });
 
 // P3: the owner's own appeals (scoped to the signed-in user; others' entries and appeals are 404).

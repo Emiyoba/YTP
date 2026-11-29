@@ -54,12 +54,16 @@ class ModerationFoundationTest extends ModerationTestCase
             'identity reason too short' => fn () => DB::table('moderation_identity_access')->insert(['id' => Str::uuid(), 'appeal_id' => $appeal->id, 'reason' => 'short', 'created_at' => now(), 'notice_status' => 'sent']),
             'delay without justification' => fn () => DB::table('moderation_identity_access')->insert(['id' => Str::uuid(), 'appeal_id' => $appeal->id, 'reason' => 'A documented reason.', 'created_at' => now(), 'notice_status' => 'delayed']),
         ];
+        // Since P5 (D-081) the redaction guards refuse these two before the CHECKs
+        // are reached (SQLSTATE 42501); both remain refused.
+        $guardedByP5 = ['snapshot missing without redaction', 'self-approved redaction'];
         foreach ($invalid as $label => $write) {
             try {
                 DB::transaction($write);
                 $this->fail("The database accepted: {$label}");
             } catch (QueryException $e) {
-                $this->assertContains($e->getCode(), ['23514', '23505'], $label.': '.$e->getMessage());
+                $allowed = in_array($label, $guardedByP5, true) ? ['23514', '23505', '42501'] : ['23514', '23505'];
+                $this->assertContains($e->getCode(), $allowed, $label.': '.$e->getMessage());
             }
         }
     }

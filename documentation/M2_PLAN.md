@@ -8,7 +8,7 @@ one stage at a time; each stage needs IAZ review before the next starts.
 **Revision 6 (2026-11-29, proposed; awaiting IAZ approval):** adds the proposed checkpoint 4.3 custom-entry moderation design (§1c) and its associated decisions (D-075 accepted; D-076 proposed). Not implemented.
 **Revision 7 (2026-11-29):** adds the checkpoint 4.3 implementation decisions to §1c (D-077 accepted; D-078 approved in principle; D-076 revision 7 proposed): HMAC exception keys, owner presentation, re-appeal, the redaction-approval permission, the account-deletion guard, visibility enforcement and the migration test procedure. Not implemented.
 **Revision 8 (2026-11-29):** status reconciliation after checkpoint 4.3 P1–P4 (D-079, D-080): §1b, §1c and delivery-table status updated. No design change.
-**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P4 partially implemented under phase-by-phase IAZ authorisation; P5–P8 pending); D-059 and D-060 superseded. Open items: §0b.
+**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P4 partially implemented under phase-by-phase IAZ authorisation; P5–P8 pending); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -94,6 +94,11 @@ Still needing IAZ input:
 5. **Later, not for Stage 4:** the exact employer-facing "self-declared" notice (M3);
    whether to add Zambian Sign Language and other languages to the reference list
    (custom entries already cover them).
+6. **Data-protection review (D-081):** redaction (checkpoint 4.3 P5) clears only an appeal's
+   wording snapshot. The wording may remain in the owner's entry, the restriction record,
+   exception hashes, the owner's appeal message, moderator notes, and database backups taken
+   before the redaction. Whether, and how, any of these copies must also be removed is for the
+   IAZ data-protection review; it is not decided or implemented in 4.3.
 
 Still open from earlier stages: Taiwan (TW) in the countries list, the consent wording, the
 age and under-18 rules, ZamStats districts, and the audit retention period.
@@ -473,9 +478,15 @@ Each checkpoint has its own report, regression, browser evidence and approval ga
 > (`84d158d`); P3 appeals and exceptions (`7f3162d`); P4a identity access, owner notices and
 > read-state, renewal and the scheduler (`b8491ff`); P4b account-deletion service and database
 > guard (`f35268f`). The P4a and P4b migrations are applied to the development database.
-> **Not started:** P5 two-person redaction, P6 owner screens, P7 moderator screens, P8 browser,
-> accessibility and regression. The design text below is unchanged and remains the
-> specification for P5–P8.
+> **Implemented, awaiting commit:** P5 two-person redaction API and database safeguards (D-081);
+> its two migrations (the forward-only decider-check correction, then the safeguards) are
+> tested on `ytp_test` only and are not applied to the development database.
+> **Not started:** P6 owner screens, P7 moderator screens, P8 browser, accessibility and
+> regression. The design text below is unchanged and remains the specification for P6–P8.
+> **Scheduled for P8:** an isolated two-connection concurrency test harness for redaction
+> (D-081 item 12), using a disposable database or isolated environment, with no permanent
+> records in `ytp_test` and no access to `ytp`.
+> Follow-up: Review and correct UUID route constraints for the pre-existing P3/P4 moderation admin endpoints (`appeals/{appeal}/…` and `identity-notices/{notice}/…`). Their UUID patterns may not currently be applied because of route declaration order. Ensure malformed identifiers return 404 rather than 500. Track this as separate follow-up work; do not expand P5 scope.
 > Reporting by other users is a separate M3 feature. Exceptional registry access is a separate
 > Stage 8 question (outside 4.3).
 

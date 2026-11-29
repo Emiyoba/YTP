@@ -1089,3 +1089,80 @@ Implements D-078 without changing it.
    triggers and changes no data. Tested on `ytp_test` only; applying it to `ytp` needs
    separate approval, after a verified backup. Once applied, ad hoc deletions of users on `ytp`
    (tinker or SQL) are refused by design; use the service or the E2E command.
+
+### D-081 — Checkpoint 4.3 P5 decisions (two-person redaction)
+**Date:** 2026-11-29 · **Status:** Accepted (IAZ) for P5 only; D-076 remains Proposed
+Implements D-075 items 7 and 10 and D-077 item 4 for P5. It authorises only the D-076 details
+listed here, for P5; it does not approve D-076 as a whole.
+1. **Eligible appeals:** only decided or closed appeals (`upheld`, `exception_granted`,
+   `withdrawn`, `superseded`) can be redacted. A pending appeal must be decided first (409).
+2. **Own appeal:** a moderator cannot request redaction of an appeal they submitted, and a
+   `super_admin` cannot approve or reject a request on an appeal they submitted (403). Nobody
+   decides their own request, including a `super_admin`.
+3. **One pending request per appeal** (partial unique index); requests for an already-redacted
+   appeal are refused (409). A second index allows at most one approved request per appeal.
+   A competing request that loses the race on the one-pending index is answered 409; only
+   that index's violation is mapped, and every other database error remains a server error
+   (the one-approved index cannot be reached while the guards are active, so a violation of
+   it signals a broken invariant and stays a 500).
+4. **Database safeguards** (migration `2026_11_29_400700_add_redaction_safeguards`):
+   transaction-local markers (`ytp.redaction_actor`, `ytp.redaction_decision`) set only by the
+   redaction service; a row guard on requests (new requests start pending with an eligible,
+   active requester and a decided, unredacted appeal they did not submit; pending can only
+   become approved, rejected or cancelled, with the decision marker; an approver or rejecter
+   must be the person acting, different from the requester, not the appellant, active and
+   holding `moderation.redaction.approve`; only the requester cancels; decided requests are
+   final; no delete or truncate); a row guard on appeals (the snapshot is removed only all at
+   once by an approved request for the same appeal, with the decision marker, and never
+   restored; new appeals cannot start redacted); and commit-time checks, also forced at the
+   end of every service operation: each approved request is the one its appeal is redacted
+   by, pending, rejected and cancelled requests never are, and a redacted appeal has exactly
+   one approved request, its own. Earlier rejected or cancelled requests never block a later
+   valid request. A foreign key may set an actor to NULL only when that account no longer
+   exists (P4b account deletion).
+5. **Scope:** approval clears only the appeal's `wording` and `term_key`. Copies that may
+   remain elsewhere are a data-protection review item (M2_PLAN §0b item 6).
+6. **Owner presentation:** no new notification; the appeal view shows that the wording was
+   redacted.
+7. **Visibility:** all `content.moderate` holders may list requests; only eligible
+   `super_admin`s may decide; each pending request shows `approval_available` (an active
+   approver exists who is neither the requester nor the appellant).
+8. **Rationale screening:** request and decision rationales are refused (422, without echoing
+   the input) when they contain the appeal wording. Method: Unicode NFKD, combining marks
+   removed, full case folding, every run of non-letter, non-digit characters replaced by one
+   space; refused on a whole-word match, or on a match with spaces removed when the wording
+   has at least 4 such characters. It cannot detect misspellings or inserted letters, digits
+   or symbols in place of letters, look-alike letters from other scripts, reversed,
+   translated, encoded or paraphrased text, descriptions or partial quotes, and does not
+   screen wordings without letters or digits; the spaces-removed rule can refuse a legitimate
+   rationale. It reduces accidental copying and does not guarantee the wording is never
+   reproduced.
+9. **Audit enforcement:** the commit-time checks require the matching append-only audit
+   entries (`moderation.redaction_requested`, `…_approved`, `…_rejected`, `…_cancelled`,
+   matched by action, request id and a non-NULL actor equal to the requester or decider while
+   that column is not NULL). A NULL actor column never excuses a missing entry. A bypass
+   therefore cannot avoid writing an audit record, but the check proves that a matching entry
+   exists, not that it is truthful. Privileged database operators can still disable or drop
+   the triggers (D-078 limits); separate migration and runtime roles, privileged-session
+   logging and a periodic reconciliation report are M11 items.
+10. **Schema correction (separate, forward-only migration):**
+    `2026_11_29_400650_relax_redaction_decider_check` relaxes P1's check that an approved or
+    rejected request always has a decider to require only the decision time, because the
+    decider is set to NULL when that account is deleted (P4b). The decider is still required at
+    decision time by the row guard, and its audit entry by the commit-time check. It runs
+    before the P5 migration and is not undone by rolling P5 back. Its rollback refuses, with
+    an explanation and without changing anything, while any decided request has lost its
+    decider; restoring the old check would require rewriting history.
+11. **Migrations and rollback:** `…400650` (correction) then `…400700` (P5 safeguards), both
+    tested on `ytp_test` only (rollback and re-apply). Rolling back P5 alone
+    (`migrate:rollback --step=1`) always succeeds and removes only the safeguards; records and
+    audit entries are kept. Applying either to `ytp` needs separate approval, after a verified
+    backup.
+12. **Concurrency testing gap:** the tests establish that sequential, repeated and competing
+    actions resolve to exactly one outcome, and that the database refuses every listed bypass.
+    They do not establish genuine simultaneous two-connection behaviour (lock serialisation,
+    lock order and deadlock freedom, commit-time checks racing a concurrent commit), because
+    shared fixtures would have to be committed and redaction requests cannot be deleted. A
+    dedicated, isolated concurrency harness is scheduled for P8: it must use a disposable
+    database or isolated environment, leave no permanent records in `ytp_test`, and never
+    access or modify `ytp`.
