@@ -9,6 +9,7 @@ one stage at a time; each stage needs IAZ review before the next starts.
 **Revision 7 (2026-11-29):** adds the checkpoint 4.3 implementation decisions to §1c (D-077 accepted; D-078 approved in principle; D-076 revision 7 proposed): HMAC exception keys, owner presentation, re-appeal, the redaction-approval permission, the account-deletion guard, visibility enforcement and the migration test procedure. Not implemented.
 **Revision 8 (2026-11-29):** status reconciliation after checkpoint 4.3 P1–P4 (D-079, D-080): §1b, §1c and delivery-table status updated. No design change.
 **Revision 9 (2026-11-29):** status reconciliation after checkpoint 4.3 P5 (9745c01; D-081, accepted for P5 only): §1c and delivery-table status updated; §0b item 6 (data-protection review of remaining wording copies), the P8 concurrency-test harness and the P3/P4 UUID-route follow-up recorded with P5. No design change; D-076 remains proposed; P6–P8 not started.
+**Revision 10 (2026-11-29):** operational status reconciliation after the P5 migrations were applied to the development database (verified; pre-migration backup recorded in §1c). No design change; D-076 remains proposed; P6–P8 not started.
 **Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P5 implemented, tested and committed under phase-by-phase IAZ authorisation; P6–P8 pending); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
@@ -480,8 +481,15 @@ Each checkpoint has its own report, regression, browser evidence and approval ga
 > and read-state, renewal and the scheduler (`b8491ff`); P4b account-deletion service and
 > database guard (`f35268f`); P5 two-person redaction API and database safeguards (`9745c01`,
 > D-081). The P4a and P4b migrations are applied to the development database. P5's two
-> migrations (the forward-only decider-check correction, then the safeguards) are tested on
-> `ytp_test` only and are not yet applied to the development database.
+> migrations (the forward-only decider-check correction, then the safeguards) were applied to
+> the development database `ytp` on 2026-11-29 after a verified backup
+> (`ytp-pre-p5-2026-11-29.dump`, SHA-256
+> `0b14d4dcef2572d6d6fc84c42e4c8cee062a9343a7a2dfa20f8d7ed9b4075d0b`): 23 migrations recorded,
+> none pending; the P5 functions, triggers, indexes and corrected check match the tested
+> `ytp_test` definitions; the P4b deletion guards are unchanged; and user, identity,
+> role and permission, talent, consent, audit and moderation data were verified unchanged.
+> The development database has no super administrator account, so redaction has not been
+> tested end to end there; creating one needs a separate IAZ decision.
 > **Not started:** P6 owner screens, P7 moderator screens, P8 browser, accessibility and
 > regression. The design text below is unchanged and remains the specification for P6–P8.
 > **Scheduled for P8:** an isolated two-connection concurrency test harness for redaction
