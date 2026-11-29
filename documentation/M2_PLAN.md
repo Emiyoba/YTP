@@ -715,6 +715,19 @@ M3) must use `visibleToOthers()` and add its own behavioural test.
 *Scheduler.* The `scheduler` service is added to `docker-compose.yml` with a health check, and
 `check-stack.ps1` checks it.
 
+*Notice read-state (D-079).* An additive migration adds a nullable `owner_seen_at` to
+`moderation_appeals` and `moderation_identity_access`. A notice is unread while a decided appeal
+(upheld or exception granted) or a sent identity notice has no `owner_seen_at` (or, for an appeal,
+one older than its decision). `GET me/moderation/appeals` returns a server-generated `as_of`,
+captured after the read-time backstop and before the list is read (one second before the current
+second, because timestamps are stored in whole seconds). `POST me/moderation/notices/seen` requires
+it and marks only the signed-in owner's own decided appeals with `decided_at <= as_of` and sent
+identity notices with `notified_at <= as_of`, so anything decided or released after the list was
+built stays unread. Invalid or future values return 422. It is idempotent; GET requests never
+change read state. Delayed notices are
+never counted or shown before release. The read-time backstop of rule 16 may release an overdue
+delayed notice when the owner's pages are served, as designed.
+
 *Migration testing and the development database.* Rollback and re-application are tested **only**
 against `ytp_test`, with `APP_ENV=testing` and `DB_DATABASE=ytp_test` both passed explicitly and the
 connected database confirmed (for example with `php artisan db:show`) before running
@@ -736,7 +749,8 @@ preserved.
 - `GET/POST admin/moderation/restrictions` (`{kind, term, reason, internal_note?, confirm_catalogue_overlap?}`), `POST …/{id}/correct-reason` (`{reason, rationale}`), `POST …/{id}/lift` (`{internal_note?, confirm: true}`)
 - `GET admin/moderation/appeals?status=`, `POST …/{id}/uphold` and `POST …/{id}/grant-exception` (`{decision_note_for_owner?, internal_note?, rationale}` (rationale required for an exception)), `POST …/{id}/reveal-identity` (`{reason, delay_notice?: {basis: legal|safety, reason}}`), `POST …/{id}/redaction-requests` (`{redaction_reason, rationale}`)
 - `GET admin/moderation/redaction-requests?status=`, `POST …/{id}/approve` and `POST …/{id}/reject` (`{rationale}`; `super_admin` only, never the requester), `POST …/{id}/cancel` (requester only, while pending)
-- `GET admin/moderation/identity-notices?status=delayed`, `POST admin/moderation/identity-notices/{id}/release`
+- `GET admin/moderation/identity-notices?status=delayed`, `POST admin/moderation/identity-notices/{id}/renew` (`{basis, justification}`; before the deadline only, rule 16), `POST admin/moderation/identity-notices/{id}/release`
+- `GET me/moderation/summary` (`{unseen}` for the Overview indicator; read-only), `POST me/moderation/notices/seen` (`{as_of}` from the appeals list; marks only the owner's own notices that existed by then; idempotent; D-079)
 - `GET me/moderation/appeals` (own appeals with case references, decision notes and identity-access notices), `POST me/talent/{skills|languages}/{id}/appeal` (`{message?}`), `POST me/moderation/appeals/{id}/withdraw`
 
 **Audit** (ids and reason codes only; never wording, messages or notes):

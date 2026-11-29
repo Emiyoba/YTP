@@ -4,6 +4,7 @@ namespace App\Modules\Talent;
 
 use App\Modules\Talent\Moderation\Console\ModerationKeyHealth;
 use App\Modules\Talent\Moderation\Console\RekeyModerationExceptions;
+use App\Modules\Talent\Moderation\Console\ReleaseOverdueIdentityNotices;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -15,7 +16,7 @@ class TalentServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([RekeyModerationExceptions::class, ModerationKeyHealth::class]);
+            $this->commands([RekeyModerationExceptions::class, ModerationKeyHealth::class, ReleaseOverdueIdentityNotices::class]);
         }
 
         RateLimiter::for('talent-profile', fn (Request $r) => Limit::perMinute(30)->by('talent-profile:'.$r->user()?->id));

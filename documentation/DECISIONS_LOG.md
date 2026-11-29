@@ -1035,3 +1035,25 @@ operators is a matter for operational controls (M11), such as restricted credent
 policy, and separating migration and runtime database roles.
 The E2E teardown moves to a `ytp:delete-e2e-accounts` command that uses the service, and the
 API test that deletes a user calls the service.
+
+### D-079 — Checkpoint 4.3 P4 decisions
+**Date:** 2026-11-29 · **Status:** Accepted (IAZ)
+1. **Identity reveal:** one authorised `content.moderate` holder may reveal an appellant's
+   identity with a documented reason (10–500 characters); no second-person approval. The
+   audit and owner-notification safeguards (rules 13 and 16) apply. The reveal returns only
+   first name, last name and email.
+2. **Own appeal:** a moderator receives 403 when trying to reveal the identity on an appeal
+   they submitted (server-side), consistent with the P3 rule on deciding one's own appeal.
+3. **Unread notices:** persistent read-state with a nullable `owner_seen_at` on appeals and
+   identity-access notices (an additive P4a migration). An authenticated, owner-only POST
+   action marks the owner's own notices as seen, limited by the server-generated `as_of` of the
+   list the owner was shown (later decisions or releases stay unread; invalid or future values
+   return 422); it is idempotent, GET never changes read state, the summary count reflects unread notices, and the read-state API exposes no
+   internal moderation information.
+4. **Documentation correction:** §1c's endpoint list now includes
+   `POST admin/moderation/identity-notices/{id}/renew`, which rule 16 already required.
+   No policy change.
+5. **Commits:** P4 is delivered as P4a (identity access, owner notices, read-state, renewal,
+   scheduler and health checks) and P4b (account deletion service, database guard, E2E
+   teardown), each reviewed separately. Migrations are tested on `ytp_test` only, and applying
+   them to `ytp` needs separate approval.

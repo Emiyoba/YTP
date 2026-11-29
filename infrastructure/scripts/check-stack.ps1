@@ -22,7 +22,7 @@ try {
     Write-Host '==> Service health'
     $services = docker compose ps --format '{{.Service}}|{{.Health}}'
     if ($LASTEXITCODE -ne 0) { throw 'docker compose ps failed (is Docker Desktop running?)' }
-    $expected = 'postgres', 'redis', 'minio', 'mailpit', 'api', 'nginx', 'queue', 'web'
+    $expected = 'postgres', 'redis', 'minio', 'mailpit', 'api', 'nginx', 'queue', 'scheduler', 'web'
     foreach ($name in $expected) {
         $line = $services | Where-Object { $_ -like "$name|*" }
         if (-not $line) { throw "Service '$name' is not running" }
@@ -30,6 +30,11 @@ try {
         if ($health -ne 'healthy') { throw "Service '$name' is '$health', expected 'healthy'" }
         Write-Host "    $name healthy"
     }
+
+    Write-Host '==> Scheduler (checkpoint 4.3)'
+    $schedule = docker compose exec -T api php artisan schedule:list 2>&1 | Out-String
+    if ($schedule -notmatch 'ytp:release-overdue-identity-notices') { throw 'The identity-notice release task is not scheduled' }
+    Write-Host '    ytp:release-overdue-identity-notices scheduled (every five minutes)'
 
     Write-Host '==> GET http://localhost:8000/api/v1/health'
     $health = Invoke-RestMethod -Uri 'http://localhost:8000/api/v1/health' -TimeoutSec 15

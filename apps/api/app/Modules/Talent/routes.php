@@ -10,6 +10,7 @@ use App\Modules\Talent\Http\Controllers\CatalogueAdminController;
 use App\Modules\Talent\Http\Controllers\CertificationController;
 use App\Modules\Talent\Http\Controllers\EducationController;
 use App\Modules\Talent\Http\Controllers\ModerationAppealController;
+use App\Modules\Talent\Http\Controllers\ModerationIdentityController;
 use App\Modules\Talent\Http\Controllers\ModerationRestrictionController;
 use App\Modules\Talent\Http\Controllers\OwnerAppealController;
 use App\Modules\Talent\Http\Controllers\PrivacyController;
@@ -117,15 +118,24 @@ Route::prefix('admin/moderation')->name('api.v1.admin.moderation.')
         Route::get('appeals', [ModerationAppealController::class, 'index'])->name('appeals.index');
         Route::post('appeals/{appeal}/uphold', [ModerationAppealController::class, 'uphold'])->name('appeals.uphold');
         Route::post('appeals/{appeal}/grant-exception', [ModerationAppealController::class, 'grantException'])->name('appeals.grant');
+
+        // P4a: identity reveal (one moderator, documented reason) and delayed owner notices.
+        Route::post('appeals/{appeal}/reveal-identity', [ModerationIdentityController::class, 'reveal'])->name('appeals.reveal');
+        Route::get('identity-notices', [ModerationIdentityController::class, 'notices'])->name('identity-notices.index');
+        Route::post('identity-notices/{notice}/renew', [ModerationIdentityController::class, 'renew'])->name('identity-notices.renew');
+        Route::post('identity-notices/{notice}/release', [ModerationIdentityController::class, 'release'])->name('identity-notices.release');
     });
 
 // P3: the owner's own appeals (scoped to the signed-in user; others' entries and appeals are 404).
 Route::pattern('appeal', '[0-9a-fA-F-]{36}');
+Route::pattern('notice', '[0-9a-fA-F-]{36}');
 Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.manage'])->name('api.v1.talent.')->group(function () {
     Route::get('me/moderation/appeals', [OwnerAppealController::class, 'index'])->name('appeals.index');
+    Route::get('me/moderation/summary', [OwnerAppealController::class, 'summary'])->name('moderation.summary');
     Route::middleware('throttle:talent-profile')->group(function () {
         Route::post('me/talent/skills/{skill}/appeal', [OwnerAppealController::class, 'appealSkill'])->name('skills.appeal');
         Route::post('me/talent/languages/{language}/appeal', [OwnerAppealController::class, 'appealLanguage'])->name('languages.appeal');
         Route::post('me/moderation/appeals/{appeal}/withdraw', [OwnerAppealController::class, 'withdraw'])->name('appeals.withdraw');
+        Route::post('me/moderation/notices/seen', [OwnerAppealController::class, 'markSeen'])->name('moderation.seen');
     });
 });

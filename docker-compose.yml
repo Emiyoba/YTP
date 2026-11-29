@@ -191,6 +191,19 @@ services:
     depends_on:
       api: { condition: service_healthy }
 
+  # Laravel scheduler (checkpoint 4.3, D-077): runs scheduled commands such as the
+  # idempotent release of overdue identity notices. Same image as the API; no ports.
+  scheduler:
+    <<: *api-base
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'artisan schedule:work' >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      api: { condition: service_healthy }
+
   # Next.js dev server. node_modules and .next live in named volumes so the
   # Linux build does not clash with the Windows copy in apps/web.
   web:
