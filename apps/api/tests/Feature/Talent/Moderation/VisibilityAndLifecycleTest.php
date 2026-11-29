@@ -91,8 +91,8 @@ class VisibilityAndLifecycleTest extends ModerationTestCase
         $this->actingAs($owner);
         $res = $this->getJson('/api/v1/me/talent/skills')->assertOk()->assertJsonCount(2, 'data');
         $byName = collect($res->json('data'))->keyBy('name');
-        $this->assertSame(['hidden_from_others' => true, 'exception' => false], $byName['Hidden word']['moderation']);
-        $this->assertSame(['hidden_from_others' => false, 'exception' => false], $byName['Fine word']['moderation']);
+        $this->assertSame(['hidden_from_others' => true, 'exception' => false, 'appeal' => null], $byName['Hidden word']['moderation']);
+        $this->assertSame(['hidden_from_others' => false, 'exception' => false, 'appeal' => null], $byName['Fine word']['moderation']);
         $this->assertStringNotContainsString('sexually', $res->getContent());
         $this->assertStringNotContainsString('reason', $res->getContent());
     }

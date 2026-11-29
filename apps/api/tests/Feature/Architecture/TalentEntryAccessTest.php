@@ -2,10 +2,14 @@
 
 namespace Tests\Feature\Architecture;
 
+use App\Modules\Talent\Http\Controllers\OwnerAppealController;
 use App\Modules\Talent\Http\Controllers\TalentLanguageController;
 use App\Modules\Talent\Http\Controllers\TalentSkillController;
 use Illuminate\Support\Facades\Route;
 use Tests\Feature\Talent\CatalogueReviewTest;
+use Tests\Feature\Talent\Moderation\AppealsModerationApiTest;
+use Tests\Feature\Talent\Moderation\AppealsOwnerApiTest;
+use Tests\Feature\Talent\Moderation\RekeyAndKeyHealthTest;
 use Tests\Feature\Talent\Moderation\VisibilityAndLifecycleTest;
 use Tests\Feature\Talent\SkillsLanguagesOwnershipTest;
 use Tests\Feature\Talent\TalentLanguagesApiTest;
@@ -34,11 +38,15 @@ class TalentEntryAccessTest extends TestCase
         'app/Modules/Talent/Http/Resources/TalentSkillResource.php' => ['Serialises the owner\'s own entries only (used by owner controllers).', SkillsLanguagesOwnershipTest::class],
         'app/Modules/Talent/Http/Resources/TalentLanguageResource.php' => ['Serialises the owner\'s own entries only (used by owner controllers).', SkillsLanguagesOwnershipTest::class],
         'app/Modules/Talent/Services/CatalogueReview.php' => ['Aggregated counts of normalised wording only; never users or entries.', CatalogueReviewTest::class],
+        'app/Modules/Talent/Http/Controllers/OwnerAppealController.php' => ["Owner-scoped me/* routes: looks up only the signed-in user's own entry to appeal it.", AppealsOwnerApiTest::class],
+        'app/Modules/Talent/Moderation/Services/ModerationAppeals.php' => ['Reads one entry by id to check eligibility and the exact wording; returns appeal snapshots only, never profile content.', AppealsModerationApiTest::class],
+        'app/Modules/Talent/Moderation/Console/RekeyModerationExceptions.php' => ['Maintenance command: verifies wording against stored HMACs; outputs counts and ids only.', RekeyAndKeyHealthTest::class],
         'app/Modules/Talent/Moderation/Services/TalentContentVisibility.php' => ['The mandatory filter itself.', VisibilityAndLifecycleTest::class],
     ];
 
     /** Owner-scoped controllers: every route they serve must be a me/* route. */
     private const OWNER_CONTROLLERS = [
+        OwnerAppealController::class,
         TalentSkillController::class,
         TalentLanguageController::class,
     ];

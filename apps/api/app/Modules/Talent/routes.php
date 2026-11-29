@@ -9,7 +9,9 @@
 use App\Modules\Talent\Http\Controllers\CatalogueAdminController;
 use App\Modules\Talent\Http\Controllers\CertificationController;
 use App\Modules\Talent\Http\Controllers\EducationController;
+use App\Modules\Talent\Http\Controllers\ModerationAppealController;
 use App\Modules\Talent\Http\Controllers\ModerationRestrictionController;
+use App\Modules\Talent\Http\Controllers\OwnerAppealController;
 use App\Modules\Talent\Http\Controllers\PrivacyController;
 use App\Modules\Talent\Http\Controllers\ReferenceController;
 use App\Modules\Talent\Http\Controllers\TalentLanguageController;
@@ -110,4 +112,20 @@ Route::prefix('admin/moderation')->name('api.v1.admin.moderation.')
         Route::post('restrictions', [ModerationRestrictionController::class, 'store'])->name('restrictions.store');
         Route::post('restrictions/{restriction}/correct-reason', [ModerationRestrictionController::class, 'correctReason'])->name('restrictions.correct');
         Route::post('restrictions/{restriction}/lift', [ModerationRestrictionController::class, 'lift'])->name('restrictions.lift');
+
+        // P3: pseudonymous appeal queue and decisions. Deciding never lifts a restriction.
+        Route::get('appeals', [ModerationAppealController::class, 'index'])->name('appeals.index');
+        Route::post('appeals/{appeal}/uphold', [ModerationAppealController::class, 'uphold'])->name('appeals.uphold');
+        Route::post('appeals/{appeal}/grant-exception', [ModerationAppealController::class, 'grantException'])->name('appeals.grant');
     });
+
+// P3: the owner's own appeals (scoped to the signed-in user; others' entries and appeals are 404).
+Route::pattern('appeal', '[0-9a-fA-F-]{36}');
+Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.manage'])->name('api.v1.talent.')->group(function () {
+    Route::get('me/moderation/appeals', [OwnerAppealController::class, 'index'])->name('appeals.index');
+    Route::middleware('throttle:talent-profile')->group(function () {
+        Route::post('me/talent/skills/{skill}/appeal', [OwnerAppealController::class, 'appealSkill'])->name('skills.appeal');
+        Route::post('me/talent/languages/{language}/appeal', [OwnerAppealController::class, 'appealLanguage'])->name('languages.appeal');
+        Route::post('me/moderation/appeals/{appeal}/withdraw', [OwnerAppealController::class, 'withdraw'])->name('appeals.withdraw');
+    });
+});

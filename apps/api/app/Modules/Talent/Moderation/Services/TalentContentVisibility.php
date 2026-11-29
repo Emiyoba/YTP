@@ -5,6 +5,7 @@ namespace App\Modules\Talent\Moderation\Services;
 use App\Modules\Talent\Models\TalentLanguage;
 use App\Modules\Talent\Models\TalentSkill;
 use App\Modules\Talent\Moderation\Models\ContentRestriction;
+use App\Modules\Talent\Moderation\Models\ModerationAppeal;
 use App\Modules\Talent\Moderation\Models\ModerationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -79,9 +80,15 @@ class TalentContentVisibility
      * What the OWNER sees about one of their own entries. Never includes the
      * restriction reason (D-077).
      *
-     * @return array{hidden_from_others: bool, exception: bool}
+     * @return array{hidden_from_others: bool, exception: bool, appeal: array{status: string, case_reference: string, decision_note_for_owner: ?string}|null}
      */
     public function ownerStatus(TalentSkill|TalentLanguage $entry): array
+    {
+        return $this->visibilityStatus($entry) + ['appeal' => $this->latestAppeal($entry)];
+    }
+
+    /** @return array{hidden_from_others: bool, exception: bool} */
+    public function visibilityStatus(TalentSkill|TalentLanguage $entry): array
     {
         $kind = $this->kindOf($entry);
         $restriction = $entry->custom_key !== null ? ($this->activeRestrictions($kind, [$entry->custom_key])[$entry->custom_key] ?? null) : null;
@@ -92,6 +99,18 @@ class TalentContentVisibility
         $holds = $this->exceptionHolds($exception, $restriction, $entry);
 
         return ['hidden_from_others' => ! $holds, 'exception' => $holds];
+    }
+
+    /** @return array{status: string, case_reference: string, decision_note_for_owner: ?string}|null */
+    private function latestAppeal(TalentSkill|TalentLanguage $entry): ?array
+    {
+        if ($entry->custom_name === null) {
+            return null;
+        }
+        $appeal = ModerationAppeal::where('entry_type', $this->kindOf($entry))->where('entry_id', $entry->id)
+            ->where('wording', $entry->custom_name)->orderByDesc('created_at')->first();
+
+        return $appeal ? ['status' => $appeal->status, 'case_reference' => $appeal->case_reference, 'decision_note_for_owner' => $appeal->decision_note_for_owner] : null;
     }
 
     /**
