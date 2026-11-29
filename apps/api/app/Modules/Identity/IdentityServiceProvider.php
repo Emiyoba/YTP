@@ -4,6 +4,7 @@ namespace App\Modules\Identity;
 
 use App\Models\User;
 use App\Modules\Identity\Console\CreateSuperAdmin;
+use App\Modules\Identity\Console\DeleteE2EAccounts;
 use App\Modules\Identity\Http\Middleware\EnsureAccountIsActive;
 use App\Modules\Identity\Policies\UserPolicy;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -26,7 +27,7 @@ class IdentityServiceProvider extends ServiceProvider
     public function boot(Router $router): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateSuperAdmin::class]);
+            $this->commands([CreateSuperAdmin::class, DeleteE2EAccounts::class]);
         }
 
         $router->aliasMiddleware('active', EnsureAccountIsActive::class);

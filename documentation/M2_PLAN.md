@@ -673,15 +673,18 @@ rolling 24-hour limit. An upheld decision never lifts the restriction or grants 
 `super_admin`, is required to approve or reject. The different-person rule stays in the API and in
 the database CHECK (`decided_by <> requested_by`).
 
-*Account deletion (D-078, approved in principle).* All account deletion goes through a central
+*Account deletion (D-078, implemented in P4b, D-080).* All account deletion goes through a central
 `AccountDeletionService`. In one database transaction it anonymises appeals, ends exceptions
-(`account_deleted`), marks pending or delayed identity notices `not_deliverable`, writes every
-audit event through `AuditLogger`, and then deletes the user (profile rows cascade as today).
+(`account_deleted`), marks delayed (not yet sent) identity notices `not_deliverable`, writes every
+audit event through `AuditLogger` (`identity.account_deleted` plus one moderation event per record
+changed, ids and codes only), and then deletes the user (profile rows cascade as today).
 A database guard on `users` stops other deletion paths:
 - **Marker:** inside its transaction the service calls
   `set_config('ytp.account_deletion', '<id of the user being deleted>', true)`. The final `true`
   makes the setting **transaction-local**: it disappears at commit or rollback and never leaks
-  to other transactions or pooled connections. The service always runs inside a transaction.
+  to other transactions or pooled connections. The service always runs inside a transaction,
+  sets the marker immediately before the delete and clears it immediately after, so one marker
+  authorises exactly one deletion (D-080).
 - **DELETE:** a `BEFORE DELETE ... FOR EACH ROW` trigger raises an exception unless
   `current_setting('ytp.account_deletion', true)` equals the id of the row being deleted. Bulk
   deletes, stray Eloquent `->delete()` calls and ad hoc SQL fail with a clear message. The marker
@@ -697,10 +700,12 @@ A database guard on `users` stops other deletion paths:
   superuser can disable or drop the trigger. Deliberate misuse by a privileged database operator
   is addressed by operational controls (restricted credentials, audit and access policy;
   separating migration and runtime database roles is an M11 hardening option), not by this guard.
-- **Paths:** administrator deletion (future) uses the service; the E2E teardown uses a new
-  `ytp:delete-e2e-accounts` command (test-domain accounts only) that calls the service; the API
-  test that deletes a user calls the service; direct SQL is refused unless it deliberately sets
-  the marker.
+- **Paths:** administrator deletion (future) uses the service; P4b adds no deletion endpoint.
+  The E2E teardown uses a new `ytp:delete-e2e-accounts` command that calls the service for
+  accounts whose email ends exactly in `@e2e.ytp.test` only, refuses to run in production and
+  prints a count only. The API test that deletes a user calls the service; direct SQL is refused
+  unless it deliberately sets the marker. `AccountDeletionPathTest` fails if any other
+  application class deletes users or sets the marker.
 
 *Visibility enforcement.* The architecture test fails on any reference to `TalentSkill`,
 `TalentLanguage`, `talent_skills` or `talent_languages` in `app/` outside an **explicit list of
@@ -762,7 +767,7 @@ preserved.
 `moderation.redaction_requested`, `moderation.redaction_approved`,
 `moderation.redaction_rejected`, `moderation.redaction_cancelled`,
 `talent.appeal_submitted`, `talent.appeal_withdrawn`, `talent.appeal_superseded`,
-`moderation.appeal_anonymised`.
+`moderation.appeal_anonymised`. Account deletion also records `identity.account_deleted` (D-080).
 
 **Requirements recorded for later stages** (D-076)
 
@@ -856,7 +861,8 @@ expired delays.
   unchanged by every moderation action.
 - **Account deletion:** the service anonymises and audits, then deletes; deleting a user directly
   (Eloquent, bulk or SQL) is refused without the marker, and a marker for another user is refused;
-  TRUNCATE is always refused; the marker does not survive the transaction; the history is kept.
+  TRUNCATE is always refused; the marker does not survive the transaction; the history is kept;
+  the E2E command deletes only exact `@e2e.ytp.test` accounts and refuses to run in production.
 - **Exception keys:** exact wording; wrong key or changed wording does not match; rotation keeps
   active exceptions matching; rekeying verifies before rewriting; a missing key fails closed and
   the health check lists ids and versions only.

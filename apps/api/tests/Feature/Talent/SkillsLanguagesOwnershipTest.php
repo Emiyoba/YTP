@@ -3,6 +3,7 @@
 namespace Tests\Feature\Talent;
 
 use App\Models\User;
+use App\Modules\Identity\Services\AccountDeletionService;
 use App\Modules\Talent\Models\Language;
 use App\Modules\Talent\Models\Skill;
 use App\Modules\Talent\Models\TalentLanguage;
@@ -100,7 +101,7 @@ class SkillsLanguagesOwnershipTest extends TalentTestCase
         $this->postJson('/api/v1/me/talent/languages', ['language_id' => Language::where('slug', 'english')->value('id'), 'level' => 'fluent', 'written' => 'fluent'])->assertCreated();
         $skills = Skill::count();
 
-        $owner->delete();
+        app(AccountDeletionService::class)->delete($owner->fresh());
 
         $this->assertSame(0, TalentSkill::count() + TalentLanguage::count());
         $this->assertSame($skills, Skill::count());

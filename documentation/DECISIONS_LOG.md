@@ -1017,7 +1017,7 @@ prohibited-content clause (separate IAZ and legal review; not adopted policy).
    preserved.
 
 ### D-078 — Account deletion through a central service with a database guard
-**Date:** 2026-11-29 · **Status:** Approved in principle (IAZ); implementation not yet authorised
+**Date:** 2026-11-29 · **Status:** Accepted (IAZ); implemented in checkpoint 4.3 P4b (D-080)
 All account deletion goes through `AccountDeletionService`, which in one transaction
 anonymises moderation records, ends exceptions, marks undelivered identity notices
 `not_deliverable`, audits through `AuditLogger`, and deletes the user. A PostgreSQL guard on
@@ -1057,3 +1057,35 @@ API test that deletes a user calls the service.
    scheduler and health checks) and P4b (account deletion service, database guard, E2E
    teardown), each reviewed separately. Migrations are tested on `ytp_test` only, and applying
    them to `ytp` needs separate approval.
+
+### D-080 — Checkpoint 4.3 P4b implementation decisions (account deletion)
+**Date:** 2026-11-29 · **Status:** Accepted (IAZ)
+Implements D-078 without changing it.
+1. **One deletion per marker:** the service sets the transaction-local marker immediately
+   before deleting the user and clears it immediately after, so the marker authorises exactly
+   one deletion even if the surrounding transaction continues (for example when the service is
+   called inside a larger transaction or a test transaction). It still vanishes at commit or
+   rollback.
+2. **Undelivered notices:** identity notices have the statuses `sent`, `delayed` and
+   `not_deliverable`. "Undelivered" means `delayed`: those become `not_deliverable`
+   (`account_deleted`). Sent notices keep their record; the owner was already told.
+3. **Audit:** `identity.account_deleted` (user id and the number of appeals anonymised), plus
+   one `moderation.appeal_anonymised`, `moderation.exception_ended` or
+   `moderation.identity_notice_not_deliverable` event per record changed. Ids and codes only;
+   no names, emails, wording or messages.
+4. **E2E cleanup command:** `ytp:delete-e2e-accounts` deletes only accounts whose email ends
+   exactly in `@e2e.ytp.test` (case-insensitive; checked in SQL and again in PHP, so
+   subdomains and look-alike domains are kept), each through the service. It **refuses to run
+   when `APP_ENV=production`** and prints a count only. The E2E teardown also refuses to run if
+   its configured domain is not `e2e.ytp.test`.
+5. **No deletion endpoint:** P4b adds no user-facing or administrator account-deletion
+   endpoint; a test asserts none exists. A future endpoint must call the service.
+6. **Architecture test:** the service does not read talent entries, so it is not a
+   `TalentEntryAccessTest` exception (that test rejects exceptions that do not read entries).
+   A separate `AccountDeletionPathTest` fails if any application class other than the service
+   deletes users (Eloquent, query builder, raw SQL or truncation) or sets the marker. The
+   database guard remains the run-time enforcement.
+7. **Migration:** `2026_11_29_400600_add_users_deletion_guard` adds one function and two
+   triggers and changes no data. Tested on `ytp_test` only; applying it to `ytp` needs
+   separate approval, after a verified backup. Once applied, ad hoc deletions of users on `ytp`
+   (tinker or SQL) are refused by design; use the service or the E2E command.

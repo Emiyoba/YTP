@@ -1,17 +1,16 @@
 import { artisan, E2E_DOMAIN, loadState } from "./support";
 
 /**
- * Deletes every account created by end-to-end runs (reserved test domain only),
- * then the catalogue rows THIS run created (Stage 4.2). Those rows are named
- * "E2E … <runId>"; matching the unique run id as well means existing catalogue
- * entries (for example a real "E2E testing" skill) are never touched.
+ * Deletes every account created by end-to-end runs (reserved test domain
+ * "@e2e.ytp.test" only) through the account deletion service
+ * (`ytp:delete-e2e-accounts`, D-078/D-080), then the catalogue rows THIS run
+ * created (Stage 4.2). Those rows are named "E2E … <runId>"; matching the
+ * unique run id as well means existing catalogue entries (for example a real
+ * "E2E testing" skill) are never touched.
  */
 export default async function globalTeardown() {
-  const out = artisan([
-    "tinker",
-    "--execute",
-    `$n = \\App\\Models\\User::where('email', 'like', '%@${E2E_DOMAIN}')->get()->each->delete()->count(); echo "deleted {$n}\\n";`,
-  ]);
+  if (E2E_DOMAIN !== "e2e.ytp.test") throw new Error(`Unexpected E2E domain "${E2E_DOMAIN}"; account cleanup skipped.`);
+  const out = artisan(["ytp:delete-e2e-accounts"]);
   console.log(`[e2e teardown] ${out.trim().split("\n").pop()}`);
 
   const { runId } = loadState();
