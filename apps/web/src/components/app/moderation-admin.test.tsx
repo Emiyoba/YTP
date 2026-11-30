@@ -99,7 +99,7 @@ describe("RestrictionsManager (P7)", () => {
   it("corrects a reason (not offering the current one) and lifts with confirmation", async () => {
     api.post.mockResolvedValue({ data: restriction() });
     render(<RestrictionsManager rows={[restriction()]} status="active" />);
-    fireEvent.click(screen.getByRole("button", { name: "Correct the reason for badword" }));
+    fireEvent.click(screen.getByRole("button", { name: "Correct reason for badword" }));
     const options = within(screen.getByLabelText(/New reason/)).getAllByRole("option").map((o) => o.getAttribute("value"));
     expect(options).not.toContain("abusive");
     fill(/New reason/, "threatening");
@@ -107,7 +107,7 @@ describe("RestrictionsManager (P7)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save reason" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/admin/moderation/restrictions/r1/correct-reason", { reason: "threatening", rationale: "Wrong category chosen." }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Lift the restriction on badword" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lift restriction on badword" }));
     fireEvent.click(screen.getByRole("button", { name: "Lift restriction" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/admin/moderation/restrictions/r1/lift", { confirm: true, internal_note: null }));
   });
@@ -131,7 +131,7 @@ describe("ReviewQueue (P7)", () => {
   it("keeps the restriction with the owner-note reminder", async () => {
     api.post.mockResolvedValue({ data: appeal({ status: "upheld" }) });
     render(<ReviewQueue rows={[appeal()]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Keep the restriction for case YTP-R-ABC123" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keep restriction for case YTP-R-ABC123" }));
     expect(screen.getByText(OWNER_NOTE_REMINDER)).toBeInTheDocument();
     fill(/Note for the user/, "The wording stays hidden.");
     fireEvent.click(screen.getByRole("button", { name: "Keep restriction" }));
@@ -144,7 +144,7 @@ describe("ReviewQueue (P7)", () => {
   it("grants an exception and links a missing-rationale error to its field", async () => {
     api.post.mockRejectedValue(new ApiError(422, "Invalid", { rationale: ["The rationale field is required."] }));
     render(<ReviewQueue rows={[appeal()]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Grant an exception for case YTP-R-ABC123" }));
+    fireEvent.click(screen.getByRole("button", { name: "Grant exception for case YTP-R-ABC123" }));
     fireEvent.click(screen.getByRole("button", { name: "Grant exception" }));
     const error = await screen.findByText("The rationale field is required.");
     expect(screen.getByLabelText(/Rationale \(required/)).toHaveAttribute("aria-describedby", expect.stringContaining(error.id));
@@ -221,13 +221,13 @@ describe("IdentityNotices (P7)", () => {
     api.post.mockResolvedValue({ data: notice() });
     render(<IdentityNotices rows={[notice()]} />);
     expect(screen.getByText("Review due soon")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Renew the delay for case YTP-R-ABC123" }));
+    fireEvent.click(screen.getByRole("button", { name: "Renew delay for case YTP-R-ABC123" }));
     fill(/^Basis/, "legal");
     fill(/Justification/, "Order still in force.");
     fireEvent.click(screen.getByRole("button", { name: "Renew delay" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/admin/moderation/identity-notices/n1/renew", { basis: "legal", justification: "Order still in force." }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Send the notice now for case YTP-R-ABC123" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send notice now for case YTP-R-ABC123" }));
     fireEvent.click(screen.getByRole("button", { name: "Send notice" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/admin/moderation/identity-notices/n1/release", {}));
   });
@@ -261,7 +261,7 @@ describe("RedactionRequests (P7, two-person control)", () => {
     api.post.mockResolvedValue({ data: req({ status: "approved" }) });
     const { unmount } = render(<RedactionRequests rows={[req()]} userId="mod-1" canDecide />);
     expect(screen.queryByRole("button", { name: /Approve redaction/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Cancel your redaction request for case YTP-R-ABC123" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel request for case YTP-R-ABC123" })).toBeInTheDocument();
     unmount();
 
     render(<RedactionRequests rows={[req()]} userId="admin-2" canDecide />);
@@ -285,8 +285,33 @@ describe("RedactionRequests (P7, two-person control)", () => {
   it("cancels the requester's own pending request", async () => {
     api.post.mockResolvedValue({ data: req({ status: "cancelled" }) });
     render(<RedactionRequests rows={[req()]} userId="mod-1" canDecide={false} />);
-    fireEvent.click(screen.getByRole("button", { name: "Cancel your redaction request for case YTP-R-ABC123" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel request for case YTP-R-ABC123" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel request" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/admin/moderation/redaction-requests/x1/cancel", {}));
+  });
+});
+
+describe("accessible names include the visible text (WCAG 2.5.3)", () => {
+  it("holds for every moderator action button", () => {
+    const { container } = render(
+      <>
+        <RestrictionsManager rows={[restriction()]} status="active" />
+        <ReviewQueue rows={[appeal(), appeal({ id: "a2", case_reference: "YTP-R-DEF456", status: "upheld", decided_at: "2026-11-30T10:00:00Z" })]} />
+        <IdentityNotices
+          rows={[{ id: "n1", case_reference: "YTP-R-ABC123", accessed_at: null, reason: "Legal.", notice_status: "delayed", delay_basis: "legal", delay_reason: null, delay_review_due_at: null, review_due_soon: false, release_type: null, notified_at: null }]}
+        />
+        <RedactionRequests
+          rows={[{ id: "x1", case_reference: "YTP-R-ABC123", entry_type: "skill", appeal_status: "upheld", wording_redacted: false, redaction_reason: "legal_requirement", request_rationale: "Order.", status: "pending", requested_by: { id: "mod-1", name: "Moderator" }, requested_at: null, decided_by: null, decided_at: null, decision_rationale: null, approval_available: true }]}
+          userId="mod-1"
+          canDecide
+        />
+      </>,
+    );
+    const buttons = Array.from(container.querySelectorAll("button"));
+    expect(buttons.length).toBeGreaterThan(8);
+    for (const b of buttons) {
+      const name = b.getAttribute("aria-label");
+      if (name) expect(name.toLowerCase(), name).toContain((b.textContent ?? "").trim().toLowerCase());
+    }
   });
 });

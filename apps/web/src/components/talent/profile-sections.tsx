@@ -36,15 +36,18 @@ export function ProfileSections({ unseen = 0 }: { unseen?: number }) {
                 <Link
                   href={s.href}
                   aria-current={current ? "page" : undefined}
-                  // An explicit name: name computation can drop the spaces around the visual count.
-                  aria-label={count > 0 ? `${s.label}, ${count} new ${count === 1 ? "update" : "updates"}` : undefined}
                   className={cn("block rounded-md px-3 py-1.5 text-sm hover:bg-secondary", current && "bg-secondary font-medium text-primary")}
                 >
                   {s.label}
                   {count > 0 && (
-                    <span aria-hidden="true" className="ml-1.5 text-xs font-medium text-primary">
-                      {count} new
-                    </span>
+                    // The name is the visible text plus a hidden word (WCAG 2.5.3):
+                    // "Reviews 2 new updates". The spaces are real text nodes, so
+                    // name computation cannot drop them.
+                    <>
+                      {" "}
+                      <span className="ml-1 text-xs font-medium text-primary">{count} new</span>{" "}
+                      <span className="sr-only">{count === 1 ? "update" : "updates"}</span>
+                    </>
                   )}
                 </Link>
               ) : (

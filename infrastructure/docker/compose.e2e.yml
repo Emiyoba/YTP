@@ -1,0 +1,14 @@
+# Isolated end-to-end runs (checkpoint 4.3 P8; D-081 item 12, D-082).
+# Points the API, queue worker and scheduler at the disposable database
+# `ytp_e2e` instead of the development database `ytp`. Used only by
+# infrastructure/scripts/run-e2e-isolated.ps1, which switches back afterwards.
+services:
+  api:
+    environment:
+      DB_DATABASE: ytp_e2e
+  queue:
+    environment:
+      DB_DATABASE: ytp_e2e
+  scheduler:
+    environment:
+      DB_DATABASE: ytp_e2e

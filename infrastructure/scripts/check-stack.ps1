@@ -6,7 +6,7 @@
 .DESCRIPTION
   Assumes the stack is running (`docker compose up -d --build`).
   Read-only apart from the API test suite (ytp_test database only) and, with
-  -E2E, the end-to-end suite (creates and then deletes @e2e.ytp.test accounts).
+  -E2E, the end-to-end suite on the isolated database ytp_e2e (run-e2e-isolated.ps1).
 .PARAMETER E2E
   Also run the Playwright end-to-end suite (apps/web: npm run e2e).
 .EXAMPLE
@@ -55,13 +55,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Pint reported style issues' }
 
     if ($E2E) {
-        Write-Host '==> End-to-end tests (Playwright)'
-        Push-Location (Join-Path $root 'apps\web')
-        try {
-            npm run e2e
-            if ($LASTEXITCODE -ne 0) { throw 'End-to-end tests failed' }
-        }
-        finally { Pop-Location }
+        # Isolated database only (P8, D-082): never against ytp.
+        & (Join-Path $PSScriptRoot 'run-e2e-isolated.ps1')
+        if ($LASTEXITCODE -ne 0) { throw 'End-to-end tests failed' }
     }
 
     Write-Host 'All stack checks passed.' -ForegroundColor Green

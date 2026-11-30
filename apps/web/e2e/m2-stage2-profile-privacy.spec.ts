@@ -45,7 +45,7 @@ test.describe.serial("M2 Stage 2: personal profile, privacy and consent", () => 
 
     await page.goto("/app/talent/profile");
     await expect(page.getByText("You have not saved a profile yet.")).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Profile sections" }).getByText("Later update")).toHaveCount(2); // Experience and Projects (Skills and Languages opened in Stage 4.1)
+    await expect(page.getByRole("navigation", { name: "Profile sections" }).getByText("Later update")).toHaveCount(0); // every section is open (Experience and Projects opened in Stage 5, D-084)
   });
 
   test("an incomplete profile can be saved, then finished later; completion rises", async ({ page }) => {

@@ -202,15 +202,18 @@ describe("ReviewsList: withdrawal (D-082 item 4)", () => {
 describe("ProfileSections: Reviews tab (D-082 item 6)", () => {
   it("adds the Reviews tab, marks it current and shows a small text unread count", () => {
     render(<ProfileSections unseen={2} />);
-    const tab = screen.getByRole("link", { name: "Reviews, 2 new updates" });
-    expect(within(tab).getByText("2 new")).toHaveAttribute("aria-hidden", "true");
+    const tab = screen.getByRole("link", { name: "Reviews 2 new updates" });
+    expect(within(tab).getByText("2 new")).toBeVisible();
+    // WCAG 2.5.3: the accessible name contains the visible text, word for word.
+    expect(tab).not.toHaveAttribute("aria-label");
+    expect(tab.textContent?.replace(/\s+/g, " ")).toBe("Reviews 2 new updates");
     expect(tab).toHaveAttribute("href", "/app/talent/profile/reviews");
     expect(tab).toHaveAttribute("aria-current", "page");
   });
 
   it("uses singular wording and hides the count when nothing is unread", () => {
     const { unmount } = render(<ProfileSections unseen={1} />);
-    expect(screen.getByRole("link", { name: "Reviews, 1 new update" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Reviews 1 new update" })).toBeInTheDocument();
     unmount();
 
     pathname = "/app/talent/profile/skills";

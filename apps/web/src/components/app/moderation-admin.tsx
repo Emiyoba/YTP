@@ -303,10 +303,10 @@ export function RestrictionsManager({ rows, status }: { rows: ModerationRestrict
               )}
               {r.status === "active" && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Button type="button" size="sm" variant="outline" aria-expanded={a.open === `reason-${r.id}`} onClick={() => a.toggle(`reason-${r.id}`)} aria-label={`Correct the reason for ${r.term}`}>
+                  <Button type="button" size="sm" variant="outline" aria-expanded={a.open === `reason-${r.id}`} onClick={() => a.toggle(`reason-${r.id}`)} aria-label={`Correct reason for ${r.term}`}>
                     Correct reason
                   </Button>
-                  <Button type="button" size="sm" variant="outline" aria-expanded={a.open === `lift-${r.id}`} onClick={() => a.toggle(`lift-${r.id}`)} aria-label={`Lift the restriction on ${r.term}`}>
+                  <Button type="button" size="sm" variant="outline" aria-expanded={a.open === `lift-${r.id}`} onClick={() => a.toggle(`lift-${r.id}`)} aria-label={`Lift restriction on ${r.term}`}>
                     Lift
                   </Button>
                 </div>
@@ -443,10 +443,10 @@ export function ReviewQueue({ rows }: { rows: ModerationAppealView[] }) {
               <div className="mt-3 flex flex-wrap gap-2">
                 {r.status === "pending" && (
                   <>
-                    <Button type="button" size="sm" variant="outline" aria-expanded={a.open === `uphold-${r.id}`} onClick={() => a.toggle(`uphold-${r.id}`)} aria-label={`Keep the restriction for case ${r.case_reference}`}>
+                    <Button type="button" size="sm" variant="outline" aria-expanded={a.open === `uphold-${r.id}`} onClick={() => a.toggle(`uphold-${r.id}`)} aria-label={`Keep restriction for case ${r.case_reference}`}>
                       Keep restriction
                     </Button>
-                    <Button type="button" size="sm" variant="outline" aria-expanded={a.open === `grant-${r.id}`} onClick={() => a.toggle(`grant-${r.id}`)} aria-label={`Grant an exception for case ${r.case_reference}`}>
+                    <Button type="button" size="sm" variant="outline" aria-expanded={a.open === `grant-${r.id}`} onClick={() => a.toggle(`grant-${r.id}`)} aria-label={`Grant exception for case ${r.case_reference}`}>
                       Grant exception
                     </Button>
                   </>
@@ -616,10 +616,10 @@ export function IdentityNotices({ rows }: { rows: IdentityNoticeView[] }) {
               </dl>
               {n.notice_status === "delayed" && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Button type="button" size="sm" variant="outline" aria-expanded={a.open === `renew-${n.id}`} onClick={() => a.toggle(`renew-${n.id}`)} aria-label={`Renew the delay for case ${n.case_reference ?? ""}`}>
+                  <Button type="button" size="sm" variant="outline" aria-expanded={a.open === `renew-${n.id}`} onClick={() => a.toggle(`renew-${n.id}`)} aria-label={`Renew delay for case ${n.case_reference ?? ""}`}>
                     Renew delay
                   </Button>
-                  <Button type="button" size="sm" variant="outline" aria-expanded={a.open === `release-${n.id}`} onClick={() => a.toggle(`release-${n.id}`)} aria-label={`Send the notice now for case ${n.case_reference ?? ""}`}>
+                  <Button type="button" size="sm" variant="outline" aria-expanded={a.open === `release-${n.id}`} onClick={() => a.toggle(`release-${n.id}`)} aria-label={`Send notice now for case ${n.case_reference ?? ""}`}>
                     Send notice now
                   </Button>
                 </div>
@@ -733,7 +733,7 @@ export function RedactionRequests({ rows, userId, canDecide }: { rows: Redaction
                       </>
                     )}
                     {mine && (
-                      <Button type="button" size="sm" variant="ghost" aria-expanded={a.open === `cancel-${r.id}`} onClick={() => a.toggle(`cancel-${r.id}`)} aria-label={`Cancel your redaction request for case ${r.case_reference ?? ""}`}>
+                      <Button type="button" size="sm" variant="ghost" aria-expanded={a.open === `cancel-${r.id}`} onClick={() => a.toggle(`cancel-${r.id}`)} aria-label={`Cancel request for case ${r.case_reference ?? ""}`}>
                         Cancel request
                       </Button>
                     )}

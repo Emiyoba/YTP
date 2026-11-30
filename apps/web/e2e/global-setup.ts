@@ -11,6 +11,17 @@ export default async function globalSetup() {
     throw new Error(`The API is not healthy at ${API}/health. Start the stack: docker compose up -d`);
   }
 
+  // Never against the development database (D-082): only the isolated run
+  // (infrastructure/scripts/run-e2e-isolated.ps1) sets E2E_EXPECT_DATABASE.
+  const expected = process.env.E2E_EXPECT_DATABASE;
+  const connected = /db=([a-z0-9_]+)/.exec(artisan(["tinker", "--execute", 'echo "db=".DB::connection()->getDatabaseName().PHP_EOL;']))?.[1];
+  if (!expected || expected === "ytp" || connected !== expected) {
+    throw new Error(
+      `End-to-end tests run only against an isolated database (connected: "${connected ?? "unknown"}"). ` +
+        "Use infrastructure/scripts/run-e2e-isolated.ps1.",
+    );
+  }
+
   const runId = `${Date.now().toString(36)}${randomBytes(2).toString("hex")}`;
   const admin = { email: `admin-${runId}@${E2E_DOMAIN}`, password: `e2e-${randomBytes(12).toString("hex")}` };
 
