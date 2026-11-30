@@ -59,6 +59,7 @@ Stop with `docker compose down`. Data is kept in Docker volumes.
 | `minio` | `cgr.dev/chainguard/minio@sha256:b288…485c` (pinned) | S3-compatible storage, local only (D-014) | 127.0.0.1:9000 (S3), 9001 (console) |
 | `minio-init` | same | One-shot: buckets, anonymous policy, least-privilege app user | — (exits 0) |
 | `mailpit` | `axllent/mailpit:v1.34` | Catches all outgoing mail | 127.0.0.1:8025 (UI); SMTP 1025 internal only |
+| `clamav` | `clamav/clamav:1.5.5@sha256:64e3…9614` (pinned, D-042) | Malware scanner for uploaded documents (D-088); 2 GiB memory limit; signatures in the `clamav_db` volume. Healthy about 40 s after start; measured on the development host on 2026-11-30: 1,578 MiB peak while loading signatures and 952 MiB steady (see §8). Required: scanning cannot be disabled. While it is unavailable, uploads stay pending, then fail, and nothing becomes usable (fail closed, D-038) | internal only (3310) |
 | `api` | `ytp-php:dev` (PHP 8.5 FPM) | Laravel 13 | internal only |
 | `nginx` | `nginx:1.29-alpine` | Serves the API | 127.0.0.1:8000 |
 | `queue` | `ytp-php:dev` | `php artisan queue:work redis` | internal only |
@@ -155,6 +156,23 @@ Without the API running, `/status` shows "API unreachable". That is expected.
   `docker compose logs -f api`.
 - **`/api/v1/health` returns 503:** the JSON shows which check failed; the
   reason is in `docker compose logs api`.
+- **Malware scanner (`clamav`) not healthy, or `scanner (informational): unavailable`
+  in `check-stack.ps1`:**
+  - *Start-up:* the scanner loads its signatures before answering; it was healthy
+    about 40 s after start on the development host (the health check allows a
+    6-minute start period). Check with `docker compose ps clamav` and
+    `docker compose logs clamav`.
+  - *Health monitoring:* `GET /api/v1/health` reports the scanner under
+    `informational.scanner`; a scanner problem never changes the API's own status.
+    `check-stack.ps1` fails while the scanner is unavailable.
+  - *Signatures:* shipped in the image and kept current by `freshclam` inside the
+    container; the logs show each update (`daily.cld updated (version: …)`). They
+    persist in the `clamav_db` volume. The first update needs internet access; until
+    then the signatures shipped in the image are used.
+  - *Memory:* the container is limited to 2 GiB (`mem_limit: 2g`). Measured on the
+    development host on 2026-11-30: 1,578 MiB peak while loading signatures (about
+    32 s after start) and 952 MiB steady afterwards. If Docker runs short of memory,
+    give Docker more memory; scanning cannot be disabled.
 - **Changed a password in `.env` after the first start:** PostgreSQL and
   MinIO keep the credentials they were initialised with. Either change them back,
   or reset that service's data (destructive):

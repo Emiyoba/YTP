@@ -22,7 +22,7 @@ try {
     Write-Host '==> Service health'
     $services = docker compose ps --format '{{.Service}}|{{.Health}}'
     if ($LASTEXITCODE -ne 0) { throw 'docker compose ps failed (is Docker Desktop running?)' }
-    $expected = 'postgres', 'redis', 'minio', 'mailpit', 'api', 'nginx', 'queue', 'scheduler', 'web'
+    $expected = 'postgres', 'redis', 'minio', 'mailpit', 'clamav', 'api', 'nginx', 'queue', 'scheduler', 'web'
     foreach ($name in $expected) {
         $line = $services | Where-Object { $_ -like "$name|*" }
         if (-not $line) { throw "Service '$name' is not running" }
@@ -40,6 +40,10 @@ try {
     $health = Invoke-RestMethod -Uri 'http://localhost:8000/api/v1/health' -TimeoutSec 15
     if ($health.status -ne 'ok') { throw "API health is '$($health.status)'" }
     $health.checks.PSObject.Properties | ForEach-Object { Write-Host "    $($_.Name): $($_.Value.status)" }
+    # Reported separately: never part of API liveness (D-088), but required for this check.
+    $scanner = $health.informational.scanner.status
+    Write-Host "    scanner (informational): $scanner"
+    if ($scanner -ne 'ok') { throw "The malware scanner is '$scanner'; uploads would fail closed" }
 
     Write-Host '==> GET http://localhost:3000/status (web -> API)'
     $page = Invoke-WebRequest -Uri 'http://localhost:3000/status' -UseBasicParsing -TimeoutSec 60

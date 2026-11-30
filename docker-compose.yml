@@ -37,6 +37,8 @@ x-api-env: &api-env
   MAIL_HOST: mailpit
   MAIL_PORT: 1025
   PGCONNECT_TIMEOUT: 3
+  CLAMAV_HOST: clamav
+  CLAMAV_PORT: 3310
 
 x-api-base: &api-base
   build:
@@ -144,6 +146,35 @@ services:
     # application sends mail. Only the web UI is published.
     ports:
       - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    networks: [backend]
+    restart: unless-stopped
+
+  # Malware scanner for uploaded documents (M2 Stage 6; D-038, D-042, D-088).
+  # Required: scanning cannot be disabled. Image pinned by the digest approved in
+  # D-042 and verified at installation. Internal only (no published port).
+  # The API container does not wait for it to start, so the rest of the API keeps
+  # serving; while it is unavailable, uploads stay pending and then fail, and
+  # nothing becomes usable (fail closed).
+  # CLAMD_CONF_* values are written into clamd.conf by the image at start-up.
+  clamav:
+    image: clamav/clamav:1.5.5@sha256:64e30c0bf976198024deb3dc6d5cfe2485fb969c0f73549ba0fdb364b9469614
+    environment:
+      CLAMD_CONF_StreamMaxLength: 6M
+      CLAMD_CONF_MaxFileSize: 6M
+      CLAMD_CONF_MaxScanSize: 50M
+      CLAMD_CONF_AlertExceedsMax: "yes"
+      CLAMD_CONF_AlertEncryptedDoc: "yes"
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
+    volumes:
+      # Signatures persist across restarts; freshclam in the image keeps them current.
+      - clamav_db:/var/lib/clamav
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      start_period: 360s
+      retries: 3
     networks: [backend]
     restart: unless-stopped
 
@@ -257,3 +288,4 @@ volumes:
   mailpitdata:
   web_node_modules:
   web_next:
+  clamav_db:

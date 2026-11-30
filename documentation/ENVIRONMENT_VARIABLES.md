@@ -89,6 +89,7 @@ When the web app runs in Docker, `docker-compose.yml` sets these instead.
 | `AWS_BUCKET_PRIVATE`, `AWS_BUCKET_PUBLIC` | `MINIO_BUCKET_PRIVATE`, `MINIO_BUCKET_PUBLIC` | No |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `MINIO_APP_USER`, `MINIO_APP_PASSWORD` (not root) | **Yes** |
 | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT` | `smtp`, `mailpit`, `1025` | No |
+| `CLAMAV_HOST`, `CLAMAV_PORT` | `clamav`, `3310`: the connection to the malware scanner, which is required (D-088). `CLAMAV_CONNECT_TIMEOUT` (3 s) and `CLAMAV_READ_TIMEOUT` (30 s) need not be set: their defaults are in `config/documents.php`. Scanning cannot be disabled; if the scanner is unavailable, uploads fail closed (D-038) | No |
 
 ### Test overrides (`apps/api/phpunit.xml`)
 
