@@ -6,6 +6,7 @@ import type {
   ConsentEntry,
   CountryOption,
   EducationRecord,
+  OwnerAppealsResponse,
   PrivacyState,
   ReferenceOption,
   TalentLanguageEntry,
@@ -34,3 +35,7 @@ export const getSkills = () =>
   adminGet<{ data: TalentSkillEntry[]; limit: number; top_limit: number }>("/me/talent/skills");
 
 export const getProfileLanguages = () => adminGet<{ data: TalentLanguageEntry[]; limit: number }>("/me/talent/languages");
+
+/** The owner's own reviews (checkpoint 4.3 P6b). */
+export const getOwnerAppeals = () => adminGet<OwnerAppealsResponse>("/me/moderation/appeals");
+export const getModerationSummary = () => adminGet<{ data: { unseen: number } }>("/me/moderation/summary");
