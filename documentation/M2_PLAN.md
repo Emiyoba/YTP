@@ -15,7 +15,8 @@ one stage at a time; each stage needs IAZ review before the next starts.
 **Revision 13 (2026-11-30):** status reconciliation after Stage 5 and checkpoint 4.3 P7–P8. Stage 5 implemented and committed (`f2b5db7`, `c763c8d`, `eef271d`, `6dd07db`) and its three migrations applied to the development database after a verified backup; P7 (`5055107`) and P8 (`eea167e`) implemented, tested and committed, so checkpoint 4.3 P1–P8 are complete. Stages 4 and 5 await product-owner approval. No design change; D-076 remains proposed.
 **Revision 14 (2026-11-30):** records D-085: the Stage 5 migrations were applied to `ytp` without the required separate approval naming the exact migration files; the product owner retained them and accepted the database state. No design change.
 **Revision 15 (2026-11-30):** records D-087: the product owner formally accepted Stage 4, with two documented accessibility exceptions and criterion 14 recorded as partial, and Stage 5. No design change; D-076 remains proposed.
-**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-082 (accepted for P6 only); D-084, D-085 and D-087 (accepted); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P8 implemented, tested and committed under phase-by-phase authorisation); D-059 and D-060 superseded. Open items: §0b.
+**Revision 16 (2026-11-30):** records the proposed Stage 6 plan (D-088, §1e), awaiting product-owner acceptance. Not implemented. No change to accepted decisions.
+**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-082 (accepted for P6 only); D-084 to D-087 (accepted); D-088 (proposed, Stage 6 plan); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P8 implemented, tested and committed under phase-by-phase authorisation); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -1029,6 +1030,202 @@ not adopted):
 in P8's isolated environment (passed, `eea167e`). Migrations are tested on `ytp_test` only (rollback and re-application);
 applying them to `ytp` needs separate approval after a verified backup. No new dependencies.
 
+#### 1e. Stage 6: private documents and virus scanning (D-088)
+
+> **Status:** proposed (D-088, 2026-11-30), awaiting product-owner acceptance; not implemented.
+> Once accepted, where this subsection is more specific than "Documents and CVs" below, §2, §4,
+> §6 or §7, it prevails for Stage 6. Stage 6 is accepted before Stage 7 starts.
+
+**Accepted basis (unchanged):**
+- D-038: fail closed;
+- D-039: types, limits, in-use deletion, tombstones;
+- D-040: documents private, axe checks;
+- D-041: uploaded CVs (Stage 7);
+- D-042: the ClamAV image, pinned by digest, with a 2 GiB limit;
+- D-068: documents optional;
+- §9: `ConcurrentDatabaseReload no`, verification at install.
+
+**Proposed in D-088:** the scope, rules and design below.
+
+**Scope:** evidence documents, evidence links, scanning, the Documents tab and record controls,
+download, retry, deletion, account-deletion integration and clean-up. `purpose = cv` is reserved
+for Stage 7. Exclusions as in D-088 item 1. The only new external dependency is ClamAV.
+
+**Data (tested on `ytp_test`; applied to `ytp` only under D-085):**
+- **`…_600100_create_documents_table`:**
+  - columns: `id`; `user_id` (nullable, set to null only when the account is deleted);
+    `purpose`; `original_name`; `extension`; `mime_type`; `size_bytes`; `sha256`; `storage_key`;
+    `scan_status`; `scan_attempts`; `scanned_at`; `scanner_version`; `threat_name`; `deleted_at`;
+    timestamps.
+  - checks:
+    - purpose is `evidence` or `cv`;
+    - the four scan states;
+    - size from 1 to 5,242,880 bytes;
+    - an infected or deleted document has no storage key;
+    - a clean document has a scan time;
+    - a document without an owner is deleted, with no name, hash or storage key.
+  - a pending-scan index and a unique (`id`, `user_id`).
+  - transition trigger:
+    - pending can become clean, infected or failed; failed can become pending, clean or infected;
+    - clean and infected are final;
+    - `user_id` may only change to null together with the tombstone;
+    - hash and size are immutable.
+- **`…_600200_create_talent_evidence_table`:**
+  - columns `user_id`, `document_id`, `record_type`, `record_id`;
+  - a composite key to `documents` (`id`, `user_id`); unique per document and record;
+  - an insert trigger that locks the document (`FOR SHARE`) and requires it to be clean and not
+    deleted, with the record owned by the same user;
+  - triggers on the four record tables remove links when a record is deleted.
+
+**Lifecycle (short transactions, no row lock during network calls):**
+- **Upload (quota reserved before storage):**
+  1. the upload route refuses request bodies over 6 MB before they are buffered in full;
+  2. access, rate-limit and file checks run on PHP's temporary file, and the SHA-256 is computed;
+  3. a short transaction takes a per-user advisory lock, checks that the user's pending, clean
+     and failed documents plus this file stay within 50 MB, and inserts the `pending` row with
+     its server-generated storage key. The reservation counts at once, so concurrent uploads
+     cannot together exceed the quota;
+  4. the file is written to `users/{user}/documents/{id}` in the private bucket;
+  5. the scan is queued; the upload is audited.
+
+  If the storage write fails, the reserved row is removed and nothing is stored. A row is never
+  scanned before its file is stored, because the scan is queued only after the write succeeds. If
+  the account is deleted mid-upload, the insert fails on the missing user and nothing is stored.
+  The orphan sweep is the backstop for files left by a crash between steps 4 and 5.
+- **Scan:**
+  1. the job reads the row; it stops if the row is missing, deleted or not pending;
+  2. it increments `scan_attempts` in a short transaction;
+  3. it streams the file to ClamAV with no transaction open;
+  4. it writes the result with a guarded update (`WHERE scan_status = 'pending' AND deleted_at IS
+     NULL AND storage_key = ?`). An update affecting no row means the document changed meanwhile,
+     and the result is discarded;
+  5. for an infected file, the same update clears `storage_key`, and the stored file is deleted
+     after commit.
+- **Attempts:**
+  - at most three in total, matching the worker's `--tries=3`; the job also declares
+    `$tries = 3`;
+  - back-off of 30 seconds, then 2 minutes;
+  - a 60-second job time limit, under the 90-second `retry_after`;
+  - after the last failed attempt, `failed()` sets `failed` with a guarded update;
+  - unique per document for 30 minutes.
+- **Retry:** a guarded update from `failed` to `pending` (resetting `scan_attempts`), then a new
+  job; at most three a day per document.
+- **Download:** a link is issued only for a clean, undeleted document, to its owner. The streaming
+  endpoint re-checks owner, status and tombstone at stream time.
+- **Delete:** a short transaction locks the document row (`SELECT … FOR UPDATE`) and checks for
+  links: links give 409 with where the document is used; otherwise the tombstone is set and the
+  storage key cleared. The stored file is deleted after commit. Attaching takes the same row lock,
+  so a document cannot be linked and deleted at once.
+
+**Scanner (ClamAV):**
+- the D-042 digest, verified at installation; a 2 GiB memory limit;
+- a read-only `clamd.conf` override:
+  - TCP 3310; a 6 MB stream limit; a 50 MB scan limit;
+  - `AlertExceedsMax yes`, `AlertEncryptedDoc yes`;
+  - `ConcurrentDatabaseReload no`; clean results not logged;
+- signatures in a named volume, updated by the image's built-in updater;
+- no published port.
+
+Only `stream: OK` is clean; `FOUND`, including heuristics, is infected; anything else is an error.
+The client is a small PHP class (`zINSTREAM`, `PING`, `VERSION`), with timeouts of 3 seconds to
+connect and 30 seconds to read. Scanner availability appears in the health response and in
+`GET me/documents`, and never affects API liveness. Memory is measured at checkpoint 6.1 before
+the always-on configuration is confirmed (D-088 item 11).
+
+**Security:**
+- the content type sent by the browser is ignored; extension, `fileinfo` and the byte-0 signature
+  must agree; encrypted PDFs and archives are rejected;
+- nothing is decompressed or decoded on the server;
+- storage keys come from UUIDs only;
+- download names are cleaned and sent as RFC 6266 `filename*`;
+- the streamed response sends a fixed type, `attachment`, `nosniff`, a sandbox CSP, `no-store` and
+  `Cross-Origin-Resource-Policy: same-origin`;
+- links are signed and session-bound;
+- routes are UUID-constrained and owner-scoped (404 otherwise);
+- uploads are limited to 10 a minute and request bodies on the upload route to 6 MB (nginx);
+- credentials, keys and links never appear in logs, responses or job payloads.
+
+**API:**
+- `POST me/documents` (upload) and `GET me/documents` (list);
+- `DELETE me/documents/{id}` deletes one document (409 with where it is used, if it is linked as
+  evidence);
+- `POST me/documents/{id}/download` returns `{url, expires_at}`;
+- `GET documents/{document}/content` is the signed, session-bound stream;
+- `POST me/documents/{id}/retry`;
+- `PUT` and `DELETE me/talent/{collection}/{record}/evidence/{document}`, at most five per record.
+
+Record resources list their evidence to the owner only.
+
+**Web:**
+- a Documents tab, with the §4 status wording, polling while files are pending, status changes
+  announced to screen readers, a notice when the scanner is unavailable and a privacy hint about
+  photo metadata;
+- a "Supporting documents" section on education, certification, experience and project cards;
+- an upload helper in the API client.
+
+**Account deletion:** in its transaction, `AccountDeletionService` collects storage keys, deletes
+evidence links and turns the user's documents into tombstones. It then deletes the user and, after
+commit, the stored files. Audit records are kept (D-039). The `@e2e.ytp.test` cleanup uses the same
+service.
+
+| Tombstone field | Kept or cleared | Why |
+|---|---|---|
+| `id` | kept | audit entries refer to documents by this identifier only |
+| `purpose`, `extension`, `mime_type`, `size_bytes` | kept | what kind of file existed; not identifying |
+| `scan_status`, `scanner_version`, `scanned_at`, `threat_name` (infected only) | kept | the security outcome behind audited scan events |
+| `created_at`, `deleted_at` | kept | when the file existed |
+| `user_id`, `original_name`, `sha256`, `storage_key` | cleared | they identify the person, the file name or the content; a hash could confirm possession of a specific file |
+
+**Sweeps (existing scheduler):**
+- every 5 minutes, re-queue documents pending for more than 30 minutes, and mark those pending for
+  more than 24 hours as failed;
+- daily, delete stored files with no live document (skipping files under an hour old), and delete
+  the stored files of documents failed for more than 30 days (tombstones kept);
+- infected tombstones are shown to the owner for 30 days.
+
+**Testing:**
+
+| Level | Covers |
+|---|---|
+| Unit | The scanner reply parser, file signatures, name cleaning |
+| API | Types, quota and concurrency; ownership; fails closed; races (delete during scan, attach against delete, retry, account deletion during upload and scan); the triggers; response headers; audit content; account deletion keeping tombstones and audit |
+| Integration | Real ClamAV (EICAR, a clean file, an over-limit file, scanner stopped never clean) and MinIO |
+| Security | Disguised files, header injection, malformed IDs, another user |
+| Browser | `ytp_e2e` with the `ytp-private-e2e` bucket: the journeys, a second user blocked, axe, 390 px, 44 px measured; EICAR built in memory |
+| Regression | `check-stack.ps1`, web tests, lint, typecheck, production build |
+
+**Acceptance (Stage 6 row in §8, unchanged, plus):**
+
+| Decision | Criteria |
+|---|---|
+| D-038 | Nothing usable unless clean; scanner failures are never clean; with the scanner stopped, files stay pending and then fail, with no download; EICAR becomes infected and its file is removed |
+| D-039 | Types and limits; a document in use can't be deleted (409 with the list); tombstones and audit survive document and account deletion |
+| D-040 | Owner-only (404 for others); never public; axe on the new pages |
+| D-041 | Untouched: `cv` reserved only |
+| D-042 | The pinned digest is verified; 2 GiB limit; memory measured |
+| D-068 | Documents optional; completion still eight items |
+
+**Checkpoints (one approved commit each, no co-author trailer):**
+
+| Checkpoint | Contents |
+|---|---|
+| 6.0 | This documentation |
+| 6.1 | ClamAV service and scanner integration, with the memory measurement |
+| 6.2 | Documents API, storage, scanning lifecycle, sweeps and account deletion (migration 600100) |
+| 6.3 | Evidence links (migration 600200) |
+| 6.4 | Frontend |
+| 6.5 | Browser and security tests, the e2e bucket, full regression |
+
+After 6.5, the two migrations are applied to `ytp` through the staged approval (D-085).
+
+**Risks:**
+- development-host memory (decided at 6.1);
+- ClamAV's first start needs internet access for signatures;
+- the host antivirus may interfere with EICAR (tests build it in memory);
+- the test suite depends on ClamAV;
+- evidence integrity relies on triggers;
+- photo metadata is kept (privacy hint).
+
 ### Documents and CVs
 
 | Table | Key columns |
@@ -1146,7 +1343,8 @@ consent · view who at IAZ accessed my data.
 
 - Private MinIO bucket `ytp-private`, keys `users/{user}/documents/{document}`; original
   names are metadata only. The S3 client signs URLs for the browser-facing endpoint
-  (separate signing config, as flagged in M0).
+  (separate signing config, as flagged in M0). For Stage 6 documents, downloads use the
+  session-bound signed API link proposed in §1e instead (D-088, proposed).
 - Uploads: allow-list by extension **and** detected content type. CV: PDF, DOCX.
   Evidence: PDF, JPG, PNG. Rejected: DOC, DOCM, everything else. 5 MB per file,
   10 uploaded CV versions and 50 MB total per user. SHA-256 recorded.

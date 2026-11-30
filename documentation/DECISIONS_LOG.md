@@ -1362,3 +1362,74 @@ chain-of-title review; each implementation step they describe requires its own a
    `6dd07db`; browser and accessibility coverage in P8, `eea167e`).
 5. **Unchanged by this decision:** D-076 remains Proposed; D-085 and D-086 and all earlier
    decision wording are unchanged. No implementation, test, migration or database change is made.
+
+### D-088 — M2 Stage 6 plan: private evidence documents and virus scanning
+**Date:** 2026-11-30 · **Status:** Proposed (awaiting product-owner acceptance)
+Builds on the accepted D-038 (fail closed), D-039 (file limits, in-use deletion, tombstones),
+D-040 (documents private), D-041 (uploaded-CV lifecycle), D-042 (pinned ClamAV, 2 GiB limit) and
+D-068 (documents optional). None of those decisions is changed. Detailed design: M2_PLAN §1e.
+1. **Scope:** private evidence documents (`purpose = evidence`); evidence links to education,
+   certification, experience and project records; ClamAV scanning; a Documents tab and evidence
+   controls on those records; secure download, retry, deletion, account-deletion integration and
+   clean-up. `purpose = cv` is reserved: CV versions and the primary CV remain Stage 7 (D-041).
+   Excluded: DOCX and macro checks, registry document access (Stage 8), employer sharing (M3),
+   previews, thumbnails, image re-encoding, profile-completion changes (D-070) and re-scanning
+   after signature updates.
+2. **Dependencies:** the only new external dependency is the ClamAV image, keeping the D-042
+   digest and verifying it at installation (M2_PLAN §9). No other service, library or
+   architectural change is introduced. File types are detected with PHP's built-in `fileinfo`;
+   files are never parsed, decoded, rendered or re-encoded on the server. Browser tests use a
+   separate bucket in the existing MinIO service.
+3. **Fail closed (applies D-038):** a document is downloadable or usable as evidence only after a
+   successful clean scan result. Only an exact clean reply from ClamAV counts as clean; every
+   detection, including heuristic and limit detections, counts as infected; scanner errors,
+   timeouts and unrecognised replies are never clean. Failed and infected files are never
+   accessible.
+4. **Scanning and retries:** at most three scan attempts per document, matching the existing
+   queue worker (`--tries=3`), with back-off between attempts; after the third failed attempt the
+   document is `failed`. No database row lock is held while a file is scanned: short
+   transactions and guarded status updates are used instead. The owner may request a new check
+   of a failed document up to three times a day. Stale pending documents are re-queued and,
+   after 24 hours, marked failed.
+5. **Downloads (applies D-040 and M2_PLAN §2, §5, §6):** a 5-minute signed API link that also
+   requires the owner's signed-in session. The API streams the file as an attachment with
+   `nosniff`, a sandbox content security policy and `no-store`. No storage URL is given to a
+   browser.
+6. **Upload rules (applies D-039):** PDF, JPG and PNG; 5 MB per file; 50 MB per user, counting
+   pending, clean and failed files; 10 uploads a minute per user. The extension, the detected
+   type and the file signature at byte 0 must agree. Encrypted PDFs and archives are rejected.
+   Quota is reserved before anything is written to storage: under a per-user lock, the file's
+   size is checked against the quota and a `pending` row is inserted, and only then is the file
+   stored. Concurrent uploads therefore cannot together exceed the quota, and nothing over quota
+   ever reaches storage. The upload route accepts request bodies of at most 6 MB, so oversized
+   requests are refused before they are buffered in full.
+7. **Infected and failed files:** an infected file is deleted at once and its tombstone kept;
+   the owner sees that it was removed for 30 days. Infected files are not kept for analysis. The
+   stored file of a document failed for more than 30 days is deleted and its tombstone kept.
+8. **Evidence links:** a document may support several records; a record may have at most five
+   documents. Only clean documents can be linked, only within the owner's own documents and
+   records, enforced by the API and database triggers and protected against concurrent attach,
+   delete and ownership changes.
+9. **Deletion and account deletion (applies D-039):** an individual document is deleted with
+   `DELETE me/documents/{id}`. A document linked as evidence cannot be deleted; the API reports
+   where it is used. Deleting a document removes the stored file and keeps a tombstone. Deleting
+   an account removes the user's stored files and evidence links and keeps audit records. Each of
+   the user's documents becomes a tombstone that keeps only `id`, `purpose`, `extension`,
+   `mime_type`, `size_bytes`, `scan_status`, `scanner_version`, `threat_name` (infected files
+   only), `scanned_at`, `created_at` and `deleted_at`. The owner, file name, content hash and
+   storage key are cleared. Retention is limited to what lets existing audit entries, which refer
+   to documents by identifier only, still resolve to a record of what kind of file existed, when,
+   and its security outcome (D-039), without identifying the person or the file's content. A
+   sweep removes stored files with no live document.
+10. **Scanner health:** scanner availability is reported separately (health checks and the
+    Documents tab) and does not affect API liveness.
+11. **Memory:** ClamAV's memory use is measured on the development host at checkpoint 6.1 before
+    its always-on configuration is confirmed. If the host cannot sustain it, an opt-in
+    configuration is proposed at that checkpoint; the scanner stays fail closed either way.
+12. **Audit and privacy:** uploads, scan results, retries, issued downloads, deletions and
+    evidence changes are audited with identifiers, size, type and status only. File names,
+    hashes, contents, storage keys, links and credentials are never recorded or logged.
+13. **Delivery:** checkpoints 6.0 (documentation) to 6.5, each approved, reported and committed
+    separately without co-author trailers. Migrations are tested on `ytp_test` and applied to
+    `ytp` only through the migration approval procedure (D-085). Stage 6 is accepted before
+    Stage 7 starts; M2 is complete only when all eight stages pass their acceptance criteria.
