@@ -4,20 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Field, FormMessage } from "@/components/forms/form-parts";
-import { ExternalLink, RecordActions, displayHost, formatMonth, moved } from "@/components/talent/record-parts";
+import { ExternalLink, RecordActions, formatMonth, moved } from "@/components/talent/record-parts";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import type { ProjectRecord } from "@/lib/auth/types";
+import { displayHost, projectTypes } from "@/lib/talent-labels";
 
-/** The five project types (D-084). */
-export const projectTypes = [
-  { value: "academic", label: "Academic project" },
-  { value: "practical", label: "Practical project" },
-  { value: "research", label: "Research" },
-  { value: "achievement", label: "Achievement or award" },
-  { value: "other", label: "Other" },
-] as const;
+export { projectTypes };
 
 const DESCRIPTION_MAX = 1000;
 const typeLabel = (value: string) => projectTypes.find((t) => t.value === value)?.label ?? value;

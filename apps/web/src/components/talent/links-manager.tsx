@@ -4,20 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Field, FormMessage } from "@/components/forms/form-parts";
-import { ExternalLink, RecordActions, displayHost, moved } from "@/components/talent/record-parts";
+import { ExternalLink, RecordActions, moved } from "@/components/talent/record-parts";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import type { LinkRecord } from "@/lib/auth/types";
+import { displayHost, linkKinds } from "@/lib/talent-labels";
 
-/** The five link kinds (D-084). */
-export const linkKinds = [
-  { value: "portfolio", label: "Portfolio" },
-  { value: "linkedin", label: "LinkedIn" },
-  { value: "github", label: "GitHub" },
-  { value: "website", label: "Website" },
-  { value: "other", label: "Other" },
-] as const;
+export { linkKinds };
 
 const kindLabel = (value: string) => linkKinds.find((k) => k.value === value)?.label ?? value;
 

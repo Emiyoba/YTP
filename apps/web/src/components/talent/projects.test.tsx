@@ -17,7 +17,8 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
 
 const { ApiError } = await import("@/lib/api-client");
 const { ProjectsManager, projectTypes } = await import("./projects-manager");
-const { ExternalLink, displayHost } = await import("./record-parts");
+const { ExternalLink } = await import("./record-parts");
+const { displayHost } = await import("@/lib/talent-labels");
 const { profileSections } = await import("./profile-sections");
 
 const proj = (id: string, title: string, overrides: Partial<ProjectRecord> = {}): ProjectRecord => ({

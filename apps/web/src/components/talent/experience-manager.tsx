@@ -9,21 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import type { ExperienceRecord } from "@/lib/auth/types";
-
-/** The nine experience types (D-084), including informal work. */
-export const experienceTypes = [
-  { value: "employment", label: "Employment" },
-  { value: "internship", label: "Internship" },
-  { value: "attachment", label: "Attachment" },
-  { value: "volunteering", label: "Volunteering" },
-  { value: "freelancing", label: "Freelancing" },
-  { value: "entrepreneurship", label: "Own business" },
-  { value: "leadership", label: "Leadership role" },
-  { value: "community", label: "Community work" },
-  { value: "informal", label: "Informal work" },
-] as const;
+import { experienceTypes } from "@/lib/talent-labels";
 
 export const DESCRIPTION_MAX = 1000;
+export { experienceTypes };
+
 const typeLabel = (value: string) => experienceTypes.find((t) => t.value === value)?.label ?? value;
 
 /** Experience records: list, add, edit, reorder, delete (D-084). Owner-only. */

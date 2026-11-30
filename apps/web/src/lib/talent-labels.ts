@@ -90,3 +90,44 @@ export function formatDate(iso: string): string {
   if (Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", ...(dateOnly ? { timeZone: "UTC" } : {}) }).format(date);
 }
+
+// Stage 5 (D-084): shared by client managers and the server-rendered Summary.
+/** The nine experience types (D-084), including informal work. */
+export const experienceTypes = [
+  { value: "employment", label: "Employment" },
+  { value: "internship", label: "Internship" },
+  { value: "attachment", label: "Attachment" },
+  { value: "volunteering", label: "Volunteering" },
+  { value: "freelancing", label: "Freelancing" },
+  { value: "entrepreneurship", label: "Own business" },
+  { value: "leadership", label: "Leadership role" },
+  { value: "community", label: "Community work" },
+  { value: "informal", label: "Informal work" },
+] as const;
+
+/** The five project types (D-084). */
+export const projectTypes = [
+  { value: "academic", label: "Academic project" },
+  { value: "practical", label: "Practical project" },
+  { value: "research", label: "Research" },
+  { value: "achievement", label: "Achievement or award" },
+  { value: "other", label: "Other" },
+] as const;
+
+/** The five link kinds (D-084). */
+export const linkKinds = [
+  { value: "portfolio", label: "Portfolio" },
+  { value: "linkedin", label: "LinkedIn" },
+  { value: "github", label: "GitHub" },
+  { value: "website", label: "Website" },
+  { value: "other", label: "Other" },
+] as const;
+
+/** The host name of a URL for display, or the URL itself if it cannot be parsed. */
+export function displayHost(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}

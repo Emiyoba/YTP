@@ -7,8 +7,17 @@ import { FormMessage } from "@/components/forms/form-parts";
 import { ProfileCompletion } from "@/components/talent/profile-completion";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
-import { describeLanguage } from "@/lib/talent-labels";
-import { getCertifications, getEducation, getProfileLanguages, getSkills, getTalentProfile } from "@/lib/talent-data";
+import { describeLanguage, displayHost, experienceTypes, linkKinds, projectTypes } from "@/lib/talent-labels";
+import {
+  getCertifications,
+  getEducation,
+  getExperiences,
+  getLinks,
+  getProfileLanguages,
+  getProjects,
+  getSkills,
+  getTalentProfile,
+} from "@/lib/talent-data";
 
 export const metadata: Metadata = { title: "My Talent Profile" };
 
@@ -22,12 +31,15 @@ export default function TalentProfilePage() {
 
 async function Summary() {
   await requireUser({ next: "/app/talent/profile" });
-  const [result, education, certifications, skills, languages] = await Promise.all([
+  const [result, education, certifications, skills, languages, experiences, projects, links] = await Promise.all([
     getTalentProfile(),
     getEducation(),
     getCertifications(),
     getSkills(),
     getProfileLanguages(),
+    getExperiences(),
+    getProjects(),
+    getLinks(),
   ]);
   if (result.status !== "ok") {
     return <FormMessage tone="error">Your profile could not be loaded. Try again shortly.</FormMessage>;
@@ -37,6 +49,10 @@ async function Summary() {
   const certificationList = certifications.status === "ok" ? certifications.data.data : [];
   const skillList = skills.status === "ok" ? skills.data.data : [];
   const languageList = languages.status === "ok" ? languages.data.data : [];
+  const experienceList = experiences.status === "ok" ? experiences.data.data : [];
+  const projectList = projects.status === "ok" ? projects.data.data : [];
+  const linkList = links.status === "ok" ? links.data.data : [];
+  const labelOf = (list: readonly { value: string; label: string }[], value: string) => list.find((i) => i.value === value)?.label ?? value;
   const proficiency: Record<string, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced", expert: "Expert" };
 
   return (
@@ -71,6 +87,13 @@ async function Summary() {
           items={educationList.map((e) => ({ id: e.id, primary: e.qualification, secondary: e.institution_name }))}
         />
         <SummaryList
+          id="summary-experience"
+          title="Experience"
+          href="/app/talent/profile/experience"
+          empty="No experience added yet."
+          items={experienceList.map((e) => ({ id: e.id, primary: e.title, secondary: `${e.organisation} (${labelOf(experienceTypes, e.type)}${e.is_current ? ", current" : ""})` }))}
+        />
+        <SummaryList
           id="summary-certifications"
           title="Certifications (optional)"
           href="/app/talent/profile/certifications"
@@ -90,6 +113,20 @@ async function Summary() {
           href="/app/talent/profile/languages"
           empty="No languages added yet."
           items={languageList.map((l) => ({ id: l.id, primary: l.name, secondary: `${describeLanguage(l)}${l.is_first_language ? " (first language)" : ""}` }))}
+        />
+        <SummaryList
+          id="summary-projects"
+          title="Projects"
+          href="/app/talent/profile/projects"
+          empty="No projects added yet."
+          items={projectList.map((p) => ({ id: p.id, primary: p.title, secondary: labelOf(projectTypes, p.type) }))}
+        />
+        <SummaryList
+          id="summary-links"
+          title="Links"
+          href="/app/talent/profile/projects"
+          empty="No links added yet."
+          items={linkList.map((l) => ({ id: l.id, primary: l.label, secondary: `${labelOf(linkKinds, l.kind)} (${displayHost(l.url)})` }))}
         />
       </div>
       <ProfileCompletion completeness={completeness} showAll />

@@ -51,15 +51,6 @@ export function ExternalLink({ href, children, label }: { href: string; children
   );
 }
 
-/** The host name of a URL for display, or the URL itself if it cannot be parsed. */
-export function displayHost(url: string): string {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
-}
-
 /** Neutral wording for screens added from Stage 5 (D-083, D-084). */
 export const selfDeclaredText = {
   note: "Information you add is shown as self-declared: it is your own account and has not been checked.",
