@@ -16,6 +16,7 @@ use App\Modules\Talent\Http\Controllers\ModerationRedactionController;
 use App\Modules\Talent\Http\Controllers\ModerationRestrictionController;
 use App\Modules\Talent\Http\Controllers\OwnerAppealController;
 use App\Modules\Talent\Http\Controllers\PrivacyController;
+use App\Modules\Talent\Http\Controllers\ProjectController;
 use App\Modules\Talent\Http\Controllers\ReferenceController;
 use App\Modules\Talent\Http\Controllers\TalentLanguageController;
 use App\Modules\Talent\Http\Controllers\TalentProfileController;
@@ -36,6 +37,7 @@ Route::middleware(['auth:sanctum', 'active'])->prefix('reference')->name('api.v1
 Route::pattern('education', '[0-9a-fA-F-]{36}');
 Route::pattern('certification', '[0-9a-fA-F-]{36}');
 Route::pattern('experience', '[0-9a-fA-F-]{36}');
+Route::pattern('project', '[0-9a-fA-F-]{36}');
 Route::pattern('skill', '[0-9a-fA-F-]{36}');
 Route::pattern('language', '[0-9a-fA-F-]{36}');
 
@@ -72,6 +74,13 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
         Route::put('me/talent/experiences/order', [ExperienceController::class, 'reorder'])->name('experiences.order');
         Route::patch('me/talent/experiences/{experience}', [ExperienceController::class, 'update'])->name('experiences.update');
         Route::delete('me/talent/experiences/{experience}', [ExperienceController::class, 'destroy'])->name('experiences.destroy');
+    });
+    Route::get('me/talent/projects', [ProjectController::class, 'index'])->name('projects.index');
+    Route::middleware('throttle:talent-profile')->group(function () {
+        Route::post('me/talent/projects', [ProjectController::class, 'store'])->name('projects.store');
+        Route::put('me/talent/projects/order', [ProjectController::class, 'reorder'])->name('projects.order');
+        Route::patch('me/talent/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+        Route::delete('me/talent/projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
     });
 
     // Stage 4.1: skills and languages (D-057, D-058, D-064, D-065, D-069).

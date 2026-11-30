@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Talent\Models\TalentCertification;
 use App\Modules\Talent\Models\TalentEducation;
 use App\Modules\Talent\Models\TalentExperience;
+use App\Modules\Talent\Models\TalentProject;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -25,6 +26,7 @@ class RecordOwnershipTest extends TalentTestCase
                 'type' => 'informal', 'title' => 'Tailoring', 'organisation' => 'Self-employed',
                 'start_date' => '2021-03', 'end_date' => null, 'is_current' => true,
             ]],
+            'projects' => ['projects', TalentProject::class, ['type' => 'practical', 'title' => 'Solar dryer', 'url' => 'https://example.org/dryer']],
         ];
     }
 

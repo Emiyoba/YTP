@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,39 @@ export function VerificationBadge({
 
 export const selfDeclaredNote =
   "Information you add is shown as self-declared. Verification by IAZ will be introduced in a later release.";
+
+/**
+ * A user-supplied external link (D-084): opened in a new tab with
+ * rel="noopener noreferrer nofollow". Anything other than an https:// address
+ * is shown as plain text and never made clickable (defence in depth; the API
+ * accepts https only).
+ */
+export function ExternalLink({ href, children, label }: { href: string; children: ReactNode; label?: string }) {
+  if (!/^https:\/\/[^\s]+$/i.test(href)) return <span className="text-sm break-all">{children}</span>;
+  // An explicit name: name computation can drop the space before visually hidden text.
+  const name = label ?? (typeof children === "string" ? children : undefined);
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      aria-label={name ? `${name} (opens in a new tab)` : undefined}
+      className="text-sm break-all text-primary underline underline-offset-2"
+    >
+      {children}
+      {!name && <span className="sr-only"> (opens in a new tab)</span>}
+    </a>
+  );
+}
+
+/** The host name of a URL for display, or the URL itself if it cannot be parsed. */
+export function displayHost(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
 
 /** Neutral wording for screens added from Stage 5 (D-083, D-084). */
 export const selfDeclaredText = {

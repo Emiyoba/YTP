@@ -162,6 +162,19 @@ export type ExperienceRecord = {
   verification: Verification;
 };
 
+/** Stage 5.2: a project, portfolio item or achievement (D-084). No verification. */
+export type ProjectRecord = {
+  id: string;
+  type: string;
+  title: string;
+  role: string | null;
+  description: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  url: string | null;
+  position: number;
+};
+
 export type CertificationRecord = {
   id: string;
   name: string;
