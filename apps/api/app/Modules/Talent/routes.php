@@ -147,15 +147,17 @@ Route::prefix('admin/moderation')->name('api.v1.admin.moderation.')
         Route::post('restrictions/{restriction}/lift', [ModerationRestrictionController::class, 'lift'])->name('restrictions.lift');
 
         // P3: pseudonymous appeal queue and decisions. Deciding never lifts a restriction.
+        // The global `appeal` and `notice` patterns are declared after this group, so
+        // they do not apply here: each route constrains its id explicitly (malformed → 404).
         Route::get('appeals', [ModerationAppealController::class, 'index'])->name('appeals.index');
-        Route::post('appeals/{appeal}/uphold', [ModerationAppealController::class, 'uphold'])->name('appeals.uphold');
-        Route::post('appeals/{appeal}/grant-exception', [ModerationAppealController::class, 'grantException'])->name('appeals.grant');
+        Route::post('appeals/{appeal}/uphold', [ModerationAppealController::class, 'uphold'])->whereUuid('appeal')->name('appeals.uphold');
+        Route::post('appeals/{appeal}/grant-exception', [ModerationAppealController::class, 'grantException'])->whereUuid('appeal')->name('appeals.grant');
 
         // P4a: identity reveal (one moderator, documented reason) and delayed owner notices.
-        Route::post('appeals/{appeal}/reveal-identity', [ModerationIdentityController::class, 'reveal'])->name('appeals.reveal');
+        Route::post('appeals/{appeal}/reveal-identity', [ModerationIdentityController::class, 'reveal'])->whereUuid('appeal')->name('appeals.reveal');
         Route::get('identity-notices', [ModerationIdentityController::class, 'notices'])->name('identity-notices.index');
-        Route::post('identity-notices/{notice}/renew', [ModerationIdentityController::class, 'renew'])->name('identity-notices.renew');
-        Route::post('identity-notices/{notice}/release', [ModerationIdentityController::class, 'release'])->name('identity-notices.release');
+        Route::post('identity-notices/{notice}/renew', [ModerationIdentityController::class, 'renew'])->whereUuid('notice')->name('identity-notices.renew');
+        Route::post('identity-notices/{notice}/release', [ModerationIdentityController::class, 'release'])->whereUuid('notice')->name('identity-notices.release');
 
         // P5: two-person redaction (D-081). Deciding also needs moderation.redaction.approve.
         Route::post('appeals/{appeal}/redaction-requests', [ModerationRedactionController::class, 'store'])->whereUuid('appeal')->name('redactions.store');
