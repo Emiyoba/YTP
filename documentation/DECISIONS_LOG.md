@@ -1166,3 +1166,118 @@ listed here, for P5; it does not approve D-076 as a whole.
     dedicated, isolated concurrency harness is scheduled for P8: it must use a disposable
     database or isolated environment, leave no permanent records in `ytp_test`, and never
     access or modify `ytp`.
+
+### D-082 — Checkpoint 4.3 P6 decisions (owner screens)
+**Date:** 2026-11-29 · **Status:** Accepted (IAZ) for P6 only; D-076 remains Proposed; P6 not implemented
+Applies D-075 (notice texts, case references), D-077 item 1 (owner presentation), D-079 (read
+state) and D-081 item 6 (redaction shown to the owner) to the owner screens. It authorises only
+the D-076 details listed here, for P6; it does not approve D-076 as a whole.
+1. **Test data and browser tests:** P6 testing is limited to component tests and API tests. No
+   P6 Playwright or other browser test runs against the development database `ytp`, because
+   even an ordinary sign-in writes permanent append-only audit and consent records; P6 adds no
+   test-generated records to `ytp`. All P6 browser coverage (page rendering, navigation, empty
+   states, accessibility and the full owner moderation journey) is scheduled for P8's isolated
+   test environment. **P6 regression** runs `infrastructure/scripts/check-stack.ps1` without
+   `-E2E`. That script runs the service health checks (nine services), the scheduler check, the
+   API health endpoint (read-only: `select 1`, Redis `PING` and a storage `HEAD` request), the
+   web `/status` page, the full API test suite (on `ytp_test`) and the Pint style check. It does
+   not run web tests, lint or typecheck, so P6 regression also runs, separately in `apps/web`,
+   the web unit and component tests (`npm run test`), lint (`npm run lint`) and typecheck
+   (`npm run typecheck`). No Playwright or other browser test runs against `ytp`; the full
+   browser suite (`npm run e2e`, all stages) is deferred to P8's isolated test environment.
+2. **Read state:** notices are marked as read automatically once the IAZ Reviews list has been
+   displayed, using that list response's `as_of`, so updates decided or released after the
+   list was built stay unread (D-079).
+3. **Overview indicator:** shown only when unread updates exist; it links to IAZ Reviews.
+4. **Withdrawal:** available from the IAZ Reviews page only. The inline skill and language
+   moderation status does not include the appeal id, and there is no inline withdrawal.
+5. **Redacted appeals:** shown in IAZ Reviews with the exact text "Wording redacted from this
+   appeal". The wording is never retrieved or reconstructed from the owner's skill or language
+   entry. Inline notices match appeals by their wording snapshot, so a redacted appeal does not
+   appear inline.
+6. **Unread count:** a small text indicator on the IAZ Reviews tab.
+7. **Status labels** (exact owner-facing text, mapped to the five appeal statuses the database
+   allows): `pending` "Review requested"; `upheld` "Reviewed — remains hidden";
+   `exception_granted` "Approved for visibility"; `withdrawn` "Withdrawn"; `superseded`
+   "Closed — wording changed". Any other value is shown with the neutral label "Status
+   unavailable": it is never mapped to one of the five labels, and the raw status value is
+   never displayed.
+8. **Dates and times:** en-GB formatting in the browser's local time zone; `retry_at` includes
+   the time.
+
+### D-083 — Product ownership clarification and approval convention
+**Date:** 2026-11-30 · **Status:** Accepted (product owner), approved by the founder on 2026-11-30
+Adopted together with the YTP Founding Principles, Ownership and Strategic Partnership Framework,
+Version 1.4 (`documentation/YTP_FOUNDING_PRINCIPLES.md`). Neither this decision nor the framework is
+a company resolution, contract, legal opinion, intellectual-property assignment or completed
+chain-of-title review; each implementation step they describe requires its own approval.
+1. On 2026-11-30, the founder clarified that YTP is a proprietary product of Miotech IT Solutions;
+   that Miotech owns, develops, commercialises and operates the product; that development
+   decisions and implementation work to date have been undertaken by Miotech's team; and that YTP
+   was not commissioned by IAZ or another organisation. This clarification records the founder's
+   account of the product's ownership and development history. It does not replace any company
+   resolutions, contributor agreements, intellectual-property assignments or other legal
+   documentation that may be required.
+2. Company record: Miotech IT Solutions, PACRA registration 320241000267, registration date
+   recorded as 04/01/2024 (subject to verification against the PACRA certificate). Chief Executive
+   Officer recorded in project discussions: Enock Miyoba. Recording the officeholder is not
+   evidence of personal ownership of YTP.
+3. Miotech IT Solutions is the product owner and operator of YTP. Miotech asserts ownership of the
+   intellectual property developed for the product, with title to individual assets subject to a
+   chain-of-title review covering contributor terms, assignments, licences and third-party rights.
+   Users retain their rights in content they submit, subject to the platform's terms and
+   applicable law. Personal data is not a company-owned asset; it is processed and protected under
+   applicable law.
+4. The Interns Association of Zambia (IAZ) is a potential future strategic programme partner only.
+   No partnership agreement exists. IAZ has no ownership of YTP or its intellectual property, no
+   authority over product development, commercial decisions or platform administration, and no
+   automatic share of YTP revenue. Any relationship with IAZ or another organisation is optional,
+   separate and governed by a written agreement, with conflicts of interest declared, registered
+   and managed; the preferred model is defined benefits plus performance-based payments.
+5. Earlier entries record approvals with the labels used at the time, including "IAZ". Those
+   labels are kept as originally written. Persisted technical identifiers (including role slugs
+   and `skills.source = 'iaz'`) and historical audit records are unchanged by this decision; any
+   change to them needs a separately approved migration.
+6. From this decision onwards, product decisions are recorded as "Accepted (product owner)" only
+   after the product owner's express approval, meaning approval by Miotech IT Solutions through
+   its CEO or a delegate named in writing, subject to the company's governance documents.
+7. A general partner-workspace capability is the preferred direction, to be built in a separate
+   future milestone whose number and position are to be confirmed. YTP's launch does not depend on
+   it. M2 continues in its approved order. No partner access is enabled before the security,
+   legal, privacy and consent requirements are met.
+8. Forward-looking governance wording will be updated separately, with approval.
+
+### D-084 — M2 Stage 5 plan and implementation-order change
+**Date:** 2026-11-30 · **Status:** Accepted (product owner)
+1. **Order:** M2 Stage 5 starts now, before checkpoint 4.3 P7 (moderator screens) and P8 (browser,
+   accessibility and regression testing). This is an intentional change of implementation order.
+   P7 and P8 remain required and are deferred, not cancelled; Stage 4 is not complete until they
+   are done.
+2. **Experience types:** the eight planned types (employment, internship, attachment, volunteering,
+   freelancing, entrepreneurship, leadership, community) plus `informal` (nine).
+3. **Limits:** 30 experiences, 30 projects and 10 links per user.
+4. **Dates:** the Stage 3 rule (D-048) unchanged: `YYYY-MM`, compared with the current Africa/Lusaka
+   month; start not before January 1950 and not more than 12 months after the current month; end
+   required unless the record is current, not before the start, and not in the future unless the
+   record is current. Project dates are optional and follow the same rule; projects have no current
+   flag, so a project's end date cannot be in the future.
+5. **Text limits:** title and organisation 150 characters, location 100, role 100, and experience
+   and project descriptions 1,000 (matching Stage 3).
+6. **Links:** kinds `portfolio`, `linkedin`, `github`, `website`, `other`; label up to 80
+   characters; URL up to 2,048 characters, `https://` only, validated server-side and never
+   fetched; external links rendered with `rel="noopener noreferrer nofollow"`. Links are shown in a
+   separate Links section within the Projects page, not as a separate profile tab and not mixed
+   into project records.
+7. **Ordering:** user-controlled through `PUT …/order`.
+8. **Verification:** experiences only, permanently `self_declared` in M2 (D-051); projects and
+   links have no verification columns.
+9. **Moderation and visibility:** no new moderation workflow in Stage 5; experience, project and
+   link content is owner-only until visibility rules are implemented.
+10. **Profile completion:** unchanged at eight items (D-070).
+11. **Ownership:** every record is owner-scoped; other users' records return 404; the existing
+    audit, privacy and ownership safeguards apply.
+12. **Testing:** component and API tests only; browser and axe coverage is deferred to P8's
+    isolated environment (D-082 approach). Migrations are tested on `ytp_test` only; applying them
+    to `ytp` needs separate approval after a verified backup.
+13. **Checkpoints:** 5.1 experience, 5.2 projects, 5.3 links, 5.4 summary integration and
+    regression (M2_PLAN §1d). No new dependencies.

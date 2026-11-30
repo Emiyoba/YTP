@@ -10,7 +10,10 @@ one stage at a time; each stage needs IAZ review before the next starts.
 **Revision 8 (2026-11-29):** status reconciliation after checkpoint 4.3 P1–P4 (D-079, D-080): §1b, §1c and delivery-table status updated. No design change.
 **Revision 9 (2026-11-29):** status reconciliation after checkpoint 4.3 P5 (9745c01; D-081, accepted for P5 only): §1c and delivery-table status updated; §0b item 6 (data-protection review of remaining wording copies), the P8 concurrency-test harness and the P3/P4 UUID-route follow-up recorded with P5. No design change; D-076 remains proposed; P6–P8 not started.
 **Revision 10 (2026-11-29):** operational status reconciliation after the P5 migrations were applied to the development database (verified; pre-migration backup recorded in §1c). No design change; D-076 remains proposed; P6–P8 not started.
-**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P5 implemented, tested and committed under phase-by-phase IAZ authorisation; P6–P8 pending); D-059 and D-060 superseded. Open items: §0b.
+**Revision 11 (2026-11-29):** records the checkpoint 4.3 P6 owner-screen decisions (D-082, accepted for P6 only) and the P6 plan and acceptance criteria in §1c. P6 not implemented; D-076 remains proposed; P7–P8 not started.
+**Revision 12 (2026-11-30):** records the Stage 5 plan (D-084, §1d) and the product owner's decision to start Stage 5 before checkpoint 4.3 P7–P8, which remain required and are deferred; records P6 as implemented (`1521e6f`, `8ea12ef`, `8486a13`). Stage 4 remains in progress; D-076 remains proposed.
+**Revision 13 (2026-11-30):** status reconciliation after Stage 5 and checkpoint 4.3 P7–P8. Stage 5 implemented and committed (`f2b5db7`, `c763c8d`, `eef271d`, `6dd07db`) and its three migrations applied to the development database after a verified backup; P7 (`5055107`) and P8 (`8222df6`) implemented, tested and committed, so checkpoint 4.3 P1–P8 are complete. Stages 4 and 5 await product-owner approval. No design change; D-076 remains proposed.
+**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-082 (accepted for P6 only); D-084 (accepted); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P8 implemented, tested and committed under phase-by-phase authorisation); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -71,7 +74,7 @@ approved 8 items (D-050, D-070).
 
 | Stage / milestone | Direction |
 |---|---|
-| **Stage 5** (experience, projects, links) | User-managed employment, internship, volunteering, freelance **and informal** experience, projects (including portfolios and achievements) and links, without approval or evidence; shown as self-declared. The Stage 5 plan will add an informal-work type to the experience types and update its acceptance criterion accordingly |
+| **Stage 5** (experience, projects, links) | User-managed employment, internship, volunteering, freelance **and informal** experience, projects (including portfolios and achievements) and links, without approval or evidence; shown as self-declared. The Stage 5 plan will add an informal-work type to the experience types and update its acceptance criterion accordingly. **Implemented and committed (D-084, §1d)**; awaiting product-owner approval |
 | **Stage 6** (documents) | Optional supporting-document capabilities; no record requires a document to appear on the profile; no compulsory verification. Scanning (D-038) still gates file *downloads*, not profile entries |
 | **Stage 7** (CVs) | User-controlled CV creation and management (create, edit, version, delete) without approval. Generated CVs contain the user's own content and **no IAZ endorsement, seal or "verified" wording** |
 | **M3** (jobs, employer discovery) | Employer discovery and opportunity functionality **subject to user consent**. Employers independently assess candidates. Applying never requires verification or a catalogue match. Employer views state that profile information is self-declared. Catalogue and custom entries are both searchable, subject to data-quality and privacy controls. Any IAZ verification offered is **optional**, shown separately, and never a precondition. Evidence and reference requests go through the user, who decides what to share |
@@ -466,16 +469,16 @@ model must be a deliberate, documented decision that considers existing users.
 |---|---|---|
 | **4.1 Skills and Languages** | Catalogue tables and seed (categories, starter skills, aliases), skill search, user skills and languages (catalogue and custom), Skills and Languages tabs, Summary | Committed `adf1244` |
 | **4.2 Catalogue administration and aggregated review** | `skills.catalogue.manage` holder role, admin skills and alias screens, `catalogue_terms` review, the "now in the catalogue: link it?" prompt | Committed `97b1f92` |
-| **4.3 Custom-entry moderation** (in progress, §1c) | Exact-term restrictions, owner notices, appeals, the mandatory visibility filter | Committed per phase: `84d158d` (P1–P2), `7f3162d` (P3), `b8491ff` (P4a), `f35268f` (P4b), `9745c01` (P5); P1–P5 implemented, tested and committed; P6–P8 not started |
+| **4.3 Custom-entry moderation** (§1c) | Exact-term restrictions, owner notices, appeals, the mandatory visibility filter | Committed per phase: `84d158d` (P1–P2), `7f3162d` (P3), `b8491ff` (P4a), `f35268f` (P4b), `9745c01` (P5), `1521e6f`, `8ea12ef`, `8486a13` (P6), `5055107` (P7), `8222df6` (P8); P1–P8 implemented, tested and committed; awaiting product-owner approval |
 
 Each checkpoint has its own report, regression, browser evidence and approval gate.
 
 #### 1c. Checkpoint 4.3: custom-entry moderation (D-075 to D-081)
 
 > **Status:** approach and policy decisions accepted by IAZ (D-075). This detailed design
-> (D-076, revision 7) remains **proposed**: full revised-plan approval is pending; P1–P5 are
+> (D-076, revision 7) remains **proposed**: full revised-plan approval is pending; P1–P6 are
 > implemented, tested and committed under phase-by-phase IAZ authorisation. Implementation
-> decisions D-077 to D-080 are accepted; D-081 is accepted for P5 only.
+> decisions D-077 to D-080 are accepted; D-081 is accepted for P5 only; D-082 for P6 only.
 > **Implemented, tested and committed:** P1–P2 data, permissions, restrictions and the visibility
 > filter (`84d158d`); P3 appeals and exceptions (`7f3162d`); P4a identity access, owner notices
 > and read-state, renewal and the scheduler (`b8491ff`); P4b account-deletion service and
@@ -490,11 +493,27 @@ Each checkpoint has its own report, regression, browser evidence and approval ga
 > role and permission, talent, consent, audit and moderation data were verified unchanged.
 > The development database has no super administrator account, so redaction has not been
 > tested end to end there; creating one needs a separate IAZ decision.
-> **Not started:** P6 owner screens, P7 moderator screens, P8 browser, accessibility and
-> regression. The design text below is unchanged and remains the specification for P6–P8.
-> **Scheduled for P8:** an isolated two-connection concurrency test harness for redaction
-> (D-081 item 12), using a disposable database or isolated environment, with no permanent
-> records in `ytp_test` and no access to `ytp`.
+> **Implemented and committed (P6):** owner screens: inline notices and review requests
+> (`1521e6f`), the Reviews tab (`8ea12ef`) and the Overview indicator (`8486a13`); web-only, no
+> migrations; screens use the neutral wording approved on 2026-11-30 (for example "request a
+> review" and a "Reviews" tab); browser and axe coverage is deferred to P8 (D-082).
+> **Implemented and committed (P7):** moderator screens (`5055107`), web-only, no migrations:
+> restrictions (create, correct, lift), the pseudonymous review queue (uphold, exception,
+> identity shown in-page only), identity notices (delay renewal, send now) and redaction requests
+> (request, approve, reject, cancel), on `/app/admin/moderation` and its sub-pages, gated by
+> `content.moderate`, with a "Content moderation" tile on the admin home.
+> **Implemented and committed (P8):** browser, accessibility and concurrency (`8222df6`). The
+> suite runs only against the disposable database `ytp_e2e` (`infrastructure/scripts/run-e2e-isolated.ps1`
+> with `infrastructure/docker/compose.e2e.yml`; `check-stack.ps1 -E2E` uses it); global setup
+> refuses to run unless connected to the expected isolated database, never `ytp` (D-082). New
+> specs cover the full moderation journey (restrict, owner notice, review request, exception,
+> wording change ending the exception, two-person redaction with a run-specific super
+> administrator, access refusal) with axe on desktop and mobile; Stage 5; and redaction under
+> genuine concurrency: four races over three rounds each resolved to exactly one outcome with no
+> server errors and consistent final state (closes D-081 item 12). P8 found and fixed two WCAG
+> 2.5.3 (label in name) defects: moderator action buttons and the Reviews tab unread count, now
+> enforced by unit tests. Final run (2026-11-30): 63 of 63 passed; `ytp` verified unchanged by
+> the runs. `ytp_e2e` is kept for future runs (its removal needs separate approval).
 > Follow-up: Review and correct UUID route constraints for the pre-existing P3/P4 moderation admin endpoints (`appeals/{appeal}/…` and `identity-notices/{notice}/…`). Their UUID patterns may not currently be applied because of route declaration order. Ensure malformed identifiers return 404 rather than 500. Track this as separate follow-up work; do not expand P5 scope.
 > Reporting by other users is a separate M3 feature. Exceptional registry access is a separate
 > Stage 8 question (outside 4.3).
@@ -697,6 +716,42 @@ under My Talent Profile (case references, decision notes for the owner, identity
 and as a small indicator on the Overview page. No general notification system is built in 4.3.
 Owners never see internal restriction reasons; only the approved neutral notice is shown.
 
+*Owner screens (P6, D-082; implemented in `1521e6f`, `8ea12ef` and `8486a13`, with the neutral
+screen wording approved on 2026-11-30).* Web-only: the owner APIs already exist
+(P2–P5) and are unchanged; the inline moderation status keeps no appeal id.
+- **Skills and Languages:** each card renders its `moderation` status inline with the rule 4
+  texts (hidden, "Review requested." with the case reference, the upheld decision note, the
+  exception text with the "Self-declared" label kept), and offers "Request an IAZ review" with an
+  optional message (≤ 500 characters) and the rule 7 limit text. A 429 shows the actual retry
+  time from `retry_at` (the API client keeps `retry_at`); other errors are shown against the
+  field or as a clear message.
+- **IAZ Reviews tab** (`/app/talent/profile/reviews`, with a small text unread count): the
+  owner's own appeals only, with case reference, the D-082 status label, the wording or "Wording
+  redacted from this appeal", entry removed, dates, the owner's decision note and released
+  identity notices (rule 16 wording); "Withdraw" for pending appeals (the only place withdrawal
+  is offered); loading, empty and error states. After the list is displayed it is marked read
+  with that response's `as_of`.
+- **Overview:** a small indicator, only when unread updates exist, linking to IAZ Reviews.
+- **Display rules:** labels map only the five appeal statuses; any other value shows "Status
+  unavailable", never one of the five labels and never the raw value; dates are en-GB in the browser's
+  time zone, with the time for `retry_at`; the UI never reconstructs redacted wording, shows a
+  reason, internal note or moderator identity, or stores appeal content beyond component state.
+- **Tests:** component tests for every notice state, the appeal form (limit text, length, 422,
+  409, 404, 429 retry time), the reviews list (labels, redaction text, entry removed, identity
+  notices, empty and error states, unread markers, mark-read with `as_of`), the tab count, the
+  Overview indicator and the API client's `retry_at`; and the existing API tests for the owner
+  endpoints. P6 testing is limited to component and API tests: no P6 browser test runs against
+  `ytp`, and P6 adds no test-generated records to it. All P6 browser coverage (rendering,
+  navigation, empty states, accessibility with axe at desktop and 390 px, and the full owner
+  moderation journey) is scheduled for P8's isolated test environment (D-082 item 1).
+- **Regression (D-082 item 1):** `infrastructure/scripts/check-stack.ps1` **without** `-E2E`, which
+  runs the service health checks (nine services), the scheduler check, the API health endpoint
+  (read-only), the web `/status` page, the full API test suite (on `ytp_test`) and Pint. The
+  script does not run web checks, so the web unit and component tests (`npm run test`), lint
+  (`npm run lint`) and typecheck (`npm run typecheck`) are run separately in `apps/web`. No
+  Playwright or other browser test runs against `ytp`; the full browser suite (`npm run e2e`,
+  all stages) is deferred to P8's isolated test environment.
+
 *Re-appeal.* After an upheld decision the owner may appeal the same wording again, within the
 rolling 24-hour limit. An upheld decision never lifts the restriction or grants an exception.
 
@@ -880,6 +935,19 @@ expired delays.
   contact details.
 - **Case references:** the owner sees their own reference; another user's reference grants nothing
   (no owner endpoint accepts one; other users' appeals → 404).
+- **Owner screens (P6, D-082):** Skills and Languages show the exact rule 4 notices and never a
+  reason or internal note; an owner can request a review (optional message ≤ 500, limit text shown,
+  a 429 shows the retry time); IAZ Reviews lists only the owner's appeals with the exact D-082
+  labels ("Status unavailable" for any other value, never the raw value), shows "Wording
+  redacted from this appeal" and never the redacted wording, and offers
+  withdrawal for pending appeals only there; viewing the list marks it read with its `as_of`, so
+  later updates stay unread; the Overview indicator appears only while updates are unread; the
+  tab shows the unread count; exceptions keep "Self-declared"; en-GB dates in local time;
+  accessible (text labels, announced results, linked errors, 44 px targets, 390 px, axe with no
+  serious or critical issues, verified in P8's isolated environment); P6 is tested with
+  component and API tests only, with no browser tests against `ytp` and no test-generated
+  records added to it; regression is `check-stack.ps1` without `-E2E` plus `npm run test`,
+  `npm run lint` and `npm run typecheck`, all passing.
 - **Catalogue overlap:** restricting a wording that is a catalogue name or alias needs the
   confirmation and works; catalogue entries remain searchable and selectable.
 - **Reason correction:** the restriction keeps its id; the history row and audit entry are written;
@@ -915,6 +983,47 @@ not adopted):
 > harmful. IAZ may hide content from other users if it may not comply with these guidelines. Hidden
 > content stays visible to you, is not deleted, and you can edit it or request a review by IAZ.
 > IAZ does not verify or endorse information users add to their profiles.
+
+#### 1d. Stage 5: experience, projects and links (D-084)
+
+> **Status:** implemented and committed: 5.1 `f2b5db7` (experience), 5.2 `c763c8d` (projects),
+> 5.3 `eef271d` (links), 5.4 `6dd07db` (Summary and regression); browser and axe coverage in
+> P8 (`8222df6`). The three Stage 5 migrations were applied to the development database `ytp` on
+> 2026-11-30 after a verified backup (`ytp-pre-stage5-2026-11-30.dump`, SHA-256
+> `9b68cf643ffb2a6fbe34ca105392dac4878c74d1b012c1cf7f408ad89ed09628`): 26 migrations recorded,
+> none pending; table definitions match the tested `ytp_test` definitions; the new tables start
+> empty; user, role, audit, moderation, talent and consent data and the account-deletion guards
+> were verified unchanged. Awaiting product-owner approval.
+
+**Rules (D-084):**
+- **Experience types (9):** employment, internship, attachment, volunteering, freelancing,
+  entrepreneurship, leadership, community, informal. **Project types (5):** academic, practical,
+  research, achievement, other. **Link kinds (5):** portfolio, linkedin, github, website, other.
+- **Limits:** 30 experiences, 30 projects, 10 links per user.
+- **Dates:** the Stage 3 rule (D-048), unchanged: `YYYY-MM` against the current Africa/Lusaka
+  month; start not before January 1950 and not more than 12 months after the current month; end
+  required unless current, not before the start, and not in the future unless current. Experience
+  uses `is_current`; project dates are optional, with no current flag (a project's end date cannot
+  be in the future).
+- **Text:** title and organisation 150, location 100, role 100, descriptions 1,000; link label 80;
+  URLs up to 2,048, `https://` only, validated server-side and never fetched; external links
+  rendered with `rel="noopener noreferrer nofollow"`.
+- **Records:** owner-scoped (others' records 404), user-ordered (`PUT …/order`), audited through
+  the existing owned-records events; verification columns on experiences only, fixed at
+  `self_declared` (D-051); no moderation workflow; owner-only until visibility rules exist;
+  profile completion unchanged at eight items (D-070).
+
+**Checkpoints:**
+| Checkpoint | Scope |
+|---|---|
+| **5.1 Experience** | `talent_experiences` migration (CHECKs for type, dates and `self_declared`); model, request, resource, controller and routes `me/talent/experiences` with `…/order`; the Experience page and manager; API, ownership and component tests |
+| **5.2 Projects** | `talent_projects` migration (CHECKs for type, dates and `https://` URL); model, request, resource, controller and routes `me/talent/projects` with `…/order`; the Projects page; shared external-link rendering; tests |
+| **5.3 Links** | `talent_links` migration (kind and `https://` CHECKs); model, request, resource, controller and routes `me/talent/links` with `…/order`; a separate Links section within the Projects page (not a profile tab, not mixed into project records); tests |
+| **5.4 Summary and regression** | Experience, projects and links on the profile Summary (owner-only); completion still eight items; regression: `check-stack.ps1` without `-E2E`, `npm run test`, `npm run lint`, `npm run typecheck`, `git diff --check` |
+
+**Testing (D-082 approach):** component and API tests at each checkpoint; browser and axe coverage
+in P8's isolated environment (passed, `8222df6`). Migrations are tested on `ytp_test` only (rollback and re-application);
+applying them to `ytp` needs separate approval after a verified backup. No new dependencies.
 
 ### Documents and CVs
 
@@ -1133,7 +1242,7 @@ changed files, test counts and browser evidence; **IAZ approval before the next 
 | 2 | Personal profile, reference data, privacy and consent, completeness | New profile is `private`; profile CRUD validated (422 on bad input); provinces seeded (10); districts not shown until an approved ZamStats import exists; discoverable impossible without consent (API test); withdrawal reverts to private atomically; consent records reject UPDATE/DELETE (trigger test); no IP/UA stored; completeness returns missing items and never a "score"; ownership tests 404 for other users |
 | 3 | Education and certifications | See the Stage 3 criteria list below (D-048 to D-051) |
 | 4 | Skills catalogue, skills, languages, suggestions | **Final list below (D-055 to D-070); two checkpoints, 4.1 and 4.2.** Earlier summary (superseded): IAZ starter catalogue seeded with `source = iaz`; search returns active skills only; duplicate skill per user rejected; proficiency validated; suggestions visible only to the proposer until approved; approve/reject needs `skills.catalogue.manage` (403 otherwise); `external_scheme`/`external_code` columns present and unused |
-| 5 | Experience, projects, links | *(D-068: informal work to be added as a type in the Stage 5 plan, which will update this criterion.)* All 8 experience types and 5 project types accepted, others 422; links `https://` only (`javascript:`, `http:`, `data:` rejected); links rendered with `rel="noopener noreferrer nofollow"`; ownership suite passes |
+| 5 | Experience, projects, links | All 9 experience types (including informal work, D-084) and 5 project types accepted, others 422; links `https://` only (`javascript:`, `http:`, `data:` rejected); links rendered with `rel="noopener noreferrer nofollow"`; ownership suite passes |
 | 6 | Private documents and ClamAV | ClamAV service pinned by digest with a 2 GiB limit; EICAR upload → `infected`, object removed; clean PDF → `clean`; scanner stopped → `pending`/`failed` and **no** download possible (fail closed, test); renamed `.exe`, `.docm`, `.doc`, > 5 MB and over-quota uploads rejected; download URL expires ≤ 5 min and only for the owner; in-use document deletion refused with usage list; tombstone keeps audit links; peak memory recorded |
 | 7 | CVs, versions, PDF | Upload lifecycle follows §4 exactly (pending/failed/infected never usable or primary: API + trigger tests); every UPDATE on `cv_versions` rejected by the database (all 7 fields); profile edit leaves saved versions byte-identical (snapshot hash test); refresh changes only the draft; version numbers never reused; deleting the primary clears the pointer with no auto-promotion; dompdf renders all templates, escapes injected HTML, makes no network requests (test), downloads as `attachment` |
 | 8 | Registry roles, access log, data export, accessibility, docs | IAZ Registry Officer and IAZ Verification Officer roles exist, assignable only by a super administrator; no default role holds registry permissions; search, profile access and document access each require a reason (422 without) and write one log entry with actor, subject, resource, time, reason; document access refused without `talent.registry.documents.view`; youth sees their access history; data export contains only the user's data; axe reports **no serious or critical violations** on every M2 page; full E2E journey passes |
