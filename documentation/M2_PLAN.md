@@ -12,8 +12,10 @@ one stage at a time; each stage needs IAZ review before the next starts.
 **Revision 10 (2026-11-29):** operational status reconciliation after the P5 migrations were applied to the development database (verified; pre-migration backup recorded in §1c). No design change; D-076 remains proposed; P6–P8 not started.
 **Revision 11 (2026-11-29):** records the checkpoint 4.3 P6 owner-screen decisions (D-082, accepted for P6 only) and the P6 plan and acceptance criteria in §1c. P6 not implemented; D-076 remains proposed; P7–P8 not started.
 **Revision 12 (2026-11-30):** records the Stage 5 plan (D-084, §1d) and the product owner's decision to start Stage 5 before checkpoint 4.3 P7–P8, which remain required and are deferred; records P6 as implemented (`1521e6f`, `8ea12ef`, `8486a13`). Stage 4 remains in progress; D-076 remains proposed.
-**Revision 13 (2026-11-30):** status reconciliation after Stage 5 and checkpoint 4.3 P7–P8. Stage 5 implemented and committed (`f2b5db7`, `c763c8d`, `eef271d`, `6dd07db`) and its three migrations applied to the development database after a verified backup; P7 (`5055107`) and P8 (`8222df6`) implemented, tested and committed, so checkpoint 4.3 P1–P8 are complete. Stages 4 and 5 await product-owner approval. No design change; D-076 remains proposed.
-**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-082 (accepted for P6 only); D-084 (accepted); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P8 implemented, tested and committed under phase-by-phase authorisation); D-059 and D-060 superseded. Open items: §0b.
+**Revision 13 (2026-11-30):** status reconciliation after Stage 5 and checkpoint 4.3 P7–P8. Stage 5 implemented and committed (`f2b5db7`, `c763c8d`, `eef271d`, `6dd07db`) and its three migrations applied to the development database after a verified backup; P7 (`5055107`) and P8 (`eea167e`) implemented, tested and committed, so checkpoint 4.3 P1–P8 are complete. Stages 4 and 5 await product-owner approval. No design change; D-076 remains proposed.
+**Revision 14 (2026-11-30):** records D-085: the Stage 5 migrations were applied to `ytp` without the required separate approval naming the exact migration files; the product owner retained them and accepted the database state. No design change.
+**Revision 15 (2026-11-30):** records D-087: the product owner formally accepted Stage 4, with two documented accessibility exceptions and criterion 14 recorded as partial, and Stage 5. No design change; D-076 remains proposed.
+**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-082 (accepted for P6 only); D-084, D-085 and D-087 (accepted); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P8 implemented, tested and committed under phase-by-phase authorisation); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -74,7 +76,7 @@ approved 8 items (D-050, D-070).
 
 | Stage / milestone | Direction |
 |---|---|
-| **Stage 5** (experience, projects, links) | User-managed employment, internship, volunteering, freelance **and informal** experience, projects (including portfolios and achievements) and links, without approval or evidence; shown as self-declared. The Stage 5 plan will add an informal-work type to the experience types and update its acceptance criterion accordingly. **Implemented and committed (D-084, §1d)**; awaiting product-owner approval |
+| **Stage 5** (experience, projects, links) | User-managed employment, internship, volunteering, freelance **and informal** experience, projects (including portfolios and achievements) and links, without approval or evidence; shown as self-declared. The Stage 5 plan will add an informal-work type to the experience types and update its acceptance criterion accordingly. **Implemented and committed (D-084, §1d)**; accepted by the product owner (D-087) |
 | **Stage 6** (documents) | Optional supporting-document capabilities; no record requires a document to appear on the profile; no compulsory verification. Scanning (D-038) still gates file *downloads*, not profile entries |
 | **Stage 7** (CVs) | User-controlled CV creation and management (create, edit, version, delete) without approval. Generated CVs contain the user's own content and **no IAZ endorsement, seal or "verified" wording** |
 | **M3** (jobs, employer discovery) | Employer discovery and opportunity functionality **subject to user consent**. Employers independently assess candidates. Applying never requires verification or a catalogue match. Employer views state that profile information is self-declared. Catalogue and custom entries are both searchable, subject to data-quality and privacy controls. Any IAZ verification offered is **optional**, shown separately, and never a precondition. Evidence and reference requests go through the user, who decides what to share |
@@ -217,7 +219,7 @@ themselves follow D-039.
 
 #### 1b. Skills catalogue, skills and languages: final Stage 4 design (D-055 to D-070)
 
-> **Status: final plan, approved by IAZ (D-072). Implemented in checkpoints 4.1 (`adf1244`) and 4.2 (`97b1f92`); checkpoint 4.3 is in progress (§1c).**
+> **Status: final plan, approved by IAZ (D-072). Implemented in checkpoints 4.1 (`adf1244`), 4.2 (`97b1f92`) and 4.3 (P1–P8, §1c); Stage 4 accepted by the product owner with two documented exceptions (D-087).**
 > It applies the accepted product principle (§0, D-062): **low barriers to entry,
 > user-controlled talent profiles, employer-led assessment.** Where it differs from the
 > earlier summary rows in §1 and §2 (marked "see §1b"), this subsection prevails.
@@ -469,7 +471,7 @@ model must be a deliberate, documented decision that considers existing users.
 |---|---|---|
 | **4.1 Skills and Languages** | Catalogue tables and seed (categories, starter skills, aliases), skill search, user skills and languages (catalogue and custom), Skills and Languages tabs, Summary | Committed `adf1244` |
 | **4.2 Catalogue administration and aggregated review** | `skills.catalogue.manage` holder role, admin skills and alias screens, `catalogue_terms` review, the "now in the catalogue: link it?" prompt | Committed `97b1f92` |
-| **4.3 Custom-entry moderation** (§1c) | Exact-term restrictions, owner notices, appeals, the mandatory visibility filter | Committed per phase: `84d158d` (P1–P2), `7f3162d` (P3), `b8491ff` (P4a), `f35268f` (P4b), `9745c01` (P5), `1521e6f`, `8ea12ef`, `8486a13` (P6), `5055107` (P7), `8222df6` (P8); P1–P8 implemented, tested and committed; awaiting product-owner approval |
+| **4.3 Custom-entry moderation** (§1c) | Exact-term restrictions, owner notices, appeals, the mandatory visibility filter | Committed per phase: `84d158d` (P1–P2), `7f3162d` (P3), `b8491ff` (P4a), `f35268f` (P4b), `9745c01` (P5), `1521e6f`, `8ea12ef`, `8486a13` (P6), `5055107` (P7), `eea167e` (P8); P1–P8 implemented, tested and committed; Stage 4 accepted with two documented exceptions (D-087) |
 
 Each checkpoint has its own report, regression, browser evidence and approval gate.
 
@@ -496,13 +498,13 @@ Each checkpoint has its own report, regression, browser evidence and approval ga
 > **Implemented and committed (P6):** owner screens: inline notices and review requests
 > (`1521e6f`), the Reviews tab (`8ea12ef`) and the Overview indicator (`8486a13`); web-only, no
 > migrations; screens use the neutral wording approved on 2026-11-30 (for example "request a
-> review" and a "Reviews" tab); browser and axe coverage is deferred to P8 (D-082).
+> review" and a "Reviews" tab); browser and axe coverage was added in P8 (`eea167e`, D-082).
 > **Implemented and committed (P7):** moderator screens (`5055107`), web-only, no migrations:
 > restrictions (create, correct, lift), the pseudonymous review queue (uphold, exception,
 > identity shown in-page only), identity notices (delay renewal, send now) and redaction requests
 > (request, approve, reject, cancel), on `/app/admin/moderation` and its sub-pages, gated by
 > `content.moderate`, with a "Content moderation" tile on the admin home.
-> **Implemented and committed (P8):** browser, accessibility and concurrency (`8222df6`). The
+> **Implemented and committed (P8):** browser, accessibility and concurrency (`eea167e`). The
 > suite runs only against the disposable database `ytp_e2e` (`infrastructure/scripts/run-e2e-isolated.ps1`
 > with `infrastructure/docker/compose.e2e.yml`; `check-stack.ps1 -E2E` uses it); global setup
 > refuses to run unless connected to the expected isolated database, never `ytp` (D-082). New
@@ -721,17 +723,17 @@ screen wording approved on 2026-11-30).* Web-only: the owner APIs already exist
 (P2–P5) and are unchanged; the inline moderation status keeps no appeal id.
 - **Skills and Languages:** each card renders its `moderation` status inline with the rule 4
   texts (hidden, "Review requested." with the case reference, the upheld decision note, the
-  exception text with the "Self-declared" label kept), and offers "Request an IAZ review" with an
+  exception text with the "Self-declared" label kept), and offers "Request a review" with an
   optional message (≤ 500 characters) and the rule 7 limit text. A 429 shows the actual retry
   time from `retry_at` (the API client keeps `retry_at`); other errors are shown against the
   field or as a clear message.
-- **IAZ Reviews tab** (`/app/talent/profile/reviews`, with a small text unread count): the
+- **Reviews tab** (`/app/talent/profile/reviews`, with a small text unread count): the
   owner's own appeals only, with case reference, the D-082 status label, the wording or "Wording
   redacted from this appeal", entry removed, dates, the owner's decision note and released
   identity notices (rule 16 wording); "Withdraw" for pending appeals (the only place withdrawal
   is offered); loading, empty and error states. After the list is displayed it is marked read
   with that response's `as_of`.
-- **Overview:** a small indicator, only when unread updates exist, linking to IAZ Reviews.
+- **Overview:** a small indicator, only when unread updates exist, linking to Reviews.
 - **Display rules:** labels map only the five appeal statuses; any other value shows "Status
   unavailable", never one of the five labels and never the raw value; dates are en-GB in the browser's
   time zone, with the time for `retry_at`; the UI never reconstructs redacted wording, shows a
@@ -937,7 +939,7 @@ expired delays.
   (no owner endpoint accepts one; other users' appeals → 404).
 - **Owner screens (P6, D-082):** Skills and Languages show the exact rule 4 notices and never a
   reason or internal note; an owner can request a review (optional message ≤ 500, limit text shown,
-  a 429 shows the retry time); IAZ Reviews lists only the owner's appeals with the exact D-082
+  a 429 shows the retry time); Reviews lists only the owner's appeals with the exact D-082
   labels ("Status unavailable" for any other value, never the raw value), shows "Wording
   redacted from this appeal" and never the redacted wording, and offers
   withdrawal for pending appeals only there; viewing the list marks it read with its `as_of`, so
@@ -988,12 +990,14 @@ not adopted):
 
 > **Status:** implemented and committed: 5.1 `f2b5db7` (experience), 5.2 `c763c8d` (projects),
 > 5.3 `eef271d` (links), 5.4 `6dd07db` (Summary and regression); browser and axe coverage in
-> P8 (`8222df6`). The three Stage 5 migrations were applied to the development database `ytp` on
+> P8 (`eea167e`). The three Stage 5 migrations were applied to the development database `ytp` on
 > 2026-11-30 after a verified backup (`ytp-pre-stage5-2026-11-30.dump`, SHA-256
 > `9b68cf643ffb2a6fbe34ca105392dac4878c74d1b012c1cf7f408ad89ed09628`): 26 migrations recorded,
 > none pending; table definitions match the tested `ytp_test` definitions; the new tables start
 > empty; user, role, audit, moderation, talent and consent data and the account-deletion guards
-> were verified unchanged. Awaiting product-owner approval.
+> were verified unchanged. They were applied without the required separate approval naming the
+> exact migration files; the product owner retained them and accepted the resulting state
+> (D-085). Accepted by the product owner (D-087).
 
 **Rules (D-084):**
 - **Experience types (9):** employment, internship, attachment, volunteering, freelancing,
@@ -1022,7 +1026,7 @@ not adopted):
 | **5.4 Summary and regression** | Experience, projects and links on the profile Summary (owner-only); completion still eight items; regression: `check-stack.ps1` without `-E2E`, `npm run test`, `npm run lint`, `npm run typecheck`, `git diff --check` |
 
 **Testing (D-082 approach):** component and API tests at each checkpoint; browser and axe coverage
-in P8's isolated environment (passed, `8222df6`). Migrations are tested on `ytp_test` only (rollback and re-application);
+in P8's isolated environment (passed, `eea167e`). Migrations are tested on `ytp_test` only (rollback and re-application);
 applying them to `ytp` needs separate approval after a verified backup. No new dependencies.
 
 ### Documents and CVs
@@ -1280,6 +1284,12 @@ Criteria 1–6 and 8–12 apply at checkpoint 4.1; criterion 7 and the admin par
 12. **Accessibility:** the search combobox, including the "add as your own" option, is fully keyboard operable with announced results; axe finds no serious or critical violations on Skills, Languages (and, at 4.2, the admin catalogue pages), empty and filled, desktop and mobile; no horizontal scrolling at 390 px.
 13. **Scope:** no new dependencies or database extensions; no ESCO integration; no verification workflow; no Stage 5+ functionality; Stage 2 and 3 behaviour, tests and completion numbers unchanged.
 14. **Gate (each checkpoint):** full M0/M1/Stage 1–3 regression green; Pint, lint, typecheck and build clean; migrations roll back and re-apply; checkpoint report with browser evidence; IAZ approval before the next checkpoint or stage; one implementation commit per checkpoint.
+
+> **Acceptance (D-087, 2026-11-30):** Stage 4 accepted by the product owner. Criteria 1–13 passed;
+> criterion 14 remains **partial** (technical checks passed; the delivery-process deviations
+> recorded in D-087 stand). Two documented exceptions are not verified: actual 44 px
+> touch-target dimensions have not been measured by tests, and the Overview axe scan has not been
+> run with the unread-review indicator visible.
 
 ## 9. Dependencies (approved in principle; each installed only in its stage)
 

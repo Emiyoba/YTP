@@ -934,7 +934,7 @@ erasure process beyond the appeal snapshot (IAZ data-protection review); the
 prohibited-content clause (separate IAZ and legal review; not adopted policy).
 
 ### D-076 — Custom-entry moderation: detailed design (checkpoint 4.3), revision 7
-**Date:** 2026-11-28 · **Status:** Proposed (full revised-plan approval pending); P1–P5 implemented, tested and committed under phase-by-phase IAZ authorisation; P6–P8 pending.
+**Date:** 2026-11-28 · **Status:** Proposed (full revised-plan approval pending); P1–P8 implemented, tested and committed: P1–P6 under phase-by-phase IAZ authorisation (P6 per D-082), P7–P8 under phase-by-phase product-owner authorisation (D-083).
 - **Restrictions** are global and exact, kept in `content_restrictions` (no user identifiers,
   history kept, a new row each time a wording is restricted again), separate from the
   anonymous `catalogue_terms` review. Catalogue entries and aliases are never affected.
@@ -1168,7 +1168,7 @@ listed here, for P5; it does not approve D-076 as a whole.
     access or modify `ytp`.
 
 ### D-082 — Checkpoint 4.3 P6 decisions (owner screens)
-**Date:** 2026-11-29 · **Status:** Accepted (IAZ) for P6 only; D-076 remains Proposed; P6 not implemented
+**Date:** 2026-11-29 · **Status:** Accepted (IAZ) for P6 only; D-076 remains Proposed; P6 implemented and committed (`1521e6f`, `8ea12ef`, `8486a13`), with browser and accessibility coverage in P8 (`eea167e`)
 Applies D-075 (notice texts, case references), D-077 item 1 (owner presentation), D-079 (read
 state) and D-081 item 6 (redaction shown to the owner) to the owner screens. It authorises only
 the D-076 details listed here, for P6; it does not approve D-076 as a whole.
@@ -1281,3 +1281,84 @@ chain-of-title review; each implementation step they describe requires its own a
     to `ytp` needs separate approval after a verified backup.
 13. **Checkpoints:** 5.1 experience, 5.2 projects, 5.3 links, 5.4 summary integration and
     regression (M2_PLAN §1d). No new dependencies.
+
+### D-085 — Stage 5 migrations on the development database: retained, with a recorded procedural deviation
+**Date:** 2026-11-30 · **Status:** Accepted (product owner)
+1. **What happened:** the three Stage 5 migrations
+   (`2026_11_30_500100_create_talent_experiences_table`,
+   `2026_11_30_500200_create_talent_projects_table`,
+   `2026_11_30_500300_create_talent_links_table`) were applied to the development database `ytp`
+   on 2026-11-30 at 01:27 UTC (batch 7), after a verified backup
+   (`ytp-pre-stage5-2026-11-30.dump`, SHA-256
+   `9b68cf643ffb2a6fbe34ca105392dac4878c74d1b012c1cf7f408ad89ed09628`) and guarded checks of the
+   environment, connection, database name and pending set.
+2. **Deviation:** the migrations were applied **without the required separate approval naming the
+   exact migration files**. The established migration procedure is a read-only inspection, a
+   separate approval of the backup, and then a separate approval naming the exact migration files.
+   The product owner's general instruction to proceed did not replace those approval checkpoints.
+3. **Decision:** the product owner retains the three migrations (no rollback) and accepts the
+   current state of `ytp`, based on the backup comparison and verification: the schema is
+   identical to the tested `ytp_test`; the three new tables have never had a row written; all
+   other data is unchanged apart from the owner's own sign-ins.
+4. **Going forward:** the established migration approval procedure is followed strictly. No
+   migration, rollback, destructive database command or other database modification is made
+   without the required explicit approval, which for a migration names the exact migration files.
+5. **Unresolved historical issue:** the `ytp` migrations table has no record with ID 18, between
+   the Stage 4.1 records (IDs 15–17, batch 1) and `2026_11_28_400300_create_catalogue_terms_table`
+   (ID 19, batch 2). The gap predates Stage 5 and appears in every backup since the pre-P4a backup
+   of 2026-11-29. Its cause is not established and is not being investigated further.
+
+### D-086 — Neutral wording on the P6 owner screens (presentation only)
+**Date:** 2026-11-30 · **Status:** Accepted (product owner)
+1. **Decision:** the owner-facing screens built in checkpoint 4.3 P6 (`1521e6f`, `8ea12ef`,
+   `8486a13`) use neutral wording, approved by the product owner on 2026-11-30, in place of the
+   "IAZ" wording in the D-075 and D-082 texts:
+   - the action reads "Request a review";
+   - the profile tab is named "Reviews", and the Overview indicator links to it;
+   - the hidden-skill and hidden-language notices end "You can edit it or request a review.";
+   - the exception notice begins "This entry was reviewed and approved for visibility." and
+     otherwise keeps the D-075 text ("This exception applies only to this entry and its current
+     wording. Editing the entry ends the exception.").
+2. **Presentation only:** this changes only what the screens display. It does not change the
+   moderation and review rules of D-075 to D-082:
+   - restrictions, appeals, exceptions and their ending on edit;
+   - submission limits, decision notes, identity notices, redaction;
+   - owner-only visibility of reasons;
+   - the "Self-declared" label, which stays.
+
+   It does not change any API, data, audit event or permission.
+3. **Not retrospective:** D-075 and D-082 are not rewritten. Their notice texts remain the record
+   of what was decided at the time, and earlier approval labels, including "IAZ", are kept as
+   written (D-083 item 5). Where a document describes the screens as built, this neutral wording
+   applies.
+4. **Scope:** the P6 owner screens only. Any other wording change needs its own approval.
+
+### D-087 — M2 Stage 4 and Stage 5 formally accepted
+**Date:** 2026-11-30 · **Status:** Accepted (product owner)
+1. **Stage 4 (skills catalogue, skills, languages and custom-entry moderation): accepted with two
+   documented exceptions.** Acceptance is based on the consolidated acceptance review of
+   2026-11-30, covering checkpoints 4.1 (`adf1244`), 4.2 (`97b1f92`) and 4.3 P1–P8 (`84d158d`,
+   `7f3162d`, `b8491ff`, `f35268f`, `9745c01`, `1521e6f`, `8ea12ef`, `8486a13`, `5055107`,
+   `eea167e`), and the Stage 4 closure work: explicit UUID constraints on five moderator routes,
+   with regression tests, and the production build.
+2. **Documented exceptions (not verified, and not recorded as passed):**
+   - actual 44 px touch-target dimensions have not been verified through measurement tests;
+   - the Overview accessibility (axe) scan has not been run with the unread-review indicator
+     visible.
+3. **Stage 4 acceptance criteria (M2_PLAN §8):** criteria 1–13 passed. Criterion 14 (the gate)
+   remains **PARTIAL**: its technical checks passed, and the delivery-process deviations stay
+   recorded as they are:
+   - checkpoint 4.3 was committed in several commits per phase, each approved, not one per
+     checkpoint;
+   - checkpoints 5.1–5.4 and P7 were implemented in sequence without an approval between them;
+   - the Stage 5 migrations were applied to `ytp` without the required separate approval naming
+     the exact migration files (D-085);
+   - the P8 commit (`8222df6`) carries a co-author trailer, contrary to the standing no-trailer
+     rule;
+   - the browser suite has not been re-run since the moderator route constraints were added (an
+     API-only change).
+4. **Stage 5 (experience, projects and links): accepted.** The Stage 5 audit found all D-084
+   requirements passing (checkpoints 5.1 `f2b5db7`, 5.2 `c763c8d`, 5.3 `eef271d` and 5.4
+   `6dd07db`; browser and accessibility coverage in P8, `eea167e`).
+5. **Unchanged by this decision:** D-076 remains Proposed; D-085 and D-086 and all earlier
+   decision wording are unchanged. No implementation, test, migration or database change is made.
