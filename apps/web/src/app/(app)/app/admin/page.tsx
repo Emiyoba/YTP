@@ -30,6 +30,11 @@ export default function AdminWorkspacePage() {
               title: "Skills catalogue",
               description: "Maintain categories, skills and aliases, and review anonymous summaries of custom terms.",
             },
+            hasPermission(user, "content.moderate") && {
+              href: "/app/admin/moderation",
+              title: "Content moderation",
+              description: "Restrict exact wordings in custom entries and decide review requests from users.",
+            },
             hasPermission(user, "audit.view") && {
               href: "/app/admin/audit",
               title: "Audit log",
