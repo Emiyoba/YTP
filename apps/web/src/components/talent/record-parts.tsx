@@ -10,9 +10,15 @@ import type { Verification } from "@/lib/auth/types";
  * Verification badge (D-051). In M2 every record is self-declared: entering
  * information never makes it verified.
  */
-export function VerificationBadge({ verification }: { verification: Verification }) {
+export function VerificationBadge({
+  verification,
+  title = "Added by you. Not verified by IAZ.",
+}: {
+  verification: Verification;
+  title?: string;
+}) {
   return (
-    <Badge variant="outline" title="Added by you. Not verified by IAZ.">
+    <Badge variant="outline" title={title}>
       {verification.label}
     </Badge>
   );
@@ -20,6 +26,12 @@ export function VerificationBadge({ verification }: { verification: Verification
 
 export const selfDeclaredNote =
   "Information you add is shown as self-declared. Verification by IAZ will be introduced in a later release.";
+
+/** Neutral wording for screens added from Stage 5 (D-083, D-084). */
+export const selfDeclaredText = {
+  note: "Information you add is shown as self-declared: it is your own account and has not been checked.",
+  badgeTitle: "Added by you. Not checked.",
+} as const;
 
 const monthFormatter = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 

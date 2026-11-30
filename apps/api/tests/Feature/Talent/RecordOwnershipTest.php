@@ -5,6 +5,7 @@ namespace Tests\Feature\Talent;
 use App\Models\User;
 use App\Modules\Talent\Models\TalentCertification;
 use App\Modules\Talent\Models\TalentEducation;
+use App\Modules\Talent\Models\TalentExperience;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -20,6 +21,10 @@ class RecordOwnershipTest extends TalentTestCase
                 'start_date' => '2020-01', 'end_date' => '2022-01', 'status' => 'completed',
             ]],
             'certifications' => ['certifications', TalentCertification::class, ['name' => 'First Aid', 'issuer' => 'Red Cross']],
+            'experiences' => ['experiences', TalentExperience::class, [
+                'type' => 'informal', 'title' => 'Tailoring', 'organisation' => 'Self-employed',
+                'start_date' => '2021-03', 'end_date' => null, 'is_current' => true,
+            ]],
         ];
     }
 

@@ -147,6 +147,21 @@ export type EducationRecord = {
   verification: Verification;
 };
 
+/** Stage 5.1: an experience record (D-084). Always self-declared in M2 (D-051). */
+export type ExperienceRecord = {
+  id: string;
+  type: string;
+  title: string;
+  organisation: string;
+  location: string | null;
+  start_date: string;
+  end_date: string | null;
+  is_current: boolean;
+  description: string | null;
+  position: number;
+  verification: Verification;
+};
+
 export type CertificationRecord = {
   id: string;
   name: string;

@@ -9,6 +9,7 @@
 use App\Modules\Talent\Http\Controllers\CatalogueAdminController;
 use App\Modules\Talent\Http\Controllers\CertificationController;
 use App\Modules\Talent\Http\Controllers\EducationController;
+use App\Modules\Talent\Http\Controllers\ExperienceController;
 use App\Modules\Talent\Http\Controllers\ModerationAppealController;
 use App\Modules\Talent\Http\Controllers\ModerationIdentityController;
 use App\Modules\Talent\Http\Controllers\ModerationRedactionController;
@@ -34,6 +35,7 @@ Route::middleware(['auth:sanctum', 'active'])->prefix('reference')->name('api.v1
 // Record ids are UUIDs; anything else is "not found".
 Route::pattern('education', '[0-9a-fA-F-]{36}');
 Route::pattern('certification', '[0-9a-fA-F-]{36}');
+Route::pattern('experience', '[0-9a-fA-F-]{36}');
 Route::pattern('skill', '[0-9a-fA-F-]{36}');
 Route::pattern('language', '[0-9a-fA-F-]{36}');
 
@@ -60,6 +62,16 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
         Route::put('me/talent/certifications/order', [CertificationController::class, 'reorder'])->name('certifications.order');
         Route::patch('me/talent/certifications/{certification}', [CertificationController::class, 'update'])->name('certifications.update');
         Route::delete('me/talent/certifications/{certification}', [CertificationController::class, 'destroy'])->name('certifications.destroy');
+    });
+
+    // Stage 5: experience, projects and links (D-084). Owner-scoped; writes
+    // share the profile rate limit.
+    Route::get('me/talent/experiences', [ExperienceController::class, 'index'])->name('experiences.index');
+    Route::middleware('throttle:talent-profile')->group(function () {
+        Route::post('me/talent/experiences', [ExperienceController::class, 'store'])->name('experiences.store');
+        Route::put('me/talent/experiences/order', [ExperienceController::class, 'reorder'])->name('experiences.order');
+        Route::patch('me/talent/experiences/{experience}', [ExperienceController::class, 'update'])->name('experiences.update');
+        Route::delete('me/talent/experiences/{experience}', [ExperienceController::class, 'destroy'])->name('experiences.destroy');
     });
 
     // Stage 4.1: skills and languages (D-057, D-058, D-064, D-065, D-069).

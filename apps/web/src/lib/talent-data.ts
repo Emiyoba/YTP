@@ -6,6 +6,7 @@ import type {
   ConsentEntry,
   CountryOption,
   EducationRecord,
+  ExperienceRecord,
   OwnerAppealsResponse,
   PrivacyState,
   ReferenceOption,
@@ -27,6 +28,8 @@ export const getReference = (list: "industries" | "provinces" | "languages") =>
 export const getCountries = () => adminGet<{ data: CountryOption[] }>("/reference/countries");
 
 export const getEducation = () => adminGet<{ data: EducationRecord[]; limit: number }>("/me/talent/education");
+
+export const getExperiences = () => adminGet<{ data: ExperienceRecord[]; limit: number }>("/me/talent/experiences");
 
 export const getCertifications = () =>
   adminGet<{ data: CertificationRecord[]; limit: number }>("/me/talent/certifications");
