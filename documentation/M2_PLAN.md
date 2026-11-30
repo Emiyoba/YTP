@@ -16,7 +16,8 @@ one stage at a time; each stage needs IAZ review before the next starts.
 **Revision 14 (2026-11-30):** records D-085: the Stage 5 migrations were applied to `ytp` without the required separate approval naming the exact migration files; the product owner retained them and accepted the database state. No design change.
 **Revision 15 (2026-11-30):** records D-087: the product owner formally accepted Stage 4, with two documented accessibility exceptions and criterion 14 recorded as partial, and Stage 5. No design change; D-076 remains proposed.
 **Revision 16 (2026-11-30):** records the proposed Stage 6 plan (D-088, §1e), awaiting product-owner acceptance. Not implemented. No change to accepted decisions.
-**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-082 (accepted for P6 only); D-084 to D-087 (accepted); D-088 (proposed, Stage 6 plan); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P8 implemented, tested and committed under phase-by-phase authorisation); D-059 and D-060 superseded. Open items: §0b.
+**Revision 17 (2026-11-30):** records the product owner's acceptance of the Stage 6 plan (D-088), the registry role names (D-089) and the Stage 7 and Stage 8 planning requirements (D-090, D-091). No design change to the accepted Stage 6 plan.
+**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-082 (accepted for P6 only); D-084 to D-091 (accepted); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P8 implemented, tested and committed under phase-by-phase authorisation); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -1032,8 +1033,8 @@ applying them to `ytp` needs separate approval after a verified backup. No new d
 
 #### 1e. Stage 6: private documents and virus scanning (D-088)
 
-> **Status:** proposed (D-088, 2026-11-30), awaiting product-owner acceptance; not implemented.
-> Once accepted, where this subsection is more specific than "Documents and CVs" below, §2, §4,
+> **Status:** accepted (D-088, 2026-11-30); implementation by checkpoints 6.1 to 6.5, each approved
+> separately. Where this subsection is more specific than "Documents and CVs" below, §2, §4,
 > §6 or §7, it prevails for Stage 6. Stage 6 is accepted before Stage 7 starts.
 
 **Accepted basis (unchanged):**
@@ -1045,7 +1046,7 @@ applying them to `ytp` needs separate approval after a verified backup. No new d
 - D-068: documents optional;
 - §9: `ConcurrentDatabaseReload no`, verification at install.
 
-**Proposed in D-088:** the scope, rules and design below.
+**Decided in D-088:** the scope, rules and design below.
 
 **Scope:** evidence documents, evidence links, scanning, the Documents tab and record controls,
 download, retry, deletion, account-deletion integration and clean-up. `purpose = cv` is reserved
@@ -1307,7 +1308,10 @@ The registry roles (**IAZ Registry Officer**, **IAZ Verification Officer**, name
 are **not** held by `iaz_staff`, `iaz_admin` or `super_admin` by default. Only a
 **super administrator** assigns them, to named personnel; nobody can assign roles to
 themselves (D-021, D-042). POST is used for registry reads because each one creates an
-access record and carries a reason.
+access record and carries a reason. **Role names (D-089):** the roles are `registry_officer`
+("Registry Officer") and `verification_officer` ("Verification Officer"); the earlier names above
+and in §8 are kept as originally written and read as these (D-089). Internal audit keeps the
+actual staff account; young people see the role, date and time, and reason (D-091).
 
 ## 3. Frontend: sidebar layout and journeys (D-031)
 
@@ -1344,7 +1348,7 @@ consent · view who at IAZ accessed my data.
 - Private MinIO bucket `ytp-private`, keys `users/{user}/documents/{document}`; original
   names are metadata only. The S3 client signs URLs for the browser-facing endpoint
   (separate signing config, as flagged in M0). For Stage 6 documents, downloads use the
-  session-bound signed API link proposed in §1e instead (D-088, proposed).
+  session-bound signed API link of §1e instead (D-088).
 - Uploads: allow-list by extension **and** detected content type. CV: PDF, DOCX.
   Evidence: PDF, JPG, PNG. Rejected: DOC, DOCM, everything else. 5 MB per file,
   10 uploaded CV versions and 50 MB total per user. SHA-256 recorded.

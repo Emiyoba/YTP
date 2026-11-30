@@ -1364,7 +1364,7 @@ chain-of-title review; each implementation step they describe requires its own a
    decision wording are unchanged. No implementation, test, migration or database change is made.
 
 ### D-088 — M2 Stage 6 plan: private evidence documents and virus scanning
-**Date:** 2026-11-30 · **Status:** Proposed (awaiting product-owner acceptance)
+**Date:** 2026-11-30 · **Status:** Accepted (product owner), 2026-11-30; committed as proposed in checkpoint 6.0 (`1da92e1`)
 Builds on the accepted D-038 (fail closed), D-039 (file limits, in-use deletion, tombstones),
 D-040 (documents private), D-041 (uploaded-CV lifecycle), D-042 (pinned ClamAV, 2 GiB limit) and
 D-068 (documents optional). None of those decisions is changed. Detailed design: M2_PLAN §1e.
@@ -1433,3 +1433,44 @@ D-068 (documents optional). None of those decisions is changed. Detailed design:
     separately without co-author trailers. Migrations are tested on `ytp_test` and applied to
     `ytp` only through the migration approval procedure (D-085). Stage 6 is accepted before
     Stage 7 starts; M2 is complete only when all eight stages pass their acceptance criteria.
+
+### D-089 — Registry role names and neutral registry wording
+**Date:** 2026-11-30 · **Status:** Accepted (product owner)
+YTP is operated independently by Miotech (D-083). This decision replaces only the role names
+recorded in D-042 (and proposed in D-034); D-034 and D-042 otherwise stand and stay as written
+(D-083 item 5).
+1. The two registry roles are `registry_officer` ("Registry Officer") and `verification_officer`
+   ("Verification Officer"). Their descriptions name no organisation.
+2. Unchanged from D-034 and D-042: the permissions `talent.registry.view` and
+   `talent.registry.documents.view`; least privilege (not held by any existing staff role by
+   default); assignment and removal by a super administrator only, with no self-assignment; a
+   reason for every search, profile access and document access; logging; and the young person's
+   visibility of access.
+3. M2_PLAN §2 and the Stage 8 acceptance criterion in §8 are read with these names. Where they
+   still show the earlier names, D-089 applies.
+4. User-facing registry wording names no organisation (for example "Who viewed my profile").
+5. Internal audit records keep the actual staff account that performed each access.
+6. Existing roles and identifiers (`iaz_staff`, `iaz_admin`, `iaz_catalogue_editor`,
+   `skills.source = 'iaz'`) are unchanged.
+
+### D-090 — M2 Stage 7 planning requirements (CVs)
+**Date:** 2026-11-30 · **Status:** Accepted (product owner)
+Requirements for the Stage 7 plan, which is prepared and accepted separately before Stage 7
+starts. Builds on D-033, D-039, D-041, D-068 and D-088.
+1. Built CVs offer two plain templates, without photos.
+2. At most 10 CV series per user.
+3. At most 10 uploaded CV versions per user in total, across all series.
+4. Version history and primary CV selection are preserved as decided in D-033 and D-041.
+5. CV uploads use the Stage 6 scanning lifecycle (D-088): a CV version is created only from a
+   clean document.
+
+### D-091 — M2 Stage 8 planning requirements (registry access and export)
+**Date:** 2026-11-30 · **Status:** Accepted (product owner)
+Requirements for the Stage 8 plan, which is prepared and accepted separately before Stage 8
+starts. Builds on D-034, D-040, D-042 and D-089.
+1. Young people see, for each access to their profile or documents, the accessing role, the date
+   and time, and the reason given.
+2. The actual staff account behind each access is kept in internal audit records, visible only to
+   authorised staff.
+3. Least privilege and assignment of the registry roles by a super administrator only are
+   preserved (D-034, D-042, D-089).
