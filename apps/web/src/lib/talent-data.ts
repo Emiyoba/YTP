@@ -7,6 +7,7 @@ import type {
   CountryOption,
   EducationRecord,
   ExperienceRecord,
+  LinkRecord,
   OwnerAppealsResponse,
   PrivacyState,
   ProjectRecord,
@@ -33,6 +34,8 @@ export const getEducation = () => adminGet<{ data: EducationRecord[]; limit: num
 export const getExperiences = () => adminGet<{ data: ExperienceRecord[]; limit: number }>("/me/talent/experiences");
 
 export const getProjects = () => adminGet<{ data: ProjectRecord[]; limit: number }>("/me/talent/projects");
+
+export const getLinks = () => adminGet<{ data: LinkRecord[]; limit: number }>("/me/talent/links");
 
 export const getCertifications = () =>
   adminGet<{ data: CertificationRecord[]; limit: number }>("/me/talent/certifications");

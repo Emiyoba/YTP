@@ -175,6 +175,15 @@ export type ProjectRecord = {
   position: number;
 };
 
+/** Stage 5.3: a profile link (D-084). https only. */
+export type LinkRecord = {
+  id: string;
+  kind: "portfolio" | "linkedin" | "github" | "website" | "other";
+  label: string;
+  url: string;
+  position: number;
+};
+
 export type CertificationRecord = {
   id: string;
   name: string;
