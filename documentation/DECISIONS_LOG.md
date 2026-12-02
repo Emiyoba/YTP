@@ -1552,7 +1552,7 @@ The Stage 7 plan is M2_PLAN §1f. It meets D-090 and keeps D-033, D-035, D-041 a
    2026-12-02). Migration 700100 reaches `ytp` only through the staged approval (D-085).
 
 ### D-095 — M2 Stage 7 implementation record (CVs)
-**Date:** 2026-12-02 · **Status:** Proposed (implementation record, for product-owner acceptance)
+**Date:** 2026-12-02 · **Status:** Accepted (product owner), 2026-12-02
 Records how checkpoints 7.1 to 7.5 implement D-094 and M2_PLAN §1f, including where the
 implementation differs from the plan's wording.
 1. **Two migrations, not one.** 700100 creates `cvs`, `cv_versions` and `talent_primary_cv` with
@@ -1603,3 +1603,20 @@ M2_PLAN §1f.
    approval (D-085) after a verified backup (`ytp-before-700300-20261202T192425Z.dump`, SHA-256
    `93cf043d…6b097a`); users and audit entries unchanged. Browser tests: Stage 7 6 of 6 with the
    referee journey; Stage 2 and Stage 6 12 of 12.
+
+### D-097 — M2 Stage 7 formally accepted
+**Date:** 2026-12-02 · **Status:** Accepted (product owner)
+1. **Stage 7 (CVs, immutable versions, PDF and referees): accepted.** Acceptance covers
+   checkpoints 7.1 (`24e6c7d`), 7.2 (`f524a52`), 7.3 (`19487ef`), 7.4 (`2b2d296`), 7.5 (`308fb8c`)
+   and 7.6 referees (`97dfbd3`, D-096), implemented as recorded in D-095 (accepted) and D-096.
+2. **Evidence:** API regression 670 passed on `ytp_test`; web lint, typecheck, 218 tests and the
+   production build pass; the Stage 7 browser suite passes 6 of 6, including the referee journey,
+   and Stages 2 and 6 pass 12 of 12 on `ytp_e2e`. The earlier full browser regression (76 of 76, in
+   groups) predates 7.6, which touched no other stage's screens. Composer and npm audits are clean.
+3. **Data:** migrations 700100, 700200 and 700300 are applied to `ytp` through the staged approval
+   (D-085), each after a verified backup.
+4. **Known limitations, accepted as they stand:** the ClamAV macro alert for Word files is not
+   exercised end to end (the document-structure check that refuses macros is tested); the
+   limitations listed in D-093 item 4 still apply.
+5. **Stage 8 does not start** until the product owner separately approves its plan (D-091 sets
+   its planning requirements).

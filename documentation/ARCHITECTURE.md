@@ -170,7 +170,7 @@ writing to another module's tables.
 
 ### 4.5a CVs
 
-**Built in M2 Stage 7** (D-033, D-041, D-090, D-094, D-095; module `app/Modules/Cvs`):
+**Built in M2 Stage 7** (D-033, D-041, D-090, D-094, D-095, D-096, D-097; module `app/Modules/Cvs`):
 
 - A CV series is built from the profile (a draft that selects sections and items, with its own
   headline, summary and opt-in contact details) or holds uploaded PDF or DOCX files.
