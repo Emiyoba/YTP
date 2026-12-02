@@ -1578,5 +1578,7 @@ implementation differs from the plan's wording.
 8. **Evidence on 2026-12-02:** API regression 665 passed on `ytp_test`; web lint, typecheck, 215
    tests and the production build pass; Stage 7 browser suite 5 of 5 and the full browser
    regression 76 of 76 (in groups) on `ytp_e2e` with the real queue, MinIO and ClamAV.
-9. Migrations 700100 and 700200 are applied to `ytp_e2e` (approved, 2026-12-02); they are **not**
-   applied to `ytp`, which needs the staged approval (D-085).
+9. Migrations 700100 and 700200 are applied to `ytp_e2e` (approved, 2026-12-02) and were applied to
+   `ytp` on 2026-12-02 with the product owner's approval (D-085): a verified backup
+   (`ytp-before-700100-700200-20261202T174004Z.dump`, SHA-256 `2d39508d…88641873`), then exactly
+   these two files (batch 9). Users and audit entries are unchanged; the schema matches `ytp_e2e`.
