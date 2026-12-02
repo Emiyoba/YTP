@@ -15,6 +15,7 @@ import type {
   OwnerAppealsResponse,
   PrivacyState,
   ProjectRecord,
+  RefereeRecord,
   ReferenceOption,
   TalentLanguageEntry,
   TalentProfile,
@@ -62,3 +63,6 @@ export const getCvs = () => adminGet<CvsResponse>("/me/cvs");
 export const getCv = (id: string) => adminGet<{ data: CvSeries }>(`/me/cvs/${encodeURIComponent(id)}`);
 
 export const getCvPreview = (id: string) => adminGet<{ data: CvContent }>(`/me/cvs/${encodeURIComponent(id)}/preview`);
+
+/** M2 Stage 7.6: the owner's referees (D-096). */
+export const getReferees = () => adminGet<{ data: RefereeRecord[]; limit: number }>("/me/talent/referees");

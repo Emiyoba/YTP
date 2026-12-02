@@ -179,6 +179,31 @@ test.describe.serial("M2 Stage 7: CVs", () => {
     expect(JSON.stringify(v2.data.content)).toContain("Senior IT intern");
   });
 
+  test("referees are optional: added with permission, shown on the CV or as available on request", async ({ page }) => {
+    await signIn(page, youth);
+    await page.goto("/app/talent/profile/referees");
+    await expect(page.getByText("No referees added")).toBeVisible();
+    await expectNoSeriousA11yIssues(page, "Referees (empty)");
+    await page.getByRole("button", { name: "Add referee" }).click();
+    await page.getByLabel("Full name").fill("Mrs Mutale Banda");
+    await page.getByLabel("Job title (optional)").fill("Head of IT");
+    await page.getByLabel("Organisation (optional)").fill("ZESCO");
+    await page.getByLabel("Email address").fill("m.banda@example.org");
+    await page.getByRole("button", { name: "Save referee" }).click();
+    await expect(page.getByText("Confirm that this person agreed to be your referee and to their details being shared.")).toBeVisible();
+    await page.getByRole("checkbox", { name: /agreed to be my referee/ }).check();
+    await page.getByRole("button", { name: "Save referee" }).click();
+    await expect(page.getByRole("list", { name: "Your referees" }).getByText("Mrs Mutale Banda")).toBeVisible();
+
+    await page.goto(cvPath);
+    const preview = page.getByRole("article", { name: "CV preview" });
+    await expect(preview.getByText("Mrs Mutale Banda")).toBeVisible();
+    await page.getByRole("checkbox", { name: /References available on request/ }).check();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(preview.getByText("References available on request.")).toBeVisible();
+    await expect(preview.getByText("Mrs Mutale Banda")).toHaveCount(0);
+  });
+
   test("an uploaded Word CV becomes a version after its check; a macro document is refused", async ({ page }) => {
     test.setTimeout(240_000);
     await signIn(page, youth);

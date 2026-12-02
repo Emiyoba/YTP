@@ -308,6 +308,7 @@ class CvService
                 'show_location' => (bool) ($draft['contact']['show_location'] ?? false),
                 'phone' => filled($draft['contact']['phone'] ?? null) ? trim($draft['contact']['phone']) : null,
             ],
+            'references_on_request' => (bool) ($draft['references_on_request'] ?? false),
             'headline' => filled($draft['headline'] ?? null) ? trim($draft['headline']) : null,
             'summary' => filled($draft['summary'] ?? null) ? trim($draft['summary']) : null,
             'sections' => array_values($sections),

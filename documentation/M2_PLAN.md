@@ -1256,7 +1256,9 @@ After 6.5, the two migrations are applied to `ytp` through the staged approval (
   photos. Modern adds a subtle accent colour and sans-serif headings.
 
 **Sections:** contact, summary, experience (work, internships, attachments and volunteering, with
-their type shown), education, certifications, skills, languages, projects, links. Users include or
+their type shown), education, certifications, skills, languages, projects, links, referees (D-096: optional,
+kept in the profile, at most five, each saved with the youth's confirmation of the referee's permission; a CV
+can show "References available on request" instead of names). Users include or
 exclude each section and each item, and reorder sections; contact is always first.
 
 **Data (tested on `ytp_test`; applied to `ytp` only under D-085):**

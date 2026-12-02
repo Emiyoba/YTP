@@ -17,6 +17,7 @@ final class CvLabels
         'languages' => 'Languages',
         'projects' => 'Projects',
         'links' => 'Links',
+        'referees' => 'Referees',
     ];
 
     private const EDUCATION_LEVELS = [

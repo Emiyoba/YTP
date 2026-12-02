@@ -18,6 +18,7 @@ export const sectionLabels: Record<CvSectionKey, string> = {
   languages: "Languages",
   projects: "Projects",
   links: "Links",
+  referees: "Referees",
 };
 
 export type ProfileItems = Record<CvSectionKey, { id: string; label: string }[]>;
@@ -195,7 +196,18 @@ export function CvEditor({ cv, items, initialPreview }: { cv: CvSeries; items: P
                       </Button>
                     </span>
                   </div>
-                  {section.include && list.length > 0 && (
+                  {section.key === "referees" && section.include && (
+                    <label className="mt-2 flex items-center gap-2 pl-6 text-sm">
+                      <input
+                        type="checkbox"
+                        className="size-4"
+                        checked={draft.references_on_request ?? false}
+                        onChange={(e) => change((d) => ({ ...d, references_on_request: e.target.checked }))}
+                      />
+                      Show &ldquo;References available on request&rdquo; instead of names
+                    </label>
+                  )}
+                  {section.include && list.length > 0 && !(section.key === "referees" && draft.references_on_request) && (
                     <ul className="mt-2 space-y-1 pl-6">
                       {list.map((item) => (
                         <li key={item.id}>

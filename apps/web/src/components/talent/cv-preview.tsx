@@ -45,6 +45,7 @@ export function CvPreview({ content }: { content: CvContent }) {
       {content.sections.map((section) => (
         <section key={section.key}>
           <h4 className={heading}>{section.title}</h4>
+          {section.on_request && <p className="mt-2">References available on request.</p>}
           <ul className="mt-2 space-y-2">
             {section.items.map((item, i) => (
               <li key={`${section.key}-${text(item.id) || i}`} className="break-words">
@@ -87,6 +88,13 @@ export function CvPreview({ content }: { content: CvContent }) {
                     <p className="font-semibold">{text(item.title)}</p>
                     <p className="text-xs text-neutral-600">{join(item.type, item.role, period(item.start, item.end))}</p>
                     {text(item.description) && <p className="mt-1 whitespace-pre-line">{text(item.description)}</p>}
+                  </>
+                )}
+                {section.key === "referees" && (
+                  <>
+                    <p className="font-semibold">{text(item.name)}</p>
+                    <p className="text-xs text-neutral-600">{join(item.job_title, item.organisation, item.relationship)}</p>
+                    <p className="text-xs text-neutral-600">{join(item.phone, item.email)}</p>
                   </>
                 )}
                 {section.key === "links" && (

@@ -49,7 +49,8 @@ class CvTest extends TalentTestCase
         $draft = $this->actingAs($user)->getJson("/api/v1/me/cvs/{$id}")->assertOk()->json('data.draft');
         $this->assertEquals(['show_email' => false, 'show_location' => false, 'phone' => null], $draft['contact']);
         $this->assertSame('Junior network technician', $draft['headline']);
-        $this->assertSame(['experience', 'education', 'certifications', 'skills', 'languages', 'projects', 'links'], array_column($draft['sections'], 'key'));
+        $this->assertSame(['experience', 'education', 'certifications', 'skills', 'languages', 'projects', 'links', 'referees'], array_column($draft['sections'], 'key'));
+        $this->assertFalse($draft['references_on_request']);
 
         $preview = $this->actingAs($user)->getJson("/api/v1/me/cvs/{$id}/preview")->assertOk()->json('data');
         $this->assertSame(['name' => $user->full_name], $preview['contact'], 'Contact details beyond the name are opt-in.');

@@ -56,6 +56,9 @@
 
     @foreach ($cv['sections'] as $section)
         <h2>{{ $section['title'] }}</h2>
+        @if (! empty($section['on_request']))
+            <p class="summary">References available on request.</p>
+        @endif
         @foreach ($section['items'] as $item)
             @switch($section['key'])
                 @case('experience')
@@ -92,6 +95,13 @@
                         <div class="meta">{{ implode(' · ', array_filter([$item['type'] ?? null, $item['role'] ?? null, $period($item['start'] ?? null, $item['end'] ?? null)])) }}</div>
                         @if (! empty($item['description']))<div class="text">{{ $item['description'] }}</div>@endif
                         @if (! empty($item['url']))<div class="url">{{ $item['url'] }}</div>@endif
+                    </div>
+                    @break
+                @case('referees')
+                    <div class="item">
+                        <div class="item-title">{{ $item['name'] }}</div>
+                        <div class="meta">{{ implode(' · ', array_filter([$item['job_title'] ?? null, $item['organisation'] ?? null, $item['relationship'] ?? null])) }}</div>
+                        <div class="meta">{{ implode('  ·  ', array_filter([$item['phone'] ?? null, $item['email'] ?? null])) }}</div>
                     </div>
                     @break
                 @case('links')

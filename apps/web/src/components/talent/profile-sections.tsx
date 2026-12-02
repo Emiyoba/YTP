@@ -18,6 +18,7 @@ export const profileSections = [
   { href: "/app/talent/profile/reviews", label: "Reviews", available: true, exact: false },
   { href: "/app/talent/profile/experience", label: "Experience", available: true, exact: false },
   { href: "/app/talent/profile/projects", label: "Projects", available: true, exact: false },
+  { href: "/app/talent/profile/referees", label: "Referees", available: true, exact: false },
   { href: "/app/talent/profile/documents", label: "Documents", available: true, exact: false },
 ] as const;
 

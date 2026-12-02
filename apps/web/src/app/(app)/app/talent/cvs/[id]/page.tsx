@@ -17,6 +17,7 @@ import {
   getLinks,
   getProfileLanguages,
   getProjects,
+  getReferees,
   getSkills,
 } from "@/lib/talent-data";
 
@@ -62,7 +63,7 @@ async function Cv({ params }: { params: PageProps<"/app/talent/cvs/[id]">["param
 }
 
 async function Built({ id, cv }: { id: string; cv: Parameters<typeof CvEditor>[0]["cv"] }) {
-  const [preview, experiences, education, certifications, skills, languages, projects, links] = await Promise.all([
+  const [preview, experiences, education, certifications, skills, languages, projects, links, referees] = await Promise.all([
     getCvPreview(id),
     getExperiences(),
     getEducation(),
@@ -71,6 +72,7 @@ async function Built({ id, cv }: { id: string; cv: Parameters<typeof CvEditor>[0
     getProfileLanguages(),
     getProjects(),
     getLinks(),
+    getReferees(),
   ]);
   if (preview.status !== "ok") return <FormMessage tone="error">The preview could not be loaded. Try again shortly.</FormMessage>;
   const data = <T,>(r: { status: string; data?: { data: T[] } }) => (r.status === "ok" && r.data ? r.data.data : []);
@@ -83,6 +85,7 @@ async function Built({ id, cv }: { id: string; cv: Parameters<typeof CvEditor>[0
     languages: data(languages).map((l) => ({ id: l.id, label: l.name })),
     projects: data(projects).map((p) => ({ id: p.id, label: p.title })),
     links: data(links).map((l) => ({ id: l.id, label: l.label })),
+    referees: data(referees).map((r) => ({ id: r.id, label: [r.full_name, r.organisation].filter(Boolean).join(", ") })),
   };
 
   return <CvEditor cv={cv} items={items} initialPreview={preview.data.data} />;

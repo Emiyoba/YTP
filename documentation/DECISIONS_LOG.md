@@ -1575,6 +1575,8 @@ implementation differs from the plan's wording.
    and a separate rate limit of 20 a minute. nginx limits the CV upload routes to 6 MB.
 7. **Web.** My CVs is available in the Talent sidebar (no new dashboard cards); the editor keeps
    the item details read-only and points to My Talent Profile for changes.
+   **Referees (7.6, D-096)** were added before acceptance: a Referees section in My Talent Profile
+   and a referees section on CVs, with "References available on request"; migration 700300.
 8. **Evidence on 2026-12-02:** API regression 665 passed on `ytp_test`; web lint, typecheck, 215
    tests and the production build pass; Stage 7 browser suite 5 of 5 and the full browser
    regression 76 of 76 (in groups) on `ytp_e2e` with the real queue, MinIO and ClamAV.
@@ -1582,3 +1584,19 @@ implementation differs from the plan's wording.
    `ytp` on 2026-12-02 with the product owner's approval (D-085): a verified backup
    (`ytp-before-700100-700200-20261202T174004Z.dump`, SHA-256 `2d39508d…88641873`), then exactly
    these two files (batch 9). Users and audit entries are unchanged; the schema matches `ytp_e2e`.
+
+### D-096 — Referees on CVs (M2 Stage 7.6)
+**Date:** 2026-12-02 · **Status:** Accepted (product owner, 2026-12-02)
+Added to Stage 7 at the product owner's request before Stage 7 acceptance. Amends D-094 and
+M2_PLAN §1f.
+1. **Optional and reusable.** Referees are a new section of My Talent Profile, optional and not a
+   profile-completion item (D-068). Each CV chooses which referees to show, like other items.
+2. **At most five** per user; the interface notes that most employers ask for three.
+3. **Details:** full name; optional job title, organisation and relationship (how they know the
+   youth); at least one of phone or email (checked by the API and the database).
+4. **Third-party data (Data Protection Act No. 3 of 2021):** every save requires the youth's
+   confirmation that the person agreed to be a referee and to their details being shared; the time
+   of the latest confirmation is stored. A CV can show "References available on request" instead
+   of names. Audit entries carry record ids and field names only.
+5. Referees are owner-only and are deleted with the account. Migration
+   `…_700300_create_talent_referees_table`; applied to `ytp` only under D-085.

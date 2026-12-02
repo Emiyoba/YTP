@@ -12,6 +12,7 @@ use App\Modules\Talent\Models\TalentLanguage;
 use App\Modules\Talent\Models\TalentLink;
 use App\Modules\Talent\Models\TalentProfile;
 use App\Modules\Talent\Models\TalentProject;
+use App\Modules\Talent\Models\TalentReferee;
 use App\Modules\Talent\Models\TalentSkill;
 use App\Modules\Talent\Moderation\Services\TalentContentVisibility;
 use App\Modules\Talent\Support\MonthDate;
@@ -38,6 +39,7 @@ class CvSnapshotBuilder
 
         return [
             'contact' => ['show_email' => false, 'show_location' => false, 'phone' => null],
+            'references_on_request' => false,
             'headline' => $profile?->headline,
             'summary' => $profile?->bio,
             'sections' => array_map(fn (string $key) => ['key' => $key, 'include' => true, 'exclude' => []], array_keys(CvLabels::SECTIONS)),
@@ -66,6 +68,12 @@ class CvSnapshotBuilder
         $sections = [];
         foreach ($draft['sections'] as $section) {
             if (! ($section['include'] ?? false) || ! isset(CvLabels::SECTIONS[$section['key']])) {
+                continue;
+            }
+            if ($section['key'] === 'referees' && ($draft['references_on_request'] ?? false)) {
+                // Names are left out; the CV says references are available on request (D-096).
+                $sections[] = ['key' => 'referees', 'title' => CvLabels::SECTIONS['referees'], 'on_request' => true, 'items' => []];
+
                 continue;
             }
             $excluded = array_flip($section['exclude'] ?? []);
@@ -155,6 +163,15 @@ class CvSnapshotBuilder
                 'kind' => CvLabels::linkKind($l->kind),
                 'label' => $l->label,
                 'url' => $l->url,
+            ]),
+            'referees' => $owned(TalentReferee::class)->map(fn (TalentReferee $r) => [
+                'id' => $r->id,
+                'name' => $r->full_name,
+                'job_title' => $r->job_title,
+                'organisation' => $r->organisation,
+                'relationship' => $r->relationship,
+                'phone' => $r->phone,
+                'email' => $r->email,
             ]),
             default => collect(),
         };

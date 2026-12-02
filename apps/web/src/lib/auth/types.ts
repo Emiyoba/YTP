@@ -408,10 +408,11 @@ export type EvidenceItem = {
 };
 
 /** M2 Stage 7: CVs (D-094). */
-export type CvSectionKey = "experience" | "education" | "certifications" | "skills" | "languages" | "projects" | "links";
+export type CvSectionKey = "experience" | "education" | "certifications" | "skills" | "languages" | "projects" | "links" | "referees";
 
 export type CvDraft = {
   contact: { show_email: boolean; show_location: boolean; phone: string | null };
+  references_on_request?: boolean;
   headline: string | null;
   summary: string | null;
   sections: { key: CvSectionKey; include: boolean; exclude: string[] }[];
@@ -447,5 +448,18 @@ export type CvContent = {
   contact: { name: string; email?: string; location?: string; phone?: string };
   headline: string | null;
   summary: string | null;
-  sections: { key: CvSectionKey; title: string; items: Record<string, string | boolean | null>[] }[];
+  sections: { key: CvSectionKey; title: string; on_request?: boolean; items: Record<string, string | boolean | null>[] }[];
+};
+
+/** M2 Stage 7.6: a referee (D-096). Optional, at most five; shown only on CVs that include them. */
+export type RefereeRecord = {
+  id: string;
+  full_name: string;
+  job_title: string | null;
+  organisation: string | null;
+  relationship: string | null;
+  phone: string | null;
+  email: string | null;
+  permission_confirmed_at: string;
+  position: number;
 };

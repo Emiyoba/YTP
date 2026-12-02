@@ -18,6 +18,7 @@ use App\Modules\Talent\Http\Controllers\ModerationRestrictionController;
 use App\Modules\Talent\Http\Controllers\OwnerAppealController;
 use App\Modules\Talent\Http\Controllers\PrivacyController;
 use App\Modules\Talent\Http\Controllers\ProjectController;
+use App\Modules\Talent\Http\Controllers\RefereeController;
 use App\Modules\Talent\Http\Controllers\ReferenceController;
 use App\Modules\Talent\Http\Controllers\TalentLanguageController;
 use App\Modules\Talent\Http\Controllers\TalentProfileController;
@@ -42,6 +43,7 @@ Route::pattern('project', '[0-9a-fA-F-]{36}');
 Route::pattern('link', '[0-9a-fA-F-]{36}');
 Route::pattern('skill', '[0-9a-fA-F-]{36}');
 Route::pattern('language', '[0-9a-fA-F-]{36}');
+Route::pattern('referee', '[0-9a-fA-F-]{36}');
 
 Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.manage'])->name('api.v1.talent.')->group(function () {
     Route::get('me/talent-profile', [TalentProfileController::class, 'show'])->name('profile.show');
@@ -90,6 +92,15 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
         Route::put('me/talent/links/order', [LinkController::class, 'reorder'])->name('links.order');
         Route::patch('me/talent/links/{link}', [LinkController::class, 'update'])->name('links.update');
         Route::delete('me/talent/links/{link}', [LinkController::class, 'destroy'])->name('links.destroy');
+    });
+
+    // Stage 7.6: referees (D-096). Optional, owner-scoped; writes share the profile rate limit.
+    Route::get('me/talent/referees', [RefereeController::class, 'index'])->name('referees.index');
+    Route::middleware('throttle:talent-profile')->group(function () {
+        Route::post('me/talent/referees', [RefereeController::class, 'store'])->name('referees.store');
+        Route::put('me/talent/referees/order', [RefereeController::class, 'reorder'])->name('referees.order');
+        Route::patch('me/talent/referees/{referee}', [RefereeController::class, 'update'])->name('referees.update');
+        Route::delete('me/talent/referees/{referee}', [RefereeController::class, 'destroy'])->name('referees.destroy');
     });
 
     // Stage 4.1: skills and languages (D-057, D-058, D-064, D-065, D-069).

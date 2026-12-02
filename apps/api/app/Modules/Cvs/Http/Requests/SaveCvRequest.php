@@ -29,6 +29,7 @@ class SaveCvRequest extends FormRequest
             'draft.contact.show_email' => ['required_with:draft', 'boolean'],
             'draft.contact.show_location' => ['required_with:draft', 'boolean'],
             'draft.contact.phone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9][0-9 ()\-]{5,18}[0-9]$/'],
+            'draft.references_on_request' => ['sometimes', 'boolean'],
             'draft.headline' => ['nullable', 'string', 'max:120'],
             'draft.summary' => ['nullable', 'string', 'max:2000'],
             'draft.sections' => ['required_with:draft', 'array', 'max:'.count(CvLabels::SECTIONS)],

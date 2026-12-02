@@ -29,7 +29,7 @@ const draft = {
   contact: { show_email: false, show_location: false, phone: null },
   headline: "Network technician",
   summary: null,
-  sections: (["experience", "education", "certifications", "skills", "languages", "projects", "links"] as const).map((key) => ({ key, include: true, exclude: [] })),
+  sections: (["experience", "education", "certifications", "skills", "languages", "projects", "links", "referees"] as const).map((key) => ({ key, include: true, exclude: [] })),
 };
 
 const series = (overrides: Partial<CvSeries> = {}): CvSeries => ({
@@ -72,6 +72,7 @@ const items = {
   languages: [],
   projects: [],
   links: [],
+  referees: [{ id: "r1", label: "Mrs Mutale Banda, ZESCO" }],
 };
 
 beforeEach(() => {
@@ -206,5 +207,20 @@ describe("Uploaded CV", () => {
     expect(api.get).toHaveBeenCalledWith("/me/cvs/cv1");
     expect(screen.getByRole("status", { name: "CV upload status" })).toHaveTextContent("The file passed the security check and was saved as a new version.");
     expect(screen.getByText("Version 1")).toBeInTheDocument();
+  });
+});
+
+describe("Referees (M2 Stage 7.6, D-096)", () => {
+  it("shows References available on request instead of names when chosen", async () => {
+    api.patch.mockResolvedValueOnce({ data: series() });
+    api.get.mockResolvedValueOnce({ data: content({ sections: [{ key: "referees", title: "Referees", on_request: true, items: [] }] }) });
+    render(<CvEditor cv={series()} items={items} initialPreview={content()} />);
+    expect(screen.getByRole("checkbox", { name: "Mrs Mutale Banda, ZESCO" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: /References available on request/ }));
+    expect(screen.queryByRole("checkbox", { name: "Mrs Mutale Banda, ZESCO" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(api.patch).toHaveBeenCalled());
+    expect((api.patch.mock.calls[0][1] as { draft: { references_on_request: boolean } }).draft.references_on_request).toBe(true);
+    expect(await within(screen.getByRole("article", { name: "CV preview" })).findByText("References available on request.")).toBeInTheDocument();
   });
 });
