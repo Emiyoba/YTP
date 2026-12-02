@@ -1513,3 +1513,21 @@ from the wording of M2_PLAN §1e. D-088 itself is unchanged.
    (D-085): a verified backup (`ytp-before-600100-600200-20261202T143453Z.dump`, SHA-256
    `b5e42ef4…7af0ee`), then exactly these two files (batch 8). Users and audit entries are
    unchanged; the schema matches `ytp_e2e`.
+
+### D-093 — M2 Stage 6 formally accepted
+**Date:** 2026-12-02 · **Status:** Accepted (product owner)
+1. **Stage 6 (private documents, virus scanning and evidence links): accepted.** Acceptance covers
+   checkpoints 6.1 (`97d3dbe`), 6.2 (`b344d47`), 6.3 (`3550d06`), 6.4 (`b2b6c53`) and 6.5
+   (`2f17fe2`), implemented as recorded in D-092.
+2. **Evidence:** API regression 630 passed on `ytp_test`; web lint, typecheck, 206 tests and the
+   production build pass; Stage 6 browser suite 8 of 8 and the full browser regression 71 of 71 on
+   `ytp_e2e`, with the real queue worker, MinIO and ClamAV. 6.2 was also reviewed line by line by
+   the product owner, with its fixes tested.
+3. **Data:** migrations 600100 and 600200 are applied to `ytp` through the staged approval
+   (D-085), after a verified backup (D-092 item 8).
+4. **Known limitations, accepted as they stand:** no self-service account deletion screen yet
+   (retention policy pending); the web Content-Security-Policy is still deferred; photo metadata is
+   flagged to the user, not removed; full browser runs need more free memory than the development
+   host usually has, so they are run in groups.
+5. **Stage 7 does not start** until the product owner separately approves it (D-090 sets its
+   planning requirements).
