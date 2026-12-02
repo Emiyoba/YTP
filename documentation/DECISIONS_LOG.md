@@ -1531,3 +1531,22 @@ from the wording of M2_PLAN §1e. D-088 itself is unchanged.
    host usually has, so they are run in groups.
 5. **Stage 7 does not start** until the product owner separately approves it (D-090 sets its
    planning requirements).
+
+### D-094 — M2 Stage 7 plan (CVs, immutable versions and PDF)
+**Date:** 2026-12-02 · **Status:** Proposed (plan; owner choices below made 2026-12-02)
+The Stage 7 plan is M2_PLAN §1f. It meets D-090 and keeps D-033, D-035, D-041 and D-088.
+1. **Owner choices (2026-12-02):** a built CV selects profile sections and items and has its own
+   headline and summary, while item details always come from the profile; the name is always
+   shown, and email, town/province and a CV-only phone number are opt-in per CV; the two templates
+   are Classic and Modern, single column, without photos.
+2. Saved versions are immutable copies (database trigger on every update); version numbers are
+   assigned by the database and never reused; the primary CV is a pointer that is cleared, never
+   moved, when its version is deleted.
+3. Uploaded CVs (PDF, DOCX) use the Stage 6 scanning lifecycle with `purpose = cv`; only a clean
+   file becomes a version. DOCX files with macros are refused. CV files are not shown in the
+   Documents tab and cannot be evidence.
+4. PDFs are rendered on download with dompdf `v3.1.6` (approved in §9) with remote resources, PHP
+   and JavaScript disabled and every value escaped; downloads use the Stage 6 signed, session-bound
+   link.
+5. Checkpoints 7.1 to 7.5 are implemented and committed when their tests pass (owner instruction,
+   2026-12-02). Migration 700100 reaches `ytp` only through the staged approval (D-085).

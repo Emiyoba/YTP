@@ -1233,6 +1233,107 @@ After 6.5, the two migrations are applied to `ytp` through the staged approval (
 - evidence integrity relies on triggers;
 - photo metadata is kept (privacy hint).
 
+#### 1f. Stage 7: CVs, immutable versions and PDF (D-090, D-094)
+
+> **Status:** proposed (D-094, 2026-12-02); implementation by checkpoints 7.1 to 7.5. Builds on D-033,
+> D-035, D-039, D-041, D-068, D-088 and D-090. Where this subsection is more specific than
+> "Documents and CVs" below, §2 or §4, it prevails for Stage 7.
+
+**Owner decisions (2026-12-02):**
+- **Editing:** a built CV selects sections and individual profile items, orders its sections, and
+  has its own headline and summary. Item details always come from the profile; the user corrects
+  them there and refreshes the CV.
+- **Contact details:** the name always; email, town/province and a phone number are each switched
+  on per CV. The phone number is typed on the CV only and is never added to the profile. Never a
+  photo, NRC, date of birth or gender (D-035, D-090).
+- **Templates:** Classic and Modern, both single column (readable by recruiting software), no
+  photos. Modern adds a subtle accent colour and sans-serif headings.
+
+**Sections:** contact, summary, experience (work, internships, attachments and volunteering, with
+their type shown), education, certifications, skills, languages, projects, links. Users include or
+exclude each section and each item, and reorder sections; contact is always first.
+
+**Data (tested on `ytp_test`; applied to `ytp` only under D-085):**
+- **`…_700100_create_cv_tables`:**
+  - `cvs`: `id`; `user_id` (cascade with the account); `title`; `kind` (`built`, `uploaded`);
+    `template` (`classic`, `modern`; built only); `draft` (jsonb, built only: the editable choices,
+    referring to profile items by id); `pending_document_id` (uploaded only: a file being checked);
+    `next_version_number`; timestamps. Unique (`id`, `user_id`). At most 10 per user (D-090 item 2).
+  - `cv_versions`: `id`; `cv_id`; `user_id`; `version_number`; `content` (jsonb snapshot with
+    **copied** item data); `content_sha256`; `document_id` (uploaded only); `source` (`built`,
+    `refreshed`, `duplicated`, `uploaded`); `created_at`. Composite keys to `cvs` (`id`,
+    `user_id`) and `documents` (`id`, `user_id`); unique (`cv_id`, `version_number`) and (`id`,
+    `user_id`).
+  - triggers on `cv_versions`:
+    - every UPDATE and TRUNCATE is refused (D-041);
+    - an insert locks its CV row, requires `version_number = cvs.next_version_number` and then
+      increments it, so numbers are never reused;
+    - an uploaded version needs a clean `purpose = cv` document of the same user, and a user has
+      at most 10 uploaded versions in total (D-090 item 3).
+  - `talent_primary_cv`: `user_id` (primary key), `cv_version_id`; composite key to `cv_versions`
+    (`id`, `user_id`) with `ON DELETE CASCADE`, so deleting the primary clears the pointer and
+    nothing is promoted (D-041).
+
+**Lifecycle:**
+- **Create (built):** title and template; the draft starts with every section and item selected.
+- **Edit:** `PATCH` changes the draft only.
+- **Preview:** the API returns the draft rendered as the same snapshot structure a version would
+  store; the web shows it in the chosen template.
+- **Save:** copies the current profile data selected by the draft into a new immutable version.
+- **Refresh:** adds profile items created since and drops deleted ones from the draft; versions
+  never change.
+- **Duplicate:** a new CV series whose draft copies the source draft.
+- **Delete a version:** owner only; clears the primary pointer if needed; an uploaded version's
+  file is deleted and its document becomes a tombstone; audited with CV id, version number, source
+  and snapshot hash, never content (D-041). Deleting a series does this for every version.
+- **Uploaded CVs:** PDF or DOCX through the Stage 6 lifecycle with `purpose = cv`. The series
+  exists at once with no version; the scan job creates the version only when the file is clean,
+  in the same transaction. Pending, failed or infected files never become versions or the
+  primary. DOCX files containing macros are refused (the archive's file list is checked without
+  extracting anything, and ClamAV alerts on macros). CV files are managed under My CVs, not the
+  Documents tab, and cannot be attached as evidence; they count towards the 50 MB quota.
+
+**PDF (dompdf `v3.1.6`, §9):** rendered on download from the version snapshot; never stored.
+Remote resources, PHP and JavaScript disabled; `chroot` limited to the template directory; font
+cache in `storage/`; DejaVu fonts for Unicode; every value escaped (no user HTML). Downloads use
+the Stage 6 pattern: a 5-minute signed, session-bound link, streamed as an attachment with
+`nosniff`, a sandbox CSP and `no-store`.
+
+**API (`/api/v1`, owner-scoped, 404 otherwise):** as §2, plus `GET me/cvs/{id}/preview`,
+`POST me/cvs/{id}/upload` (a new version of an uploaded series) and
+`DELETE me/cvs/{id}/versions/{v}`. Writes use the profile rate limit; downloads a separate limit.
+
+**Account deletion:** in its transaction, CV series and versions are deleted before the documents
+become tombstones (their files are removed after commit); audit entries keep counts only.
+
+**Web:** My CVs becomes available in the Talent sidebar: the list of CVs and the primary CV;
+create, upload, duplicate and delete; an editor with section and item choices, contact options,
+headline and summary, a live preview, and "Save as new version"; version history with download,
+set as primary and delete.
+
+**Testing:**
+
+| Level | Covers |
+|---|---|
+| API | Limits (10 series, 10 uploaded versions); ownership (404); immutability of every `cv_versions` column; numbers never reused; profile edits leave saved versions byte-identical (hash); refresh changes only the draft; primary cleared on delete with no promotion; uploaded lifecycle (pending, failed, infected never a version); macro DOCX refused; account deletion |
+| PDF | Both templates render; page breaks with long histories; long names; Unicode; injected HTML stays text; no remote requests; attachment headers |
+| Browser | Complete profile → create → preview → save → download PDF → edit profile → save again → the earlier version is unchanged; upload a CV; axe; 390 px |
+| Regression | `check-stack.ps1`, `check-web.ps1`, the full e2e suite (in groups) |
+
+**Checkpoints (one commit each, no co-author trailer):**
+
+| Checkpoint | Contents |
+|---|---|
+| 7.0 | This plan (D-094) |
+| 7.1 | Migration 700100, built CVs, drafts, preview, versions, refresh, duplicate, primary, deletion, account deletion |
+| 7.2 | dompdf, the two templates, PDF download |
+| 7.3 | Uploaded CVs (PDF, DOCX), scan-to-version, macro refusal |
+| 7.4 | Web: My CVs |
+| 7.5 | Browser tests, full regression, documentation |
+
+After 7.5, migration 700100 is applied to `ytp` through the staged approval (D-085).
+
+
 ### Documents and CVs
 
 | Table | Key columns |
