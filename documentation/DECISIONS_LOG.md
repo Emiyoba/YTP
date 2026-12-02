@@ -1748,7 +1748,7 @@ Applies D-083 to what people see. Persisted identifiers and historical records a
    product owner's instruction (2026-12-03).
 
 ### D-102 — M3 plan (Jobs and Internships)
-**Date:** 2026-12-03 · **Status:** Proposed (for product-owner acceptance)
+**Date:** 2026-12-03 · **Status:** Accepted (product owner), 2026-12-03
 The M3 plan is `documentation/M3_PLAN.md`. It expands the roadmap's M3 scope (employer
 organisations, verification, postings, applications, moderation) from the product owner's eight work
 packages, and keeps D-030, D-040, D-062, D-068, D-077, D-083 and D-101.
@@ -1759,7 +1759,10 @@ packages, and keeps D-030, D-040, D-062, D-068, D-077, D-083 and D-101.
    - Organisation review gets its own role, Organisation Reviewer (`organisations.verify`). The M2
      Verification Officer role, which can open young people's documents, is not reused.
    - Organisation owner and recruiter are memberships of an organisation, not platform roles.
-3. **Decisions D1 to D8** in M3_PLAN §4 are to be settled with this acceptance. The recommended
-   options are listed there.
-4. **Delivery:** each stage gets its own plan, acceptance, checkpoints and tests, under the same
-   rules as M2.
+3. **Decisions D1 to D8** in M3_PLAN §4: D1 to D7 are accepted as recommended. For D8, the owner
+   decided that the **YTP Staff** role verifies organisations and approves Employer role requests
+   (`organisations.verify` and `role_requests.review`), as do YTP Administrator and Super
+   Administrator. No Organisation Reviewer role is created.
+4. **Delivery (owner's choice):** each stage is built from M3_PLAN, fully tested, committed and
+   backed up, then accepted by the product owner before the next stage starts. Database changes
+   follow D-085.

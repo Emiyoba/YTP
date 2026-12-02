@@ -1,7 +1,8 @@
 # M3 Technical Plan: Jobs and Internships
 
-**Status:** Proposed (D-102, 2026-12-03), for product-owner acceptance. Not implemented. Each stage is
-accepted before the next starts, as in M2.
+**Status:** Accepted (D-102, 2026-12-03) with the recommended options D1 to D7, and D8 replaced (below).
+Each stage is built from this plan, fully tested and committed, then accepted by the product owner
+before the next starts (owner's choice, 2026-12-03).
 **Owner:** Miotech IT Solutions (D-083). Visible names follow D-101 ("YTP", "Powered by Miotech").
 **Source:** the roadmap's M3 scope (`DEVELOPMENT_ROADMAP.md`: employer organisations, verification,
 postings, applications and moderation), expanded from the product owner's eight work packages
@@ -35,9 +36,10 @@ discovery of talent happens only where the young person has consented.
    approval admits a person to the Employer workspace; organisation verification is what lets an
    organisation publish.
 2. **"Verification Officer" is already taken.** It is the M2 registry role, which can open young
-   people's documents (D-089). Reviewing organisations is a different job, so it gets its own role
-   and permission (§2). Otherwise a reviewer of companies would also gain access to young people's
-   documents.
+   people's documents (D-089). Organisation verification therefore uses its own permission,
+   `organisations.verify`, and never grants registry access. **Owner's decision (2026-12-03):** the
+   **YTP Staff** role verifies organisations and approves Employer role requests. YTP Administrator
+   and Super Administrator can do both too. No separate Organisation Reviewer role is created.
 3. **Organisation owner and recruiter are not platform roles.** They are memberships of one
    organisation. A person can be owner in one organisation and recruiter in another. Platform
    roles (RBAC) stay coarse: who may open the Employer workspace.
@@ -100,9 +102,11 @@ moderation, because it is the most sensitive stage and depends on the new consen
   session-bound links (purpose `organisation_evidence`). Only reviewers and the organisation's
   owners can open them, and every opening by a reviewer is logged.
 - **Reviewers.**
-  - A new staff role, **Organisation Reviewer** (`organisation_reviewer`), holds the new permission
-    `organisations.verify`. It is assigned only by a super administrator.
-  - Organisation Reviewers have no access to the talent registry or young people's documents.
+  - Holders of the new permission `organisations.verify`: **YTP Staff**, YTP Administrator and
+    Super Administrator (owner's decision, 2026-12-03).
+  - The permission gives no access to the talent registry or young people's documents.
+  - When a reviewer approves an Employer role request, the screen shows the person's organisations
+    and their verification status.
   - A reviewer cannot decide on an organisation they belong to (conflict-of-interest guard).
 - **Shown publicly:** "Verified organisation" with the date, or nothing. The wording never implies
   that YTP vouches for individual postings.
@@ -195,7 +199,7 @@ moderation, because it is the most sensitive stage and depends on the new consen
   stays anonymous to the employer.
 - **Moderation.**
   - A queue for holders of the new permission `opportunities.moderate`. Proposed holders: YTP
-    Administrator and Super Administrator. Organisation Reviewers can also hold it, by assignment.
+    Administrator and Super Administrator.
   - Possible actions: dismiss, hide the posting, remove the posting, suspend the organisation
     (which hides all its postings and stops new applications).
   - Each action needs a reason, is audited, and is sent to the organisation with a way to ask for
@@ -253,8 +257,8 @@ moderation, because it is the most sensitive stage and depends on the new consen
 | Employer (platform role) | Role request approved (D-030) | Open the Employer workspace; create an organisation; accept invitations |
 | Organisation owner (membership) | Creates the organisation, or promoted by an owner | Manage the organisation, members, verification and all postings and applications |
 | Recruiter (membership) | Invited by an owner | Create postings; manage applications for their postings |
-| Organisation Reviewer (new staff role) | Super administrator only | `organisations.verify`: review evidence, decide verification |
-| Opportunity moderation | `opportunities.moderate` (YTP Administrator, Super Administrator; assignable) | Review reports, hide or remove postings, suspend organisations |
+| YTP Staff, YTP Administrator, Super Administrator | Existing staff roles (owner's decision, D-102) | `organisations.verify`: review evidence and decide verification. `role_requests.review`: approve Employer and other role requests (newly added to YTP Staff) |
+| Opportunity moderation | `opportunities.moderate` (YTP Administrator, Super Administrator) | Review reports, hide or remove postings, suspend organisations |
 | Super Administrator | Existing | Assign staff roles; exceptional actions |
 
 New permissions: `organisations.verify`, `opportunities.moderate`. Organisation membership is checked
@@ -296,7 +300,7 @@ by policies (`OrganisationPolicy`, `PostingPolicy`, `ApplicationPolicy`), not by
 | D5 | Application retention | Anonymise 12 months after the posting closes (unless selected); applicants can delete a withdrawn application at once |
 | D6 | Notifications | Email plus a simple in-app list; no separate notification centre in M3 |
 | D7 | New consent wording for employer discovery | Draft a new version naming "verified employers on YTP"; existing consents are not carried over |
-| D8 | Organisation Reviewer as a new role (not the M2 Verification Officer) | Yes, for least privilege |
+| D8 | Who verifies organisations and approves Employer role requests | **Decided:** YTP Staff, YTP Administrator and Super Administrator (permissions `organisations.verify` and `role_requests.review`); the M2 Verification Officer role is not reused |
 
 ## 5. Gate for every stage
 The same gate as M2:
