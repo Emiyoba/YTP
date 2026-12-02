@@ -1746,3 +1746,20 @@ Applies D-083 to what people see. Persisted identifiers and historical records a
 5. **Checks:** API Identity, Registry and catalogue tests pass (120); web lint, typecheck and 223
    unit tests pass. The browser regression was not re-run for this text-only change, at the
    product owner's instruction (2026-12-03).
+
+### D-102 — M3 plan (Jobs and Internships)
+**Date:** 2026-12-03 · **Status:** Proposed (for product-owner acceptance)
+The M3 plan is `documentation/M3_PLAN.md`. It expands the roadmap's M3 scope (employer
+organisations, verification, postings, applications, moderation) from the product owner's eight work
+packages, and keeps D-030, D-040, D-062, D-068, D-077, D-083 and D-101.
+1. **Stages M3.1 to M3.8.** Talent discovery (M3.7) comes after moderation and needs a newly
+   approved employer-discovery consent version first.
+2. **Checked against the records:**
+   - Approving a person's Employer role (D-030) and verifying an organisation are separate steps.
+   - Organisation review gets its own role, Organisation Reviewer (`organisations.verify`). The M2
+     Verification Officer role, which can open young people's documents, is not reused.
+   - Organisation owner and recruiter are memberships of an organisation, not platform roles.
+3. **Decisions D1 to D8** in M3_PLAN §4 are to be settled with this acceptance. The recommended
+   options are listed there.
+4. **Delivery:** each stage gets its own plan, acceptance, checkpoints and tests, under the same
+   rules as M2.
