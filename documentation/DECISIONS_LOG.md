@@ -1599,4 +1599,7 @@ M2_PLAN §1f.
    of the latest confirmation is stored. A CV can show "References available on request" instead
    of names. Audit entries carry record ids and field names only.
 5. Referees are owner-only and are deleted with the account. Migration
-   `…_700300_create_talent_referees_table`; applied to `ytp` only under D-085.
+   `…_700300_create_talent_referees_table`, applied to `ytp` on 2026-12-02 with the product owner's
+   approval (D-085) after a verified backup (`ytp-before-700300-20261202T192425Z.dump`, SHA-256
+   `93cf043d…6b097a`); users and audit entries unchanged. Browser tests: Stage 7 6 of 6 with the
+   referee journey; Stage 2 and Stage 6 12 of 12.
