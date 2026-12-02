@@ -6,6 +6,7 @@ use App\Modules\Talent\Http\Controllers\OwnerAppealController;
 use App\Modules\Talent\Http\Controllers\TalentLanguageController;
 use App\Modules\Talent\Http\Controllers\TalentSkillController;
 use Illuminate\Support\Facades\Route;
+use Tests\Feature\Registry\DataExportTest;
 use Tests\Feature\Talent\CatalogueReviewTest;
 use Tests\Feature\Talent\Moderation\AppealsModerationApiTest;
 use Tests\Feature\Talent\Moderation\AppealsOwnerApiTest;
@@ -37,6 +38,7 @@ class TalentEntryAccessTest extends TestCase
         'app/Modules/Talent/Http/Requests/SaveTalentLanguageRequest.php' => ['Validates the owner\'s own entry (404 for others before validation).', SkillsLanguagesOwnershipTest::class],
         'app/Modules/Talent/Http/Resources/TalentSkillResource.php' => ['Serialises the owner\'s own entries only (used by owner controllers).', SkillsLanguagesOwnershipTest::class],
         'app/Modules/Talent/Http/Resources/TalentLanguageResource.php' => ['Serialises the owner\'s own entries only (used by owner controllers).', SkillsLanguagesOwnershipTest::class],
+        'app/Modules/Talent/Services/DataExport.php' => ["The owner's own data export (me/data-export): only the signed-in user's own entries, through the owner serialisers.", DataExportTest::class],
         'app/Modules/Talent/Services/CatalogueReview.php' => ['Aggregated counts of normalised wording only; never users or entries.', CatalogueReviewTest::class],
         'app/Modules/Talent/Http/Controllers/OwnerAppealController.php' => ["Owner-scoped me/* routes: looks up only the signed-in user's own entry to appeal it.", AppealsOwnerApiTest::class],
         'app/Modules/Talent/Moderation/Services/ModerationAppeals.php' => ['Reads one entry by id to check eligibility and the exact wording; returns appeal snapshots only, never profile content.', AppealsModerationApiTest::class],

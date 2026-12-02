@@ -8,6 +8,7 @@
 
 use App\Modules\Talent\Http\Controllers\CatalogueAdminController;
 use App\Modules\Talent\Http\Controllers\CertificationController;
+use App\Modules\Talent\Http\Controllers\DataExportController;
 use App\Modules\Talent\Http\Controllers\EducationController;
 use App\Modules\Talent\Http\Controllers\ExperienceController;
 use App\Modules\Talent\Http\Controllers\LinkController;
@@ -93,6 +94,9 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
         Route::patch('me/talent/links/{link}', [LinkController::class, 'update'])->name('links.update');
         Route::delete('me/talent/links/{link}', [LinkController::class, 'destroy'])->name('links.destroy');
     });
+
+    // Stage 8.4: the young person's own data as JSON (D-098).
+    Route::get('me/data-export', DataExportController::class)->middleware('throttle:data-export')->name('data-export');
 
     // Stage 7.6: referees (D-096). Optional, owner-scoped; writes share the profile rate limit.
     Route::get('me/talent/referees', [RefereeController::class, 'index'])->name('referees.index');

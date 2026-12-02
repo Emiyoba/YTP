@@ -21,6 +21,7 @@ class TalentServiceProvider extends ServiceProvider
 
         RateLimiter::for('talent-profile', fn (Request $r) => Limit::perMinute(30)->by('talent-profile:'.$r->user()?->id));
         RateLimiter::for('talent-privacy', fn (Request $r) => Limit::perMinute(10)->by('talent-privacy:'.$r->user()?->id));
+        RateLimiter::for('data-export', fn (Request $r) => Limit::perHour(5)->by('data-export:'.$r->user()?->id));
         // Checkpoint 4.3 moderation actions (content.moderate holders).
         RateLimiter::for('moderation', fn (Request $r) => Limit::perMinute(30)->by('moderation:'.$r->user()?->id));
         RateLimiter::for('catalogue-admin', fn (Request $r) => Limit::perMinute(60)->by('catalogue-admin:'.$r->user()?->id));
