@@ -27,4 +27,10 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
         Route::delete('me/cvs/{cv}/versions/{version}', [CvController::class, 'destroyVersion'])
             ->whereUuid('cv')->whereNumber('version')->name('versions.destroy');
     });
+
+    // Downloads (7.2): a 5-minute signed link that also requires the owner's session.
+    Route::post('me/cvs/{cv}/versions/{version}/download', [CvController::class, 'download'])
+        ->whereUuid('cv')->whereNumber('version')->middleware('throttle:cv-downloads')->name('versions.download');
+    Route::get('cvs/{cv}/versions/{version}/content', [CvController::class, 'content'])
+        ->whereUuid('cv')->whereNumber('version')->middleware(['signed', 'throttle:cv-downloads'])->name('content');
 });

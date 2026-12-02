@@ -11,6 +11,7 @@ use App\Modules\Cvs\Support\CvLabels;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Services\DocumentService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -224,6 +225,24 @@ class CvService
         foreach ($keys as $documentId => $key) {
             $this->documents->removeStoredFile($key, (string) $documentId);
         }
+    }
+
+    /**
+     * A 5-minute signed link to a saved version that also needs the owner's session (as for
+     * documents, D-088 item 5). Audited without the link.
+     *
+     * @return array{url: string, expires_at: string}
+     */
+    public function issueDownload(User $user, CvVersion $version): array
+    {
+        if ($version->document_id !== null && ! $version->document?->isUsable()) {
+            abort(404);
+        }
+        $expires = now()->addMinutes((int) config('documents.download_link_minutes'));
+        $url = URL::temporarySignedRoute('api.v1.cvs.content', $expires, ['cv' => $version->cv_id, 'version' => $version->version_number]);
+        $this->audit->record('cv.download_issued', $user, $version->cv, metadata: ['cv_id' => $version->cv_id, 'version_number' => $version->version_number]);
+
+        return ['url' => $url, 'expires_at' => $expires->toIso8601ZuluString()];
     }
 
     /** @param  array<string, mixed>  $content */

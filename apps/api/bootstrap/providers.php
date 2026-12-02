@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Cvs\CvsServiceProvider;
 use App\Modules\Documents\DocumentsServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\Talent\TalentServiceProvider;
@@ -10,4 +11,5 @@ return [
     IdentityServiceProvider::class,
     TalentServiceProvider::class,
     DocumentsServiceProvider::class,
+    CvsServiceProvider::class,
 ];
