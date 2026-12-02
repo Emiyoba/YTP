@@ -14,3 +14,4 @@ require app_path('Modules/Identity/routes.php');
 require app_path('Modules/Talent/routes.php');
 require app_path('Modules/Documents/routes.php');
 require app_path('Modules/Cvs/routes.php');
+require app_path('Modules/Registry/routes.php');

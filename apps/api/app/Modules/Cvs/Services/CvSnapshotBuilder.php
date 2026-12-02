@@ -100,6 +100,17 @@ class CvSnapshotBuilder
         return $this->items($user, $key)->pluck('id')->all();
     }
 
+    /**
+     * One profile section as shown to anyone other than the owner: skills and languages go through
+     * TalentContentVisibility (moderated entries hidden). Also used by the registry profile view (D-098).
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function sectionItems(User $user, string $key): Collection
+    {
+        return $this->items($user, $key);
+    }
+
     /** @return Collection<int, array<string, mixed>> */
     private function items(User $user, string $key): Collection
     {
