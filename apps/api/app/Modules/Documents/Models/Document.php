@@ -5,6 +5,7 @@ namespace App\Modules\Documents\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -65,5 +66,11 @@ class Document extends Model
     public function isUsable(): bool
     {
         return $this->scan_status === self::CLEAN && $this->deleted_at === null && $this->storage_key !== null;
+    }
+
+    /** @return HasMany<TalentEvidence, $this> where this document is attached as evidence (6.3) */
+    public function evidenceLinks(): HasMany
+    {
+        return $this->hasMany(TalentEvidence::class);
     }
 }

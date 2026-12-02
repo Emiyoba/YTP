@@ -26,7 +26,7 @@ class ExperienceController extends Controller
     public function index(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => ExperienceResource::collection($this->records->list($request->user(), TalentExperience::class)),
+            'data' => ExperienceResource::collection($this->records->list($request->user(), TalentExperience::class)->load('evidence.document')),
             'limit' => TalentExperience::MAX_PER_USER,
         ]);
     }

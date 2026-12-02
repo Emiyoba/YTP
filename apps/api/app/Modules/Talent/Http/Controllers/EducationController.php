@@ -26,7 +26,7 @@ class EducationController extends Controller
     public function index(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => EducationResource::collection($this->records->list($request->user(), TalentEducation::class)),
+            'data' => EducationResource::collection($this->records->list($request->user(), TalentEducation::class)->load('evidence.document')),
             'limit' => TalentEducation::MAX_PER_USER,
         ]);
     }

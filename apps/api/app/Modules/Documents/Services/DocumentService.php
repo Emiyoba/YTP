@@ -7,6 +7,7 @@ use App\Modules\Audit\AuditLogger;
 use App\Modules\Documents\Jobs\ScanDocument;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Support\FileInspector;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -23,7 +24,10 @@ use Throwable;
  */
 class DocumentService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly EvidenceLinks $evidence,
+    ) {}
 
     /**
      * Upload: checks, quota reserved under the owner's lock, then the file is stored,
@@ -169,10 +173,20 @@ class DocumentService
     }
 
     /**
-     * Evidence links arrive in checkpoint 6.3; until then no document is in use.
-     * Called with the document row locked, so a concurrent attach cannot slip in.
+     * A document attached as evidence cannot be deleted (D-039): 409 with where it
+     * is used, so the owner can detach it first. Called with the document row
+     * locked; attaching takes the same lock, so a concurrent attach cannot slip in.
      */
-    protected function assertNotInUse(Document $document): void {}
+    protected function assertNotInUse(Document $document): void
+    {
+        $usage = $this->evidence->usage($document);
+        if ($usage !== []) {
+            throw new HttpResponseException(response()->json([
+                'message' => 'This document is attached to your profile. Remove it from these records first.',
+                'used_in' => $usage,
+            ], 409));
+        }
+    }
 
     public function removeStoredFile(string $key, string $documentId): void
     {

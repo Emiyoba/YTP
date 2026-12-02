@@ -5,6 +5,7 @@ namespace App\Modules\Identity\Services;
 use App\Models\User;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Documents\Models\Document;
+use App\Modules\Documents\Models\TalentEvidence;
 use App\Modules\Documents\Services\DocumentService;
 use App\Modules\Talent\Moderation\Models\ModerationAppeal;
 use App\Modules\Talent\Moderation\Models\ModerationException;
@@ -19,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  *     kept as the minimum moderation history);
  *  2. end their active exceptions (`account_deleted`);
  *  3. mark delayed identity notices on their appeals `not_deliverable`;
- *  4. turn their documents into tombstones without personal data (D-088);
+ *  4. remove their evidence links and turn their documents into tombstones
+ *     without personal data (D-088);
  *  5. audit everything through AuditLogger (ids only);
  *  6. authorise exactly one deletion with the transaction-local marker,
  *     delete the user (profile rows cascade), and clear the marker at once;
@@ -51,6 +53,8 @@ class AccountDeletionService
             // RESTRICT, so the account cannot be deleted while any document still names it.
             $documents = Document::where('user_id', $userId)->lockForUpdate()->get(['id', 'storage_key']);
             $storageKeys = $documents->pluck('storage_key', 'id')->filter()->all();
+            // Evidence links first (6.3): a linked document cannot become a tombstone.
+            $linksRemoved = TalentEvidence::where('user_id', $userId)->delete();
             if ($documents->isNotEmpty()) {
                 Document::where('user_id', $userId)->update([
                     'user_id' => null, 'original_name' => null, 'sha256' => null, 'storage_key' => null,
@@ -79,6 +83,7 @@ class AccountDeletionService
 
             $this->audit->record('identity.account_deleted', $actor, null, metadata: [
                 'user_id' => $userId, 'appeals_anonymised' => $appealIds->count(), 'documents_tombstoned' => $documents->count(),
+                'evidence_links_removed' => $linksRemoved,
             ]);
 
             // Authorise exactly this one deletion, then withdraw the authorisation.

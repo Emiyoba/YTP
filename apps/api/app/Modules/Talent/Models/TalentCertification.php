@@ -2,8 +2,10 @@
 
 namespace App\Modules\Talent\Models;
 
+use App\Modules\Documents\Models\TalentEvidence;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -40,5 +42,11 @@ class TalentCertification extends Model
         $today ??= now('Africa/Lusaka');
 
         return $this->expires_on !== null && $this->expires_on->copy()->endOfMonth()->lt($today->copy()->startOfDay());
+    }
+
+    /** @return HasMany<TalentEvidence, $this> supporting documents attached to this record (6.3) */
+    public function evidence(): HasMany
+    {
+        return $this->hasMany(TalentEvidence::class, 'record_id')->where('record_type', 'certification')->orderBy('created_at');
     }
 }

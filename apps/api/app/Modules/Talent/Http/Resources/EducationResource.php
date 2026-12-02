@@ -2,6 +2,7 @@
 
 namespace App\Modules\Talent\Http\Resources;
 
+use App\Modules\Documents\Http\Resources\EvidenceResource;
 use App\Modules\Talent\Models\TalentEducation;
 use App\Modules\Talent\Support\MonthDate;
 use Illuminate\Http\Request;
@@ -38,6 +39,8 @@ class EducationResource extends JsonResource
             'position' => $e->position,
             'verification' => VerificationLabel::for($e->verification_status),
             'updated_at' => $e->updated_at?->toIso8601ZuluString(),
+            // Supporting documents (6.3): shown to the owner only; never storage keys or hashes.
+            'evidence' => EvidenceResource::collection($e->loadMissing('evidence.document')->evidence),
         ];
     }
 }

@@ -28,6 +28,8 @@ class DocumentResource extends JsonResource
             'status' => $d->scan_status,
             'uploaded_at' => $d->created_at->toIso8601ZuluString(),
             'checked_at' => $d->scanned_at?->toIso8601ZuluString(),
+            // Where it is attached as evidence (6.3): record type and id only.
+            'used_in' => $d->evidenceLinks->map(fn ($link) => ['record_type' => $link->record_type, 'record_id' => $link->record_id])->values(),
         ];
     }
 }

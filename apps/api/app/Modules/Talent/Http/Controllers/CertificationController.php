@@ -26,7 +26,7 @@ class CertificationController extends Controller
     public function index(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => CertificationResource::collection($this->records->list($request->user(), TalentCertification::class)),
+            'data' => CertificationResource::collection($this->records->list($request->user(), TalentCertification::class)->load('evidence.document')),
             'limit' => TalentCertification::MAX_PER_USER,
         ]);
     }

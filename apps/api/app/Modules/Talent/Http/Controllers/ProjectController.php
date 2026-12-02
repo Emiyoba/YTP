@@ -21,7 +21,7 @@ class ProjectController extends Controller
     public function index(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => ProjectResource::collection($this->records->list($request->user(), TalentProject::class)),
+            'data' => ProjectResource::collection($this->records->list($request->user(), TalentProject::class)->load('evidence.document')),
             'limit' => TalentProject::MAX_PER_USER,
         ]);
     }

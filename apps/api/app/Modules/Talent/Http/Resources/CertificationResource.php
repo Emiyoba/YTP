@@ -2,6 +2,7 @@
 
 namespace App\Modules\Talent\Http\Resources;
 
+use App\Modules\Documents\Http\Resources\EvidenceResource;
 use App\Modules\Talent\Models\TalentCertification;
 use App\Modules\Talent\Support\MonthDate;
 use Illuminate\Http\Request;
@@ -29,6 +30,8 @@ class CertificationResource extends JsonResource
             'position' => $c->position,
             'verification' => VerificationLabel::for($c->verification_status),
             'updated_at' => $c->updated_at?->toIso8601ZuluString(),
+            // Supporting documents (6.3): shown to the owner only; never storage keys or hashes.
+            'evidence' => EvidenceResource::collection($c->loadMissing('evidence.document')->evidence),
         ];
     }
 }

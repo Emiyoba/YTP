@@ -2,9 +2,11 @@
 
 namespace App\Modules\Talent\Models;
 
+use App\Modules\Documents\Models\TalentEvidence;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -56,5 +58,11 @@ class TalentEducation extends Model
     public function country(): BelongsTo
     {
         return $this->belongsTo(Country::class);
+    }
+
+    /** @return HasMany<TalentEvidence, $this> supporting documents attached to this record (6.3) */
+    public function evidence(): HasMany
+    {
+        return $this->hasMany(TalentEvidence::class, 'record_id')->where('record_type', 'education')->orderBy('created_at');
     }
 }

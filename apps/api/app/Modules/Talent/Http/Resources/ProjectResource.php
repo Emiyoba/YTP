@@ -2,6 +2,7 @@
 
 namespace App\Modules\Talent\Http\Resources;
 
+use App\Modules\Documents\Http\Resources\EvidenceResource;
 use App\Modules\Talent\Models\TalentProject;
 use App\Modules\Talent\Support\MonthDate;
 use Illuminate\Http\Request;
@@ -27,6 +28,8 @@ class ProjectResource extends JsonResource
             'url' => $p->url,
             'position' => $p->position,
             'updated_at' => $p->updated_at?->toIso8601ZuluString(),
+            // Supporting documents (6.3): shown to the owner only; never storage keys or hashes.
+            'evidence' => EvidenceResource::collection($p->loadMissing('evidence.document')->evidence),
         ];
     }
 }

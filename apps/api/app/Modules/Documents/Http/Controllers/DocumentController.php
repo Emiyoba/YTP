@@ -30,7 +30,7 @@ class DocumentController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $rows = Document::visibleTo($user->id)->orderByDesc('created_at')->get();
+        $rows = Document::visibleTo($user->id)->with('evidenceLinks')->orderByDesc('created_at')->get();
 
         return response()->json([
             'data' => DocumentResource::collection($rows),
