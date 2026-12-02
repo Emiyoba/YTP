@@ -101,7 +101,7 @@ describe("DocumentsManager (M2 Stage 6.4, D-038, D-088)", () => {
       await vi.advanceTimersByTimeAsync(POLL_MS);
     });
     expect(api.get).toHaveBeenCalledWith("/me/documents");
-    expect(screen.getByRole("status")).toHaveTextContent("transcript.pdf: Ready");
+    expect(screen.getByRole("status", { name: "Document status updates" })).toHaveTextContent("transcript.pdf: Ready");
   });
 
   it("tells the owner when security checks are delayed", () => {

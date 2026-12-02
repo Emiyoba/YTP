@@ -37,6 +37,7 @@ Status: **In use** = read by code or config today · **Planned** = documented, n
 | `MINIO_APP_USER` | `ytp-api` | **Yes** | In use | Least-privilege MinIO user Laravel uses |
 | `MINIO_APP_PASSWORD` | placeholder (8+ chars) | **Yes** | In use | Its password |
 | `MINIO_BUCKET_PRIVATE` | `ytp-private` | No | In use | Private documents bucket (no anonymous access) |
+| `MINIO_BUCKET_PRIVATE_E2E` | `ytp-private-e2e` | No | In use | Private bucket used only by isolated end-to-end runs (`run-e2e-isolated.ps1`), so their documents and sweeps never touch real files (D-088) |
 | `MINIO_BUCKET_PUBLIC` | `ytp-public` | No | In use | Public assets bucket (anonymous read only) |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000/api/v1` | No | In use | API base URL for the browser (passed to `web`) |
 

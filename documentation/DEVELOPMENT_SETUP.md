@@ -107,12 +107,19 @@ docker compose exec api php artisan tinker       # Laravel REPL
 ```
 
 End-to-end tests (real browser against the running stack; they create and then
-delete their own `@e2e.ytp.test` accounts):
+delete their own `@e2e.ytp.test` accounts). Run them through the isolated
+script, which points the API, queue and scheduler at the disposable database
+`ytp_e2e` and the private bucket `ytp-private-e2e`, then switches back to `ytp`:
 
 ```powershell
-cd apps\web
-npm run e2e
+powershell -ExecutionPolicy Bypass -File infrastructure\scripts\run-e2e-isolated.ps1
+# one suite only, for example the Stage 6 documents journeys:
+powershell -ExecutionPolicy Bypass -File infrastructure\scripts\run-e2e-isolated.ps1 -Grep "M2 Stage 6"
 ```
+
+The Stage 6 suite uses the real queue worker and ClamAV. One test stops the
+`clamav` container to show that uploads fail closed, then starts it again and
+waits until it is healthy (up to four minutes).
 
 First time only, install the test browser into `node_modules` (on the project drive):
 `$env:PLAYWRIGHT_BROWSERS_PATH = "0"; npx playwright install chromium`.

@@ -126,6 +126,7 @@ services:
       MINIO_APP_USER: ${MINIO_APP_USER}
       MINIO_APP_PASSWORD: ${MINIO_APP_PASSWORD}
       MINIO_BUCKET_PRIVATE: ${MINIO_BUCKET_PRIVATE:-ytp-private}
+      MINIO_BUCKET_PRIVATE_E2E: ${MINIO_BUCKET_PRIVATE_E2E:-ytp-private-e2e}
       MINIO_BUCKET_PUBLIC: ${MINIO_BUCKET_PUBLIC:-ytp-public}
     volumes:
       - ./infrastructure/docker/minio:/init:ro

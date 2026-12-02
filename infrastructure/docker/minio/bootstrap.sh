@@ -10,7 +10,10 @@ export MC_HOST_ytp="http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@minio:9000"
 
 mc mb --ignore-existing "ytp/${MINIO_BUCKET_PRIVATE}"
 mc mb --ignore-existing "ytp/${MINIO_BUCKET_PUBLIC}"
+# Separate private bucket for the isolated end-to-end runs (D-088): their sweeps never see real files.
+mc mb --ignore-existing "ytp/${MINIO_BUCKET_PRIVATE_E2E}"
 mc anonymous set none     "ytp/${MINIO_BUCKET_PRIVATE}"
+mc anonymous set none     "ytp/${MINIO_BUCKET_PRIVATE_E2E}"
 mc anonymous set download "ytp/${MINIO_BUCKET_PUBLIC}"
 
 cat > /tmp/ytp-app-policy.json <<JSON
@@ -20,12 +23,12 @@ cat > /tmp/ytp-app-policy.json <<JSON
     {
       "Effect": "Allow",
       "Action": ["s3:GetBucketLocation", "s3:ListBucket"],
-      "Resource": ["arn:aws:s3:::${MINIO_BUCKET_PRIVATE}", "arn:aws:s3:::${MINIO_BUCKET_PUBLIC}"]
+      "Resource": ["arn:aws:s3:::${MINIO_BUCKET_PRIVATE}", "arn:aws:s3:::${MINIO_BUCKET_PRIVATE_E2E}", "arn:aws:s3:::${MINIO_BUCKET_PUBLIC}"]
     },
     {
       "Effect": "Allow",
       "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
-      "Resource": ["arn:aws:s3:::${MINIO_BUCKET_PRIVATE}/*", "arn:aws:s3:::${MINIO_BUCKET_PUBLIC}/*"]
+      "Resource": ["arn:aws:s3:::${MINIO_BUCKET_PRIVATE}/*", "arn:aws:s3:::${MINIO_BUCKET_PRIVATE_E2E}/*", "arn:aws:s3:::${MINIO_BUCKET_PUBLIC}/*"]
     }
   ]
 }

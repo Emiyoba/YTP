@@ -151,9 +151,22 @@ writing to another module's tables.
 
 ### 4.5 Documents
 
-- Private bucket; files never publicly addressable.
-- Access only through short-lived signed URLs issued after a policy check.
-- MIME-type and size validation; virus-scanning hook.
+**Built in M2 Stage 6** (D-038 to D-040, D-088; module `app/Modules/Documents`):
+
+- Private bucket (`ytp-private`); keys are `users/{user}/documents/{document}`, built from UUIDs only.
+  Files are never publicly addressable.
+- Upload: extension, detected type and byte-0 signature must agree (PDF, JPG, PNG; 5 MB each,
+  50 MB per user, reserved before storage). Nothing is decoded or decompressed on the server.
+- Every file starts `pending`; a queued ClamAV scan makes it `clean` or `infected` (file deleted at
+  once), and scanner errors end in `failed`. Only `clean` files can be downloaded or attached as
+  evidence (fail closed). The database enforces the state rules with triggers.
+- Download: a 5-minute signed API link that also requires the owner's session; the stream is an
+  attachment with `nosniff`, a sandbox CSP and `no-store`.
+- Deletion and account deletion keep tombstones without personal data, so audit entries resolve.
+  Scheduled sweeps re-queue stalled scans, fail scans pending for 24 hours, and remove orphaned or
+  expired files.
+- Evidence links (`talent_evidence`) attach a user's clean documents to their own education,
+  certification, experience and project records; a linked document cannot be deleted.
 
 ### 4.6 Audit
 

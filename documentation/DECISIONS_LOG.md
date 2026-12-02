@@ -1474,3 +1474,39 @@ starts. Builds on D-034, D-040, D-042 and D-089.
    authorised staff.
 3. Least privilege and assignment of the registry roles by a super administrator only are
    preserved (D-034, D-042, D-089).
+
+### D-092 — M2 Stage 6 implementation record (documents and evidence)
+**Date:** 2026-12-02 · **Status:** Proposed (implementation record, for product-owner acceptance)
+Records how checkpoints 6.2 to 6.5 implement D-088, including where the implementation differs
+from the wording of M2_PLAN §1e. D-088 itself is unchanged.
+1. **Quota lock.** The upload reserves quota under a row lock on the owner's `users` row instead of
+   a separate advisory lock. The effect is the same (concurrent uploads by one user are counted one
+   at a time) and account deletion takes the same lock, so the two cannot interleave. Same pattern
+   as the existing owned-record limits.
+2. **Encrypted PDFs.** They are rejected by ClamAV (`AlertEncryptedDoc yes`) after upload, so they
+   end as removed rather than as a validation error. The server does not parse PDFs (D-088 item 6).
+3. **Failure handling.** After a file is stored, a failure to queue its scan or to write the upload
+   audit entry is reported and does not fail the upload; the requeue sweep covers an unqueued scan.
+   A storage read failure during a scan becomes a fixed-message `StoredFileUnreadable`, never
+   chained, so storage keys (which contain the owner's id) never reach failed-job records or logs.
+   A file that cannot be removed is logged by document id and left to the orphan sweep, which counts
+   only successful removals and reports failure when any file could not be removed.
+4. **Final results.** Besides the state transitions, the database refuses any change to
+   `scanned_at`, `scanner_version` or `threat_name` once a document is clean or infected.
+5. **Evidence links (6.3).** `PUT` attaches idempotently; at most five per record (API and
+   database); links are immutable; a linked document cannot be tombstoned (database guard) and
+   deleting it returns 409 with where it is used; account deletion removes links before the
+   tombstones.
+6. **Web (6.4).** A Documents tab in My Talent Profile (no new dashboard cards) with the §4 status
+   wording, upload progress, polling while files are checked (announced to screen readers), a notice
+   while checks are delayed, quota usage and a photo-metadata hint; a "Supporting documents" section
+   on education, certification, experience and project cards. Downloads open the signed link.
+7. **Browser tests (6.5).** Isolated runs use `ytp_e2e` and a separate private bucket,
+   `ytp-private-e2e`, so their scheduled sweeps never see real files. There is no self-service
+   account deletion screen yet (retention policy pending), so the account-deletion journey is
+   verified through the same service the e2e cleanup uses. Evidence on 2026-12-02: the Stage 6
+   browser suite passed 8 of 8 on `ytp_e2e` with the real queue worker, MinIO and ClamAV. The
+   full browser regression (71 tests) could not finish on the development host, which ran out of
+   memory; 17 tests had passed, none had failed. It is to be re-run before Stage 6 is accepted.
+8. Migrations 600100 and 600200 are tested on `ytp_test` and applied to `ytp_e2e` (approved for
+   e2e runs, 2026-12-02). They are **not** applied to `ytp`; that needs the staged approval (D-085).

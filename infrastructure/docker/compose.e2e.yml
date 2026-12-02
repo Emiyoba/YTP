@@ -1,14 +1,19 @@
 # Isolated end-to-end runs (checkpoint 4.3 P8; D-081 item 12, D-082).
 # Points the API, queue worker and scheduler at the disposable database
-# `ytp_e2e` instead of the development database `ytp`. Used only by
+# `ytp_e2e` instead of the development database `ytp`, and at the separate
+# private bucket `ytp-private-e2e` (D-088), so end-to-end documents never mix
+# with real ones and the scheduled sweeps never see real files. Used only by
 # infrastructure/scripts/run-e2e-isolated.ps1, which switches back afterwards.
 services:
   api:
     environment:
       DB_DATABASE: ytp_e2e
+      AWS_BUCKET_PRIVATE: ${MINIO_BUCKET_PRIVATE_E2E:-ytp-private-e2e}
   queue:
     environment:
       DB_DATABASE: ytp_e2e
+      AWS_BUCKET_PRIVATE: ${MINIO_BUCKET_PRIVATE_E2E:-ytp-private-e2e}
   scheduler:
     environment:
       DB_DATABASE: ytp_e2e
+      AWS_BUCKET_PRIVATE: ${MINIO_BUCKET_PRIVATE_E2E:-ytp-private-e2e}

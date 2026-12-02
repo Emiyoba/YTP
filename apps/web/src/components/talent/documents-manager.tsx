@@ -145,7 +145,7 @@ export function DocumentsManager({ initial }: { initial: DocumentsResponse }) {
 
   return (
     <div className="space-y-6">
-      <div role="status" aria-live="polite" className="sr-only">
+      <div role="status" aria-live="polite" aria-label="Document status updates" className="sr-only">
         {announcement}
       </div>
 
