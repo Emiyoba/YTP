@@ -1691,5 +1691,10 @@ implementation differs from that wording. D-098 itself is unchanged.
      requests, because earlier runs leave waiting requests in `ytp_e2e`. The CV editor test now
      retries its size measurement until the screen has settled.
    - **Databases:** `ytp` and `ytp_e2e` were unchanged by the test runs.
-9. **Data:** migration 800100 and the targeted role sync reach `ytp` only through the staged
-   approval (D-085).
+9. **Data:** on 2026-12-02, with the product owner's approval (D-085), migration 800100 and the
+   targeted role sync (`RbacSeeder` only) were applied to `ytp` after a verified backup:
+   - backup `ytp-before-800100-20261202T220627Z.dump`, SHA-256 `79d03efd…61bf0d`;
+   - users unchanged;
+   - one new audit entry, `rbac.synced`, naming the 2 roles and 3 permissions added;
+   - 6 new permission grants;
+   - the schema is identical to the tested `ytp_e2e`.

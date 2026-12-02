@@ -1524,7 +1524,8 @@ Browser tests run on `ytp_e2e` only after approval naming the migration.
 > subsection, and where they differ from its wording (for example, the permission is checked in the
 > controller so that refusals are recorded, and touch targets come from one mobile style rule), is
 > recorded in D-099 (proposed). The operating guide is `REGISTRY_GOVERNANCE.md`. Migration 800100 is
-> tested on `ytp_test` and applied to `ytp_e2e`.
+> tested on `ytp_test` and applied to `ytp_e2e` and, with the role sync and the product owner's
+> approval (D-085), to `ytp`.
 
 ##### Stage 8 acceptance criteria
 1. **Roles.** `registry_officer` and `verification_officer` exist; only a super administrator can
