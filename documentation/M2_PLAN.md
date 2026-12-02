@@ -17,8 +17,8 @@ one stage at a time; each stage needs IAZ review before the next starts.
 **Revision 15 (2026-11-30):** records D-087: the product owner formally accepted Stage 4, with two documented accessibility exceptions and criterion 14 recorded as partial, and Stage 5. No design change; D-076 remains proposed.
 **Revision 16 (2026-11-30):** records the proposed Stage 6 plan (D-088, §1e), awaiting product-owner acceptance. Not implemented. No change to accepted decisions.
 **Revision 17 (2026-11-30):** records the product owner's acceptance of the Stage 6 plan (D-088), the registry role names (D-089) and the Stage 7 and Stage 8 planning requirements (D-090, D-091). No design change to the accepted Stage 6 plan.
-**Revision 18 (2026-12-02):** records Stage 6 and Stage 7 as accepted (D-093, D-095 to D-097) and the proposed Stage 8 plan (D-098, §1g), built from the product owner's six scope areas. Not implemented.
-**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-082 (accepted for P6 only); D-084 to D-097 (accepted); D-098 (proposed, Stage 8 plan); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P8 implemented, tested and committed under phase-by-phase authorisation); D-059 and D-060 superseded. Open items: §0b.
+**Revision 18 (2026-12-02):** records Stage 6 and Stage 7 as accepted (D-093, D-095 to D-097) and the Stage 8 plan (D-098, §1g), built from the product owner's six scope areas and accepted on 2026-12-02.
+**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-082 (accepted for P6 only); D-084 to D-097 (accepted); D-098 (accepted, Stage 8 plan); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P8 implemented, tested and committed under phase-by-phase authorisation); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -1344,7 +1344,7 @@ After 7.5, migration 700100 is applied to `ytp` through the staged approval (D-0
 
 #### 1g. Stage 8: registry governance and administration (D-091, D-098)
 
-> **Status:** proposed (D-098, 2026-12-02), for product-owner acceptance; not implemented. Builds on
+> **Status:** accepted (D-098, 2026-12-02); implementation by checkpoints 8.1 to 8.7. Builds on
 > D-027, D-034, D-040, D-042, D-044, D-087, D-089 and D-091. Where this subsection is more specific
 > than "Privacy" above, §2, §5 or the Stage 8 row in §8, it prevails for Stage 8.
 

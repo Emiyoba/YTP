@@ -1622,7 +1622,7 @@ M2_PLAN §1f.
    its planning requirements).
 
 ### D-098 — M2 Stage 8 plan (registry governance and administration)
-**Date:** 2026-12-02 · **Status:** Proposed (for product-owner acceptance)
+**Date:** 2026-12-02 · **Status:** Accepted (product owner), 2026-12-02, including the recommended options in item 2
 The Stage 8 plan is M2_PLAN §1g. It follows the product owner's six scope areas (2026-12-02):
 roles and permissions, audit trail and access log, audit visibility, data export, accessibility
 and documentation. It meets D-091 and keeps D-034, D-040, D-042, D-044 and D-089.

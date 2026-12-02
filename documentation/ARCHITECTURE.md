@@ -190,7 +190,7 @@ timestamp. Covers admin actions, role changes, financial operations and
 document access. **Built in M1**: a PostgreSQL trigger rejects UPDATE, DELETE and
 TRUNCATE; the M1 events are listed in D-027 and viewable at `/app/admin/audit`.
 
-**Planned for M2 Stage 8** (proposed, D-098; M2_PLAN §1g): an append-only `registry_access_log`
+**Planned for M2 Stage 8** (accepted, D-098; M2_PLAN §1g): an append-only `registry_access_log`
 (every registry search, profile access and document access with a reason, granted or denied),
 mirrored to `audit_logs`; `registry.*` events visible only with `registry.audit.view`; viewing
 protected records is itself recorded; young people see accesses to their own data by role, time and
