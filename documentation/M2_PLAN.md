@@ -17,7 +17,8 @@ one stage at a time; each stage needs IAZ review before the next starts.
 **Revision 15 (2026-11-30):** records D-087: the product owner formally accepted Stage 4, with two documented accessibility exceptions and criterion 14 recorded as partial, and Stage 5. No design change; D-076 remains proposed.
 **Revision 16 (2026-11-30):** records the proposed Stage 6 plan (D-088, §1e), awaiting product-owner acceptance. Not implemented. No change to accepted decisions.
 **Revision 17 (2026-11-30):** records the product owner's acceptance of the Stage 6 plan (D-088), the registry role names (D-089) and the Stage 7 and Stage 8 planning requirements (D-090, D-091). No design change to the accepted Stage 6 plan.
-**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-082 (accepted for P6 only); D-084 to D-091 (accepted); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P8 implemented, tested and committed under phase-by-phase authorisation); D-059 and D-060 superseded. Open items: §0b.
+**Revision 18 (2026-12-02):** records Stage 6 and Stage 7 as accepted (D-093, D-095 to D-097) and the proposed Stage 8 plan (D-098, §1g), built from the product owner's six scope areas. Not implemented.
+**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-082 (accepted for P6 only); D-084 to D-097 (accepted); D-098 (proposed, Stage 8 plan); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P8 implemented, tested and committed under phase-by-phase authorisation); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -1340,6 +1341,210 @@ set as primary and delete.
 | 7.5 | Browser tests, full regression, documentation |
 
 After 7.5, migration 700100 is applied to `ytp` through the staged approval (D-085).
+
+#### 1g. Stage 8: registry governance and administration (D-091, D-098)
+
+> **Status:** proposed (D-098, 2026-12-02), for product-owner acceptance; not implemented. Builds on
+> D-027, D-034, D-040, D-042, D-044, D-087, D-089 and D-091. Where this subsection is more specific
+> than "Privacy" above, §2, §5 or the Stage 8 row in §8, it prevails for Stage 8.
+
+**Purpose.** Make the Talent Registry governable and accountable: who may administer it, what is
+recorded, who may see those records, how a young person gets their own data, and that the M2 screens
+meet the accessibility bar. It adds no youth-facing profile features and is not a general
+administration system (M10).
+
+**Owner's scope (2026-12-02), reconciled with the records.** The product owner set six areas, 8.1 to
+8.6 below. Four points were checked against the decision log before planning:
+
+1. D-089 is the registry role names and neutral wording; D-091 is the Stage 8 planning requirements
+   (the youth sees role, time and reason; the staff account stays in internal audit; least
+   privilege). Both are applied as written.
+2. The original Stage 8 acceptance criterion is recorded (§8, row 8). It is kept in full and
+   extended below.
+3. The accepted export is the young person's **own** data (§2 `GET me/data-export`, §5, §8 row 8).
+   No staff or bulk export is added in M2. One would need its own decision in M10, because it is the
+   easiest way to bypass access controls and privacy choices.
+4. Permissions are defined in versioned configuration (`config/rbac.php`), so they change only
+   through review and deployment. What can change at runtime, role assignment, is already audited
+   (`admin.roles_changed`).
+
+**What already exists (inspected 2026-12-02):**
+- `audit_logs` is append-only: database triggers block UPDATE, DELETE and TRUNCATE, and entries
+  survive account removal (D-027).
+- `AuditLogger` and the read-only staff audit screen exist: `GET admin/audit-logs` with
+  `audit.view`, and filters for action, actor, subject and dates. Privacy events are hidden unless
+  the viewer has `privacy.records.view` (D-044).
+- Roles are defined in `config/rbac.php` and synced by `RbacSeeder`. Staff-workspace roles can be
+  assigned only by `super_admin`, never to oneself (`UserPolicy`). The admin Users screen assigns
+  roles.
+- Consent records, the Privacy tab and account deletion exist.
+- Nothing exists yet for registry roles, registry permissions, the registry access log, registry
+  endpoints, the youth access history or the data export.
+
+##### 8.1 Registry staff roles and permissions
+- **New roles in `config/rbac.php`** (staff workspace, rank 50, so only a super administrator
+  assigns or removes them):
+  - `registry_officer` ("Registry Officer"), with `talent.registry.view`;
+  - `verification_officer` ("Verification Officer"), with `talent.registry.view` and
+    `talent.registry.documents.view`.
+- **New permission `registry.audit.view`:** see the registry access log, including which staff
+  account made each access. It is held by `super_admin` only, by default.
+- No other existing role gains a registry permission. `iaz_staff`, `iaz_admin` and `super_admin`
+  get no registry access by default. A super administrator who needs access assigns the role to a
+  named person, which is itself audited.
+- **The seeder records permission changes.** Each run of the role and permission sync that changes
+  anything writes `rbac.synced`, with the role and permission names added or removed. Role
+  assignment continues to write `admin.roles_changed`.
+- **Registry access is governance access, not discovery.** It applies whatever the profile's
+  visibility setting is. It never happens silently: it needs a reason, is logged, and is shown to
+  the young person.
+- **Moderated content stays hidden.** Registry staff see the same filtered profile as other third
+  parties (`TalentContentVisibility::visibleToOthers()`, §1c).
+- **Never shown to registry staff:** CVs, referees (third-party data), the youth's consent
+  records, and documents that are not clean.
+
+##### 8.2 Registry access, audit trail and access log
+- **Migration `…_800100_create_registry_access_log`.** Table `registry_access_log`, append-only by
+  trigger like `audit_logs`. Columns:
+  - `actor_id`, `actor_role`: the role used, which is what the youth sees;
+  - `subject_user_id`: null for a search;
+  - `resource_type`: search, profile or document;
+  - `resource_id`;
+  - `reason_category`, from a fixed list: verification, support request from the young person,
+    data protection request, safeguarding concern, other;
+  - `reason`: 10 to 500 characters, required;
+  - `outcome`: granted or denied;
+  - `created_at`.
+
+  Like `audit_logs`, it has no foreign keys to users, so entries survive account deletion. How long
+  they are kept follows the audit retention decision, which is still open (D-027).
+- **Endpoints** (POST, because each one creates a record and carries a reason):
+  - `POST admin/registry/search {query, province?, reason_category, reason}`
+    - Requires `talent.registry.view`.
+    - Searches by part of a name, or by an exact email address.
+    - Returns at most 20 minimal results: name, province, and the month the account was created.
+    - Writes one entry per search, with no subject.
+  - `POST admin/registry/{user}/profile-access {reason_category, reason}`
+    - Requires `talent.registry.view`.
+    - Returns the filtered profile.
+    - Writes one entry.
+  - `POST admin/registry/{user}/documents/{document}/access {reason_category, reason}`
+    - Requires `talent.registry.documents.view`.
+    - Works for clean evidence documents only.
+    - Returns a 5-minute signed link that is tied to the staff member's session.
+    - Writes its own entry.
+- **Rate limits per staff member:** 30 searches, 60 profile accesses and 10 document accesses per
+  minute.
+- **Every granted access is also written to `audit_logs`** as `registry.searched`,
+  `registry.profile_accessed` or `registry.document_accessed`. Those entries carry ids, the
+  category and the outcome. The free-text reason is kept in `registry_access_log` only.
+- **A missing reason gets a 422** and writes nothing.
+- **Recorded denials:** a request that is refused for a missing permission, or for a document that
+  is not available, is recorded with outcome denied (`registry.access_denied`). Audit records state
+  what happened. They do not copy profile text, document contents or search results.
+
+##### 8.3 Audit visibility and governance
+- **General audit screen (`audit.view`).** It continues to hide `privacy.*` events, and now also
+  hides `registry.*` events. New filters: outcome and subject type.
+- **Registry access log.** `GET admin/registry/access-log` and a new screen. It requires
+  `registry.audit.view` and shows the staff account, role, subject, resource, category, reason,
+  outcome and time. Filters: staff member, subject, resource type, outcome and dates.
+- **Viewing protected records is itself recorded** as `audit.protected_viewed`, with the filters
+  used, not the results. This covers the registry access log and audit views that include privacy
+  events.
+- **Young people (`GET me/registry-access`).** The Privacy tab gains "Who has accessed your
+  profile". Each profile or document access shows the role, date and time, what was accessed (your
+  profile, or the document's name), and the reason. It never shows the staff member's name or
+  account (D-091). Searches are not listed, because a search opens no profile and records no
+  subject.
+
+##### 8.4 Data export (the young person's own data)
+- **`GET me/data-export`.** A JSON file downloaded directly (no-store, nosniff), limited to 5 an
+  hour, and audited as `talent.data_exported` with no content copied.
+- **Contains:**
+  - the account (name, email);
+  - the profile and every profile section, including referees and their own custom entries with
+    any moderation status;
+  - privacy settings and the consent history;
+  - document details (name, type, size, scan state, upload time);
+  - CVs, with each saved version's content;
+  - their registry access history, by role only.
+- **Leaves out:**
+  - file contents (documents and CV PDFs are downloaded one by one, as now);
+  - other users' data;
+  - staff identities;
+  - internal audit records;
+  - moderators' internal notes;
+  - storage keys.
+- The export reads only the signed-in user's own rows, and a test proves no other user's data can
+  appear.
+
+##### 8.5 Accessibility
+- **axe:** no serious or critical violations on every M2 page. That covers all talent profile
+  tabs, My CVs and the CV editor, Settings, and the M2 staff screens (skills catalogue, catalogue
+  terms, moderation, users and role assignment, audit), plus the new Stage 8 screens.
+- **Keyboard-only journeys** for registry search, then giving a reason, then the profile, then a
+  document; and for the youth access history and the export. Focus must stay visible throughout.
+- **Forms:** labelled fields. Errors are linked to their fields and announced, and status messages
+  use live regions.
+- **Closing the D-087 exceptions:**
+  - measured 44 px touch targets on the main controls of every M2 page at 390 px;
+  - an axe scan of the Overview with the unread-review indicator showing.
+
+##### 8.6 Documentation
+- **New `documentation/REGISTRY_GOVERNANCE.md`, covering:**
+  - roles and permissions, and who assigns them;
+  - the procedures for registry access, document verification and responding to a young person's
+    access question;
+  - a catalogue of audit events and what each means;
+  - the visibility rules for audit and the access log;
+  - data export;
+  - privacy and security controls;
+  - operations: assigning and removing roles, reviewing the access log, and retention, which is
+    still open.
+- ARCHITECTURE, this plan, the roadmap and the decision log are updated as each checkpoint lands.
+
+##### Checkpoints (each committed when its tests pass)
+
+| Checkpoint | Content |
+|---|---|
+| 8.1 | Roles and permissions, `rbac.synced`, role-assignment and default-permission tests |
+| 8.2 | Migration 800100, registry endpoints, reasons, denials, rate limits, audit mirroring |
+| 8.3 | Audit visibility, the registry access log, protected-view logging, `me/registry-access` |
+| 8.4 | Data export |
+| 8.5 | Web: staff registry screens, the access-log screen, audit filters, youth access history, export button |
+| 8.6 | Accessibility pass and the D-087 exceptions, Stage 8 browser tests, full regression |
+| 8.7 | REGISTRY_GOVERNANCE.md, the implementation record, documentation |
+
+Database changes reach `ytp` only through the staged approval (D-085). That covers migration 800100,
+and also the role and permission sync, which is a single targeted `RbacSeeder` run, not a broad seed.
+Browser tests run on `ytp_e2e` only after approval naming the migration.
+
+##### Stage 8 acceptance criteria
+1. **Roles.** `registry_officer` and `verification_officer` exist; only a super administrator can
+   assign or remove them; nobody can assign roles to themselves; no default role holds
+   `talent.registry.view`, `talent.registry.documents.view` or `registry.audit.view`, except
+   `registry.audit.view` held by `super_admin`.
+2. **Reasons and logging.** Search, profile access and document access each need a reason
+   category and a reason of 10 to 500 characters, or get a 422 and write nothing. Each granted
+   access writes exactly one entry in the access log and one mirrored audit entry, with actor,
+   role, subject, resource, time, category and reason. Refused attempts are recorded as denied.
+3. **Document access** is refused without `talent.registry.documents.view`; it works only for
+   clean evidence documents, through a 5-minute session-bound link; CVs and referees are never
+   reachable through registry endpoints.
+4. **Protection.** The access log rejects UPDATE, DELETE and TRUNCATE (trigger tests). Registry
+   events are hidden from `audit.view` without `registry.audit.view`, and viewing protected records
+   is itself recorded.
+5. **Youth view.** Young people see each access to their profile or documents with role, time,
+   resource and reason, never the staff account; nobody sees another user's history.
+6. **Export.** The data export contains only the user's data (proved against a second user's
+   data), leaves out file contents and staff identities, and is rate-limited and audited.
+7. **Content filtering.** Registry profile views show only content visible to third parties
+   (moderated items hidden).
+8. **Accessibility.** axe finds no serious or critical violations on every M2 page; keyboard-only
+   registry and export journeys pass; the D-087 exceptions are closed by measurement.
+9. **Gate.** The full browser journey and every M0, M1 and M2 suite pass;
+   REGISTRY_GOVERNANCE.md and the documentation are updated (gate in §8).
 
 
 ### Documents and CVs

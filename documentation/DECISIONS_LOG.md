@@ -1620,3 +1620,28 @@ M2_PLAN §1f.
    limitations listed in D-093 item 4 still apply.
 5. **Stage 8 does not start** until the product owner separately approves its plan (D-091 sets
    its planning requirements).
+
+### D-098 — M2 Stage 8 plan (registry governance and administration)
+**Date:** 2026-12-02 · **Status:** Proposed (for product-owner acceptance)
+The Stage 8 plan is M2_PLAN §1g. It follows the product owner's six scope areas (2026-12-02):
+roles and permissions, audit trail and access log, audit visibility, data export, accessibility
+and documentation. It meets D-091 and keeps D-034, D-040, D-042, D-044 and D-089.
+1. **Reconciled with the records.** D-089 (role names) and D-091 (planning requirements) are
+   applied as written. The original Stage 8 criterion (M2_PLAN §8) is kept and extended. The data
+   export is the young person's own data only; no staff or bulk export in M2 (it would need its own
+   M10 decision).
+2. **Recommended options built into the plan, for confirmation:**
+   - a reason category from a fixed list, in addition to the required reason text;
+   - a new permission `registry.audit.view`, held by `super_admin` only, for the registry access
+     log;
+   - `registry.*` events hidden from general `audit.view`;
+   - viewing protected audit records is itself recorded;
+   - refused registry attempts are recorded;
+   - registry staff never see CVs, referees or consent records;
+   - searches are not listed to the young person;
+   - the export is a JSON file without file contents.
+3. **Unchanged:** least privilege; assignment by a super administrator only; registry access only
+   with a reason, logged and visible to the youth (role, time, reason; never the staff account);
+   append-only records that survive account deletion. Retention stays open under D-027.
+4. **Delivery:** checkpoints 8.1 to 8.7, each committed when its tests pass; migration 800100 and
+   the targeted role sync reach `ytp` only through the staged approval (D-085).
