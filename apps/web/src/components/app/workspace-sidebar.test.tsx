@@ -23,7 +23,7 @@ describe("talent navigation config", () => {
   });
 
   it("marks Overview, My Talent Profile and Account Settings available (Stage 2)", () => {
-    expect(talentNav.filter((i) => i.available).map((i) => i.label)).toEqual(["Overview", "My Talent Profile", "Account Settings"]);
+    expect(talentNav.filter((i) => i.available).map((i) => i.label)).toEqual(["Overview", "My Talent Profile", "My CVs", "Account Settings"]);
   });
 
   it("matches Overview exactly and other sections with their sub-pages", () => {
@@ -52,7 +52,7 @@ describe("WorkspaceSidebar", () => {
     navigation.pathname = "/app/talent";
     render(<WorkspaceSidebar label="Talent workspace" items={talentNav} />);
     const nav = screen.getByRole("navigation", { name: "Talent workspace" });
-    expect(within(nav).getAllByText("Coming soon")).toHaveLength(5);
+    expect(within(nav).getAllByText("Coming soon")).toHaveLength(4);
     expect(within(within(nav).getByRole("link", { name: /Account Settings/ })).queryByText("Coming soon")).toBeNull();
   });
 

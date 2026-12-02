@@ -5,6 +5,9 @@ import type {
   Completeness,
   ConsentEntry,
   CountryOption,
+  CvContent,
+  CvSeries,
+  CvsResponse,
   DocumentsResponse,
   EducationRecord,
   ExperienceRecord,
@@ -52,3 +55,10 @@ export const getModerationSummary = () => adminGet<{ data: { unseen: number } }>
 
 /** M2 Stage 6: the owner's private documents, quota and scanner availability (D-088). */
 export const getDocuments = () => adminGet<DocumentsResponse>("/me/documents");
+
+/** M2 Stage 7: the owner's CVs and the primary CV (D-094). */
+export const getCvs = () => adminGet<CvsResponse>("/me/cvs");
+
+export const getCv = (id: string) => adminGet<{ data: CvSeries }>(`/me/cvs/${encodeURIComponent(id)}`);
+
+export const getCvPreview = (id: string) => adminGet<{ data: CvContent }>(`/me/cvs/${encodeURIComponent(id)}/preview`);

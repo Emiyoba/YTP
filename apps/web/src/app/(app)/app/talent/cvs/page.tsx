@@ -1,19 +1,35 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { ComingSoonModule } from "@/components/app/coming-soon";
-import { WorkspaceHeading } from "@/components/app/workspace-shell";
-import { comingSoon } from "@/lib/talent-nav";
+import { WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
+import { FormMessage } from "@/components/forms/form-parts";
+import { CvsOverview } from "@/components/talent/cvs-overview";
+import { requireUser } from "@/lib/auth/session";
+import { getCvs } from "@/lib/talent-data";
 
-const content = comingSoon.cvs;
+export const metadata: Metadata = { title: "My CVs" };
 
-export const metadata: Metadata = { title: content.title };
-
-/** Talent workspace module, not available yet (D-031). Access is checked by the talent layout. */
+/** My CVs (M2 Stage 7, D-094). Access is checked by the talent layout. */
 export default function TalentCvsPage() {
   return (
     <>
-      <WorkspaceHeading title={content.title} intro="Coming soon" />
-      <ComingSoonModule intro={content.intro} features={content.features} />
+      <WorkspaceHeading title="My CVs" intro="Create CVs from your profile or upload your own. Saved versions never change on their own." />
+      <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+        <Suspense fallback={<WorkspaceLoading />}>
+          <Cvs />
+        </Suspense>
+      </div>
     </>
+  );
+}
+
+async function Cvs() {
+  await requireUser({ next: "/app/talent/cvs" });
+  const cvs = await getCvs();
+
+  return cvs.status === "ok" ? (
+    <CvsOverview initial={cvs.data} />
+  ) : (
+    <FormMessage tone="error">Your CVs could not be loaded. Try again shortly.</FormMessage>
   );
 }

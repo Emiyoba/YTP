@@ -18,7 +18,7 @@ export type TalentNavItem = {
 export const talentNav: readonly TalentNavItem[] = [
   { href: "/app/talent", label: "Overview", icon: "overview", available: true, exact: true },
   { href: "/app/talent/profile", label: "My Talent Profile", icon: "profile", available: true },
-  { href: "/app/talent/cvs", label: "My CVs", icon: "cvs", available: false },
+  { href: "/app/talent/cvs", label: "My CVs", icon: "cvs", available: true },
   { href: "/app/talent/jobs", label: "Jobs & Internships", icon: "jobs", available: false },
   { href: "/app/talent/marketplace", label: "Skills Marketplace", icon: "marketplace", available: false },
   { href: "/app/talent/mentorship", label: "Mentorship", icon: "mentorship", available: false },

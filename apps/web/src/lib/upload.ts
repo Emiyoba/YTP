@@ -18,7 +18,7 @@ function readCookie(name: string): string | null {
 
 type Sent = { status: number; body: Record<string, unknown> };
 
-function send(path: string, field: string, file: File, onProgress?: (percent: number) => void): Promise<Sent> {
+function send(path: string, field: string, file: File, onProgress?: (percent: number) => void, extra: Record<string, string> = {}): Promise<Sent> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${publicApiBaseUrl()}${path}`);
@@ -40,6 +40,7 @@ function send(path: string, field: string, file: File, onProgress?: (percent: nu
     };
     xhr.onerror = () => reject(new TypeError("Network error"));
     const form = new FormData();
+    for (const [name, value] of Object.entries(extra)) form.append(name, value);
     form.append(field, file);
     xhr.send(form);
   });
@@ -49,13 +50,13 @@ function send(path: string, field: string, file: File, onProgress?: (percent: nu
 export async function uploadFile<T = unknown>(
   path: string,
   file: File,
-  { field = "file", onProgress }: { field?: string; onProgress?: (percent: number) => void } = {},
+  { field = "file", onProgress, extra = {} }: { field?: string; onProgress?: (percent: number) => void; extra?: Record<string, string> } = {},
 ): Promise<T> {
   if (!readCookie("XSRF-TOKEN")) await ensureCsrfCookie();
-  let res = await send(path, field, file, onProgress);
+  let res = await send(path, field, file, onProgress, extra);
   if (res.status === 419) {
     await ensureCsrfCookie();
-    res = await send(path, field, file, onProgress);
+    res = await send(path, field, file, onProgress, extra);
   }
   if (res.status < 200 || res.status >= 300) {
     const message =

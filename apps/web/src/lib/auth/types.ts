@@ -406,3 +406,46 @@ export type EvidenceItem = {
   status: DocumentStatus;
   attached_at: string;
 };
+
+/** M2 Stage 7: CVs (D-094). */
+export type CvSectionKey = "experience" | "education" | "certifications" | "skills" | "languages" | "projects" | "links";
+
+export type CvDraft = {
+  contact: { show_email: boolean; show_location: boolean; phone: string | null };
+  headline: string | null;
+  summary: string | null;
+  sections: { key: CvSectionKey; include: boolean; exclude: string[] }[];
+};
+
+export type CvVersionSummary = {
+  id: string;
+  version_number: number;
+  source: "built" | "refreshed" | "duplicated" | "uploaded";
+  created_at: string;
+  is_primary: boolean;
+};
+
+export type CvSeries = {
+  id: string;
+  title: string;
+  kind: "built" | "uploaded";
+  template: "classic" | "modern" | null;
+  draft: CvDraft | null;
+  pending_upload: { name: string; type: string; status: DocumentStatus } | null;
+  versions: CvVersionSummary[];
+  created_at: string;
+  updated_at: string;
+};
+
+export type CvsResponse = { data: CvSeries[]; meta: { limit: number; primary_version_id: string | null } };
+
+/** A CV's content as previewed or saved: copied profile data with labels already applied. */
+export type CvContent = {
+  schema: number;
+  template: "classic" | "modern";
+  title: string;
+  contact: { name: string; email?: string; location?: string; phone?: string };
+  headline: string | null;
+  summary: string | null;
+  sections: { key: CvSectionKey; title: string; items: Record<string, string | boolean | null>[] }[];
+};

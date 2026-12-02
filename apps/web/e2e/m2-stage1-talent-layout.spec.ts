@@ -49,7 +49,7 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     await expect(nav.getByRole("link")).toHaveCount(8);
     for (const s of sections) await expect(nav.getByRole("link", { name: new RegExp(s.label) })).toBeVisible();
     await expect(nav.getByRole("link", { name: /Overview/ })).toHaveAttribute("aria-current", "page");
-    await expect(nav.getByText("Coming soon")).toHaveCount(5); // My Talent Profile opened in Stage 2
+    await expect(nav.getByText("Coming soon")).toHaveCount(4); // My Talent Profile opened in Stage 2, My CVs in Stage 7
 
     // Header and branding unchanged.
     await expect(page.getByRole("banner").getByRole("link", { name: /Youth Talent Portal/ })).toBeVisible();
