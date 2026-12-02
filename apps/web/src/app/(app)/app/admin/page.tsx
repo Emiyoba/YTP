@@ -35,6 +35,16 @@ export default function AdminWorkspacePage() {
               title: "Content moderation",
               description: "Restrict exact wordings in custom entries and decide review requests from users.",
             },
+            hasPermission(user, "talent.registry.view") && {
+              href: "/app/admin/registry",
+              title: "Talent registry",
+              description: "Search young people and open profiles or documents, giving a recorded reason each time.",
+            },
+            hasPermission(user, "registry.audit.view") && {
+              href: "/app/admin/registry/access-log",
+              title: "Registry access log",
+              description: "See every registry search, profile and document access, with the staff account and reason.",
+            },
             hasPermission(user, "audit.view") && {
               href: "/app/admin/audit",
               title: "Audit log",

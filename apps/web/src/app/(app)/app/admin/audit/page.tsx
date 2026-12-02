@@ -32,7 +32,7 @@ function summarise(entry: AuditEntry): string {
 
 async function AuditList({ searchParams }: { searchParams: PageProps<"/app/admin/audit">["searchParams"] }) {
   const params = await searchParams;
-  const filters = { action: first(params.action), subject_id: first(params.subject_id), page: first(params.page) };
+  const filters = { action: first(params.action), subject_id: first(params.subject_id), outcome: first(params.outcome), page: first(params.page) };
   const result = await adminGet<Paginated<AuditEntry>>(`/admin/audit-logs${query(filters)}`);
 
   if (result.status === "forbidden") return <AccessDenied what="the audit log" />;
@@ -41,7 +41,7 @@ async function AuditList({ searchParams }: { searchParams: PageProps<"/app/admin
     <>
       <WorkspaceHeading title="Audit log" intro="Append-only record of sign-ins, account changes and administrative actions. Newest first." />
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-        <form role="search" aria-label="Filter audit log" className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <form role="search" aria-label="Filter audit log" className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
           <div className="space-y-1.5">
             <Label htmlFor="action">Action starts with</Label>
             <Input id="action" name="action" placeholder="e.g. auth. or admin." defaultValue={filters.action} className="h-9" />
@@ -49,6 +49,14 @@ async function AuditList({ searchParams }: { searchParams: PageProps<"/app/admin
           <div className="space-y-1.5">
             <Label htmlFor="subject_id">Account ID</Label>
             <Input id="subject_id" name="subject_id" defaultValue={filters.subject_id} className="h-9" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="outcome">Outcome</Label>
+            <select id="outcome" name="outcome" defaultValue={filters.outcome ?? ""} className="h-9 w-full rounded-md border bg-background px-2 text-sm">
+              <option value="">Any outcome</option>
+              <option value="granted">Granted</option>
+              <option value="denied">Denied</option>
+            </select>
           </div>
           <Button type="submit">Filter</Button>
         </form>

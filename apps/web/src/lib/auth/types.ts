@@ -463,3 +463,46 @@ export type RefereeRecord = {
   permission_confirmed_at: string;
   position: number;
 };
+
+/** M2 Stage 8 (D-098): registry governance. */
+export type RegistryReason = { reason_category: string; reason: string };
+export type RegistrySearchResult = { id: string; name: string; province: string | null; joined: string };
+export type RegistryDocument = { id: string; name: string; type: string; size_bytes: number; uploaded_at: string };
+export type RegistryProfileView = {
+  user_id: string;
+  name: string;
+  account_status: string;
+  joined: string;
+  profile: {
+    category: string;
+    headline: string | null;
+    bio: string | null;
+    province: string | null;
+    town: string | null;
+    availability: string;
+    visibility: string;
+  } | null;
+  sections: Record<string, Record<string, string | boolean | null>[]>;
+  documents?: RegistryDocument[];
+};
+export type RegistryAccessEntry = {
+  id: string;
+  actor: { id: string; name: string | null; email: string | null };
+  actor_role: string | null;
+  subject: { id: string; name: string | null } | null;
+  resource_type: "search" | "profile" | "document";
+  resource_id: string | null;
+  reason_category: string | null;
+  reason: string | null;
+  outcome: "granted" | "denied";
+  created_at: string;
+};
+export type MyRegistryAccess = {
+  id: string;
+  role: string;
+  resource: string;
+  resource_type: "profile" | "document";
+  reason_category: string | null;
+  reason: string | null;
+  accessed_at: string;
+};

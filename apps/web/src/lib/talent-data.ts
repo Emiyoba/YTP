@@ -14,6 +14,7 @@ import type {
   LinkRecord,
   OwnerAppealsResponse,
   PrivacyState,
+  MyRegistryAccess,
   ProjectRecord,
   RefereeRecord,
   ReferenceOption,
@@ -66,3 +67,7 @@ export const getCvPreview = (id: string) => adminGet<{ data: CvContent }>(`/me/c
 
 /** M2 Stage 7.6: the owner's referees (D-096). */
 export const getReferees = () => adminGet<{ data: RefereeRecord[]; limit: number }>("/me/talent/referees");
+
+/** M2 Stage 8.3: who has accessed my profile or documents (role, time, reason; D-091, D-098). */
+export const getMyRegistryAccess = () =>
+  adminGet<{ data: MyRegistryAccess[]; meta: { current_page: number; last_page: number; total: number } }>("/me/registry-access");
