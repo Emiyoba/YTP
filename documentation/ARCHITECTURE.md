@@ -168,6 +168,21 @@ writing to another module's tables.
 - Evidence links (`talent_evidence`) attach a user's clean documents to their own education,
   certification, experience and project records; a linked document cannot be deleted.
 
+### 4.5a CVs
+
+**Built in M2 Stage 7** (D-033, D-041, D-090, D-094, D-095; module `app/Modules/Cvs`):
+
+- A CV series is built from the profile (a draft that selects sections and items, with its own
+  headline, summary and opt-in contact details) or holds uploaded PDF or DOCX files.
+- Saved versions are immutable copies: the database refuses every update, assigns version numbers
+  in order and never reuses them; content is stored as exact `json` text with its SHA-256.
+- PDFs are rendered on download from the saved copy with dompdf (Classic and Modern templates;
+  no remote resources, PHP or JavaScript; every value escaped), through a signed, session-bound link.
+- Uploaded files go through the Stage 6 scanning lifecycle; only a clean file becomes a version.
+  DOCX files with macros are refused. CV files never appear in the Documents tab or as evidence.
+- The primary CV is a pointer to one of the user's own versions, cleared (never moved) when that
+  version is deleted.
+
 ### 4.6 Audit
 
 Append-only `audit_logs`: actor, action, subject, before/after, IP, user agent,

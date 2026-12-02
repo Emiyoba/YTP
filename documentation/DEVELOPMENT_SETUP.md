@@ -115,7 +115,14 @@ script, which points the API, queue and scheduler at the disposable database
 powershell -ExecutionPolicy Bypass -File infrastructure\scripts\run-e2e-isolated.ps1
 # one suite only, for example the Stage 6 documents journeys:
 powershell -ExecutionPolicy Bypass -File infrastructure\scripts\run-e2e-isolated.ps1 -Grep "M2 Stage 6"
+# Stage 7 CV journeys (build, preview, save, PDF download, upload):
+powershell -ExecutionPolicy Bypass -File infrastructure\scripts\run-e2e-isolated.ps1 -Grep "M2 Stage 7"
 ```
+
+On a development host with little free memory, a single run of the whole suite may be stopped
+part-way. Run it in groups with `-Grep` instead (for example `"M1 user journey|M2 Stage 1:"`);
+if a run is interrupted, switch the API, queue and scheduler back with `docker compose up -d api
+queue scheduler` and `docker compose restart nginx`.
 
 The Stage 6 suite uses the real queue worker and ClamAV. One test stops the
 `clamav` container to show that uploads fail closed, then starts it again and

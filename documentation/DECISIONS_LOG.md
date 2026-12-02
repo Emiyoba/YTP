@@ -1550,3 +1550,33 @@ The Stage 7 plan is M2_PLAN §1f. It meets D-090 and keeps D-033, D-035, D-041 a
    link.
 5. Checkpoints 7.1 to 7.5 are implemented and committed when their tests pass (owner instruction,
    2026-12-02). Migration 700100 reaches `ytp` only through the staged approval (D-085).
+
+### D-095 — M2 Stage 7 implementation record (CVs)
+**Date:** 2026-12-02 · **Status:** Proposed (implementation record, for product-owner acceptance)
+Records how checkpoints 7.1 to 7.5 implement D-094 and M2_PLAN §1f, including where the
+implementation differs from the plan's wording.
+1. **Two migrations, not one.** 700100 creates `cvs`, `cv_versions` and `talent_primary_cv` with
+   their guards. 700200 (uploaded CVs) widens the `documents` type checks by purpose (evidence: PDF,
+   JPG, PNG; CVs: PDF, DOCX), clears a CV's pointer when a failed upload's reservation is removed,
+   and makes the evidence guard refuse CV files. Migration 600100 is unchanged.
+2. **Exact snapshots.** Version content is stored as `json`, not `jsonb`, so the exact saved text
+   is kept and always matches its SHA-256; every update is refused by the database.
+3. **Refresh.** The draft lists the items left out, so new profile items appear in the draft
+   automatically; "Update from my profile" drops left-out items that no longer exist. Saved
+   versions never change.
+4. **Moderation.** A CV is shown to others, so custom skills and languages pass through the
+   mandatory moderation filter (D-076, D-077): restricted wording never reaches a CV.
+5. **Uploaded CVs.** A DOCX must be a Word document whose archive entry names contain no macro or
+   embedded binary parts (checked without extracting); ClamAV also alerts on OLE2 macros
+   (`AlertOLE2Macros yes`). Uploaded versions plus files still being checked stay within 10 per
+   user. A failed or removed upload is replaced by the next upload.
+6. **Downloads.** Built versions are rendered on download from their snapshot (never stored), with
+   dompdf `v3.1.6`; uploaded versions stream their file. Both use the signed, session-bound link
+   and a separate rate limit of 20 a minute. nginx limits the CV upload routes to 6 MB.
+7. **Web.** My CVs is available in the Talent sidebar (no new dashboard cards); the editor keeps
+   the item details read-only and points to My Talent Profile for changes.
+8. **Evidence on 2026-12-02:** API regression 665 passed on `ytp_test`; web lint, typecheck, 215
+   tests and the production build pass; Stage 7 browser suite 5 of 5 and the full browser
+   regression 76 of 76 (in groups) on `ytp_e2e` with the real queue, MinIO and ClamAV.
+9. Migrations 700100 and 700200 are applied to `ytp_e2e` (approved, 2026-12-02); they are **not**
+   applied to `ytp`, which needs the staged approval (D-085).

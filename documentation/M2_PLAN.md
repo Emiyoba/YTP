@@ -1238,6 +1238,12 @@ After 6.5, the two migrations are applied to `ytp` through the staged approval (
 > **Status:** proposed (D-094, 2026-12-02); implementation by checkpoints 7.1 to 7.5. Builds on D-033,
 > D-035, D-039, D-041, D-068, D-088 and D-090. Where this subsection is more specific than
 > "Documents and CVs" below, §2 or §4, it prevails for Stage 7.
+>
+> **Implementation (2026-12-02):** checkpoints 7.1 to 7.5 are committed; how they implement this
+> subsection, and where they differ from its wording, is recorded in D-095 (for example migration
+> 700200 and version content stored as exact `json` text). Migrations 700100 and 700200 are tested
+> on `ytp_test` and applied to `ytp_e2e`; they are not yet applied to `ytp` (D-085). Formal
+> acceptance of Stage 7 is pending.
 
 **Owner decisions (2026-12-02):**
 - **Editing:** a built CV selects sections and individual profile items, orders its sections, and
