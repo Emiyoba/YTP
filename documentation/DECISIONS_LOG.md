@@ -1739,6 +1739,10 @@ Applies D-083 to what people see. Persisted identifiers and historical records a
    - The role display names stored in `ytp` change only when the role sync (`RbacSeeder`) is run
      there, through the staged approval (D-085). Until then, the admin screens on `ytp` show the
      old role names. The workspace name comes from configuration and changes immediately.
+   - **Done 2026-12-03:** with the product owner's approval, the role sync was run on `ytp` after a
+     verified backup (`ytp-before-role-names-20261202T232013Z.dump`, SHA-256 `32318e75…4045f9`).
+     Only the three role names changed; users and row counts are unchanged. The sync records
+     permission changes only, so this rename has no audit entry.
 5. **Checks:** API Identity, Registry and catalogue tests pass (120); web lint, typecheck and 223
    unit tests pass. The browser regression was not re-run for this text-only change, at the
    product owner's instruction (2026-12-03).
