@@ -1039,8 +1039,9 @@ applying them to `ytp` needs separate approval after a verified backup. No new d
 >
 > **Implementation (2026-12-02):** checkpoints 6.1 to 6.5 are committed; how they implement this
 > subsection, and where they differ from its wording (for example the quota lock in upload step 3),
-> is recorded in D-092. Migrations 600100 and 600200 are tested on `ytp_test` and applied to
-> `ytp_e2e`; they are not yet applied to `ytp` (D-085). Formal acceptance of Stage 6 is pending.
+> is recorded in D-092 (accepted). Migrations 600100 and 600200 are tested on `ytp_test` and applied
+> to `ytp_e2e` and, through the staged approval (D-085), to `ytp`. Formal acceptance of Stage 6 is
+> pending.
 
 **Accepted basis (unchanged):**
 - D-038: fail closed;

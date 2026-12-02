@@ -1476,7 +1476,7 @@ starts. Builds on D-034, D-040, D-042 and D-089.
    preserved (D-034, D-042, D-089).
 
 ### D-092 — M2 Stage 6 implementation record (documents and evidence)
-**Date:** 2026-12-02 · **Status:** Proposed (implementation record, for product-owner acceptance)
+**Date:** 2026-12-02 · **Status:** Accepted (product owner), 2026-12-02
 Records how checkpoints 6.2 to 6.5 implement D-088, including where the implementation differs
 from the wording of M2_PLAN §1e. D-088 itself is unchanged.
 1. **Quota lock.** The upload reserves quota under a row lock on the owner's `users` row instead of
@@ -1506,7 +1506,10 @@ from the wording of M2_PLAN §1e. D-088 itself is unchanged.
    account deletion screen yet (retention policy pending), so the account-deletion journey is
    verified through the same service the e2e cleanup uses. Evidence on 2026-12-02: the Stage 6
    browser suite passed 8 of 8 on `ytp_e2e` with the real queue worker, MinIO and ClamAV. The
-   full browser regression (71 tests) could not finish on the development host, which ran out of
-   memory; 17 tests had passed, none had failed. It is to be re-run before Stage 6 is accepted.
+   full browser regression (71 tests) then passed 71 of 71, run in groups because a single run
+   could not finish on the development host for lack of memory.
 8. Migrations 600100 and 600200 are tested on `ytp_test` and applied to `ytp_e2e` (approved for
-   e2e runs, 2026-12-02). They are **not** applied to `ytp`; that needs the staged approval (D-085).
+   e2e runs, 2026-12-02). They were applied to `ytp` on 2026-12-02 through the staged approval
+   (D-085): a verified backup (`ytp-before-600100-600200-20261202T143453Z.dump`, SHA-256
+   `b5e42ef4…7af0ee`), then exactly these two files (batch 8). Users and audit entries are
+   unchanged; the schema matches `ytp_e2e`.
