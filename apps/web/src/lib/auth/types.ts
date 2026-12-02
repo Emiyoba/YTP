@@ -145,6 +145,8 @@ export type EducationRecord = {
   description: string | null;
   position: number;
   verification: Verification;
+  /** Supporting documents attached by the owner (M2 Stage 6.3). */
+  evidence?: EvidenceItem[];
 };
 
 /** Stage 5.1: an experience record (D-084). Always self-declared in M2 (D-051). */
@@ -160,6 +162,8 @@ export type ExperienceRecord = {
   description: string | null;
   position: number;
   verification: Verification;
+  /** Supporting documents attached by the owner (M2 Stage 6.3). */
+  evidence?: EvidenceItem[];
 };
 
 /** Stage 5.2: a project, portfolio item or achievement (D-084). No verification. */
@@ -173,6 +177,8 @@ export type ProjectRecord = {
   end_date: string | null;
   url: string | null;
   position: number;
+  /** Supporting documents attached by the owner (M2 Stage 6.3). */
+  evidence?: EvidenceItem[];
 };
 
 /** Stage 5.3: a profile link (D-084). https only. */
@@ -195,6 +201,8 @@ export type CertificationRecord = {
   credential_url: string | null;
   position: number;
   verification: Verification;
+  /** Supporting documents attached by the owner (M2 Stage 6.3). */
+  evidence?: EvidenceItem[];
 };
 
 /** Stage 4.1: a catalogue skill returned by search (D-056). */
@@ -365,4 +373,36 @@ export type RedactionRequestView = {
   decided_at: string | null;
   decision_rationale: string | null;
   approval_available: boolean | null;
+};
+
+/** M2 Stage 6: a private document's security-check state (D-038). Only `clean` is usable. */
+export type DocumentStatus = "pending" | "clean" | "infected" | "failed";
+
+/** A private document as listed to its owner (D-088). Never includes storage keys or hashes. */
+export type DocumentItem = {
+  id: string;
+  name: string;
+  type: "pdf" | "jpg" | "png";
+  size_bytes: number;
+  status: DocumentStatus;
+  uploaded_at: string;
+  checked_at: string | null;
+  used_in: { record_type: EvidenceRecordType; record_id: string }[];
+};
+
+export type DocumentsResponse = {
+  data: DocumentItem[];
+  meta: { used_bytes: number; limit_bytes: number; scanner_available: boolean };
+};
+
+export type EvidenceRecordType = "education" | "certification" | "experience" | "project";
+
+/** A supporting document attached to one of the owner's records (Stage 6.3). */
+export type EvidenceItem = {
+  document_id: string;
+  name: string;
+  type: "pdf" | "jpg" | "png";
+  size_bytes: number;
+  status: DocumentStatus;
+  attached_at: string;
 };

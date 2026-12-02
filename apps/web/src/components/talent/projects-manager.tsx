@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { Field, FormMessage } from "@/components/forms/form-parts";
 import { ExternalLink, RecordActions, formatMonth, moved } from "@/components/talent/record-parts";
+import { SupportingDocuments } from "@/components/talent/supporting-documents";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ApiError, api, describeError } from "@/lib/api-client";
@@ -99,6 +100,7 @@ export function ProjectsManager({ initial, limit }: { initial: ProjectRecord[]; 
                     </ExternalLink>
                   </p>
                 )}
+                <SupportingDocuments collection="projects" recordId={r.id} recordLabel={r.title} initial={r.evidence} />
                 <div className="mt-3">
                   <RecordActions
                     label={r.title}

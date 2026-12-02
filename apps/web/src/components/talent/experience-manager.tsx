@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { Field, FormMessage } from "@/components/forms/form-parts";
 import { RecordActions, VerificationBadge, formatMonth, moved, selfDeclaredText } from "@/components/talent/record-parts";
+import { SupportingDocuments } from "@/components/talent/supporting-documents";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ApiError, api, describeError } from "@/lib/api-client";
@@ -103,6 +104,7 @@ export function ExperienceManager({ initial, limit }: { initial: ExperienceRecor
                   </div>
                   <VerificationBadge verification={r.verification} title={selfDeclaredText.badgeTitle} />
                 </div>
+                <SupportingDocuments collection="experiences" recordId={r.id} recordLabel={name} initial={r.evidence} />
                 <div className="mt-3">
                   <RecordActions
                     label={name}

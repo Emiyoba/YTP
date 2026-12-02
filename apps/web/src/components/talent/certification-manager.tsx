@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { Field, FormMessage } from "@/components/forms/form-parts";
 import { RecordActions, VerificationBadge, formatMonth, moved, selfDeclaredNote } from "@/components/talent/record-parts";
+import { SupportingDocuments } from "@/components/talent/supporting-documents";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ApiError, api, describeError } from "@/lib/api-client";
@@ -103,6 +104,7 @@ export function CertificationManager({ initial, limit }: { initial: Certificatio
                   <VerificationBadge verification={r.verification} />
                 </div>
               </div>
+              <SupportingDocuments collection="certifications" recordId={r.id} recordLabel={`${r.name}, ${r.issuer}`} initial={r.evidence} />
               <div className="mt-3">
                 <RecordActions
                   label={`${r.name}, ${r.issuer}`}

@@ -5,6 +5,7 @@ import type {
   Completeness,
   ConsentEntry,
   CountryOption,
+  DocumentsResponse,
   EducationRecord,
   ExperienceRecord,
   LinkRecord,
@@ -48,3 +49,6 @@ export const getProfileLanguages = () => adminGet<{ data: TalentLanguageEntry[];
 /** The owner's own reviews (checkpoint 4.3 P6b). */
 export const getOwnerAppeals = () => adminGet<OwnerAppealsResponse>("/me/moderation/appeals");
 export const getModerationSummary = () => adminGet<{ data: { unseen: number } }>("/me/moderation/summary");
+
+/** M2 Stage 6: the owner's private documents, quota and scanner availability (D-088). */
+export const getDocuments = () => adminGet<DocumentsResponse>("/me/documents");
