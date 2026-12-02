@@ -251,7 +251,9 @@ test.describe.serial("M2 Stage 7: CVs", () => {
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
-    const box = await page.getByRole("button", { name: "Save as new version" }).boundingBox();
+    const save = page.getByRole("button", { name: "Save as new version" });
+    await expect(save).toBeVisible(); // the editor streams in after the heading
+    const box = await save.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     await page.screenshot({ path: path.join(EVIDENCE, "cv-editor-390.png"), fullPage: true });
   });
