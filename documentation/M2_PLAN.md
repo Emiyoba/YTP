@@ -1235,7 +1235,7 @@ After 6.5, the two migrations are applied to `ytp` through the staged approval (
 
 #### 1f. Stage 7: CVs, immutable versions and PDF (D-090, D-094)
 
-> **Status:** proposed (D-094, 2026-12-02); implementation by checkpoints 7.1 to 7.5. Builds on D-033,
+> **Status:** accepted (D-094, 2026-12-02); implementation by checkpoints 7.1 to 7.5. Builds on D-033,
 > D-035, D-039, D-041, D-068, D-088 and D-090. Where this subsection is more specific than
 > "Documents and CVs" below, §2 or §4, it prevails for Stage 7.
 >

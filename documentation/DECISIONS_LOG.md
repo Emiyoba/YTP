@@ -1533,7 +1533,7 @@ from the wording of M2_PLAN §1e. D-088 itself is unchanged.
    planning requirements).
 
 ### D-094 — M2 Stage 7 plan (CVs, immutable versions and PDF)
-**Date:** 2026-12-02 · **Status:** Proposed (plan; owner choices below made 2026-12-02)
+**Date:** 2026-12-02 · **Status:** Accepted (product owner), 2026-12-02
 The Stage 7 plan is M2_PLAN §1f. It meets D-090 and keeps D-033, D-035, D-041 and D-088.
 1. **Owner choices (2026-12-02):** a built CV selects profile sections and items and has its own
    headline and summary, while item details always come from the profile; the name is always
