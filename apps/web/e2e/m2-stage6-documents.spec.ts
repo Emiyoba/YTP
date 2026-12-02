@@ -43,6 +43,9 @@ async function expectNoSeriousA11yIssues(page: Page, name: string) {
 }
 
 async function upload(page: Page, name: string, buffer: Buffer, mimeType = "application/octet-stream") {
+  // The page is server-rendered first: wait until its scripts have loaded and attached their handlers,
+  // or a file chosen too early is ignored (a test timing race, not a product behaviour).
+  await page.waitForLoadState("networkidle");
   await page.locator("#document-file").setInputFiles({ name, mimeType, buffer });
 }
 
