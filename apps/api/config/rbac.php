@@ -50,6 +50,10 @@ return [
         'content.moderate' => 'Restrict exact custom wordings, decide appeals and request redactions (checkpoint 4.3, D-075)',
         'moderation.redaction.approve' => 'Approve or reject a redaction requested by someone else (two-person control, D-077)',
         'privacy.records.view' => 'View privacy and consent events in the audit log (reserved; held by no role by default)',
+        // M2 Stage 8 (D-034, D-042, D-089, D-091, D-098): registry governance. Held by no existing role by default.
+        'talent.registry.view' => 'Search the talent registry and open profiles, with a recorded reason each time (D-098)',
+        'talent.registry.documents.view' => 'Open clean supporting documents of young people from the registry, with a recorded reason each time (D-098)',
+        'registry.audit.view' => 'View the registry access log, including which staff account made each access (D-098)',
     ],
 
     'roles' => [
@@ -118,6 +122,26 @@ return [
             'requestable' => false,
             'permissions' => ['workspace.admin.access', 'skills.catalogue.manage'],
         ],
+        // D-089, D-098: registry roles. Staff-workspace roles, so only a super administrator assigns or removes
+        // them, never to themselves. Every registry access needs a reason and is shown to the young person.
+        'registry_officer' => [
+            'name' => 'Registry Officer',
+            'description' => 'Searches the talent registry and opens profiles, giving a reason each time',
+            'workspace' => 'admin',
+            'rank' => 50,
+            'self_registrable' => false,
+            'requestable' => false,
+            'permissions' => ['workspace.admin.access', 'talent.registry.view'],
+        ],
+        'verification_officer' => [
+            'name' => 'Verification Officer',
+            'description' => 'Opens profiles and clean supporting documents to verify them, giving a reason each time',
+            'workspace' => 'admin',
+            'rank' => 50,
+            'self_registrable' => false,
+            'requestable' => false,
+            'permissions' => ['workspace.admin.access', 'talent.registry.view', 'talent.registry.documents.view'],
+        ],
         'iaz_admin' => [
             'name' => 'IAZ Administrator',
             'description' => 'Manages user accounts, non-staff roles and role requests',
@@ -134,7 +158,7 @@ return [
             'rank' => 100,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view'],
         ],
     ],
 
