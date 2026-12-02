@@ -95,7 +95,7 @@ export function WorkspaceSidebar({ label, items }: { label: string; items: reado
 
       <div className="flex items-center gap-3 border-b bg-background px-4 py-2 lg:hidden">
         <Sheet>
-          <SheetTrigger className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2")}>
+          <SheetTrigger className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11 gap-2 px-3")}>
             <MenuIcon aria-hidden="true" className="size-4" />
             Menu
           </SheetTrigger>

@@ -155,6 +155,12 @@ test.describe.serial("Checkpoint 4.3 P8: moderation journey", () => {
     const page = await signedIn(browser, youth, /\/app\/talent$/);
     await page.setViewportSize(DESKTOP);
     await expect(page.getByRole("link", { name: "View your reviews" })).toBeVisible();
+    // Closes the D-087 exception (Stage 8, D-098): the Overview is scanned with the unread-review indicator showing.
+    await expectNoSeriousA11yIssues(page, "Overview (unread-review indicator visible)");
+    await page.setViewportSize(MOBILE);
+    await expect(page.getByRole("link", { name: "View your reviews" })).toBeVisible();
+    await expectNoSeriousA11yIssues(page, "Overview (unread-review indicator visible, mobile)");
+    await page.setViewportSize(DESKTOP);
     await page.goto("/app/talent/profile/skills");
     await expect(page.getByText(/This entry was reviewed and approved for visibility/)).toBeVisible();
 
@@ -197,15 +203,18 @@ test.describe.serial("Checkpoint 4.3 P8: moderation journey", () => {
     await form.getByRole("button", { name: "Send request" }).click();
     await expect(mod.getByText(`Case ${reference}: redaction requested.`)).toBeVisible();
 
-    // The requester cannot approve their own request.
-    await mod.goto("/app/admin/moderation/redactions");
+    // The requester cannot approve their own request. Waiting requests are listed oldest first, so the
+    // new one is on the last page (earlier runs leave waiting requests in ytp_e2e).
+    const lastPage = async (p: Page) =>
+      (await (await apiCall(p, "GET", `${API}/admin/moderation/redaction-requests?status=pending`)).json()).meta.last_page as number;
+    await mod.goto(`/app/admin/moderation/redactions?page=${await lastPage(mod)}`);
     const own = mod.getByRole("list", { name: "Redaction requests" }).getByRole("listitem").filter({ hasText: reference });
     await expect(own.getByRole("button", { name: /Approve redaction/ })).toHaveCount(0);
     await expectNoSeriousA11yIssues(mod, "Moderation: redaction requests");
     await mod.context().close();
 
     const su = await signedIn(browser, loadState().admin, /\/app\/admin$/);
-    await su.goto("/app/admin/moderation/redactions");
+    await su.goto(`/app/admin/moderation/redactions?page=${await lastPage(su)}`);
     const pending = su.getByRole("list", { name: "Redaction requests" }).getByRole("listitem").filter({ hasText: reference });
     await pending.getByRole("button", { name: `Approve redaction for case ${reference}` }).click();
     const decide = su.getByRole("form", { name: "Approve the redaction" });

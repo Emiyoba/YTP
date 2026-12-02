@@ -138,3 +138,21 @@
     @apply font-sans;
   }
 }
+/*
+ * Touch targets (M2 Stage 8, D-087, D-098): on phone-width screens every button and form control in the
+ * page's main area is at least 44 px high (and buttons 44 px wide), whatever size variant it uses.
+ * Checkboxes and radios are excluded: their labels are the target. Desktop sizes are unchanged.
+ */
+@layer base {
+  @media (max-width: 639.98px) {
+    main button,
+    main select,
+    main textarea,
+    main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]) {
+      min-height: 44px;
+    }
+    main button {
+      min-width: 44px;
+    }
+  }
+}
