@@ -90,6 +90,9 @@ export function LogoutButton({ variant = "ghost", className }: { variant?: "ghos
     }
     router.replace("/login");
     router.refresh();
+    // Next.js keeps left pages hidden with their state (cacheComponents), so this header can come
+    // back after the next sign-in in the same tab: it must not come back disabled.
+    setPending(false);
   }
 
   return (

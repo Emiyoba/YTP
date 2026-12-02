@@ -13,6 +13,7 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
 const { ApiError } = await import("@/lib/api-client");
 const { LoginForm } = await import("./login-form");
 const { RegisterForm, accountTypes, approvalRoles } = await import("./register-form");
+const { LogoutButton } = await import("./verification");
 
 function fill(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -130,5 +131,34 @@ describe("RegisterForm", () => {
     expect(await screen.findByText("The email has already been taken.")).toBeInTheDocument();
     expect(screen.getByText("That account type cannot be chosen at registration.")).toBeInTheDocument();
     expect(screen.getByLabelText("Email address")).toHaveAttribute("aria-invalid", "true");
+  });
+});
+
+describe("LogoutButton", () => {
+  beforeEach(() => post.mockReset());
+
+  it("signs out, goes to the login page and is usable again if the page comes back", async () => {
+    let finish: (value: unknown) => void = () => {};
+    const pending = new Promise((resolve) => {
+      finish = resolve;
+    });
+    post.mockReturnValueOnce(pending);
+    render(<LogoutButton />);
+    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+    expect(screen.getByRole("button", { name: "Logging out…" })).toBeDisabled();
+
+    finish({});
+    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/login"));
+    expect(post).toHaveBeenCalledWith("/auth/logout");
+    // Next.js may restore this header after the next sign-in: it must not stay disabled.
+    expect(await screen.findByRole("button", { name: "Log out" })).toBeEnabled();
+  });
+
+  it("still leaves the app when the sign-out request fails", async () => {
+    post.mockRejectedValueOnce(new Error("offline"));
+    render(<LogoutButton />);
+    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/login"));
+    expect(await screen.findByRole("button", { name: "Log out" })).toBeEnabled();
   });
 });
