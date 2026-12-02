@@ -2,8 +2,10 @@
 
 namespace App\Modules\Cvs\Models;
 
+use App\Modules\Documents\Models\Document;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -45,6 +47,12 @@ class Cv extends Model
     protected function casts(): array
     {
         return ['draft' => 'array', 'next_version_number' => 'integer'];
+    }
+
+    /** @return BelongsTo<Document, $this> an uploaded file still being checked (or failed/removed), uploaded CVs only */
+    public function pendingDocument(): BelongsTo
+    {
+        return $this->belongsTo(Document::class, 'pending_document_id');
     }
 
     /** @return HasMany<CvVersion, $this> */

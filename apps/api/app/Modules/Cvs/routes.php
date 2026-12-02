@@ -6,6 +6,7 @@
 */
 
 use App\Modules\Cvs\Http\Controllers\CvController;
+use App\Modules\Cvs\Http\Controllers\CvUploadController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.manage'])->name('api.v1.cvs.')->group(function () {
@@ -27,6 +28,10 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
         Route::delete('me/cvs/{cv}/versions/{version}', [CvController::class, 'destroyVersion'])
             ->whereUuid('cv')->whereNumber('version')->name('versions.destroy');
     });
+
+    // Uploaded CVs (7.3): checked for viruses before they become a version.
+    Route::post('me/cvs/upload', [CvUploadController::class, 'store'])->middleware('throttle:documents-upload')->name('upload');
+    Route::post('me/cvs/{cv}/upload', [CvUploadController::class, 'storeVersion'])->whereUuid('cv')->middleware('throttle:documents-upload')->name('upload.version');
 
     // Downloads (7.2): a 5-minute signed link that also requires the owner's session.
     Route::post('me/cvs/{cv}/versions/{version}/download', [CvController::class, 'download'])

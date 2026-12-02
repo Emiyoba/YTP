@@ -23,6 +23,12 @@ class CvResource extends JsonResource
             'kind' => $cv->kind,
             'template' => $cv->template,
             'draft' => $cv->draft,
+            // Uploaded CVs: the latest file while it is checked, or why it did not become a version.
+            'pending_upload' => $cv->pendingDocument && $cv->pendingDocument->deleted_at === null ? [
+                'name' => $cv->pendingDocument->original_name,
+                'type' => $cv->pendingDocument->extension,
+                'status' => $cv->pendingDocument->scan_status,
+            ] : null,
             'versions' => $cv->versions->map(function ($version) use ($primary) {
                 $resource = new CvVersionResource($version);
                 $resource->primaryVersionId = $primary;

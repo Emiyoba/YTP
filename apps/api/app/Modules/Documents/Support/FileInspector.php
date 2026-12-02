@@ -13,9 +13,10 @@ use Illuminate\Http\UploadedFile;
 final class FileInspector
 {
     /**
+     * @param  string  $set  `types` (evidence: PDF, JPG, PNG) or `cv_types` (uploaded CVs: PDF, DOCX)
      * @return array{extension: string, mime: string}|null the canonical type, or null when the file is not acceptable
      */
-    public static function detect(UploadedFile $file): ?array
+    public static function detect(UploadedFile $file, string $set = 'types'): ?array
     {
         $extension = strtolower((string) $file->getClientOriginalExtension());
         $path = $file->getRealPath();
@@ -23,19 +24,49 @@ final class FileInspector
             return null;
         }
 
-        foreach (config('documents.types') as $canonical => $type) {
+        foreach (config("documents.{$set}") as $canonical => $type) {
             if (! in_array($extension, $type['extensions'], true)) {
                 continue;
             }
             $detected = (new \finfo(FILEINFO_MIME_TYPE))->file($path);
             $head = (string) file_get_contents($path, false, null, 0, strlen($type['signature']));
+            if ($detected !== $type['mime'] || $head !== $type['signature']) {
+                return null;
+            }
+            if ($canonical === 'docx' && ! self::isPlainWordDocument($path)) {
+                return null;
+            }
 
-            return $detected === $type['mime'] && $head === $type['signature']
-                ? ['extension' => $canonical, 'mime' => $type['mime']]
-                : null;
+            return ['extension' => $canonical, 'mime' => $type['mime']];
         }
 
         return null;
+    }
+
+    /**
+     * A DOCX must be a Word document without macros or embedded controls. Only the archive's
+     * entry names are read (its central directory); nothing is extracted or decompressed.
+     */
+    public static function isPlainWordDocument(string $path): bool
+    {
+        $zip = new \ZipArchive;
+        if ($zip->open($path, \ZipArchive::RDONLY) !== true) {
+            return false;
+        }
+        try {
+            $hasDocument = false;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = strtolower((string) $zip->getNameIndex($i));
+                if (preg_match('#(^|/)vbaproject\.bin$|(^|/)vbadata\.xml$|(^|/)activex/|\.bin$#', $name)) {
+                    return false;
+                }
+                $hasDocument = $hasDocument || $name === 'word/document.xml';
+            }
+
+            return $hasDocument && $zip->numFiles <= 1000;
+        } finally {
+            $zip->close();
+        }
     }
 
     /**

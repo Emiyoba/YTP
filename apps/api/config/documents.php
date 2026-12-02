@@ -31,6 +31,17 @@ return [
         'png' => ['mime' => 'image/png', 'signature' => "\x89PNG\r\n\x1A\n", 'extensions' => ['png']],
     ],
 
+    // Uploaded CVs (Stage 7, M2_PLAN §4 and §1f): PDF or Word (DOCX). A DOCX must look like a Word
+    // document and contain no macros; its archive entry names are checked, nothing is extracted.
+    'cv_types' => [
+        'pdf' => ['mime' => 'application/pdf', 'signature' => '%PDF-', 'extensions' => ['pdf']],
+        'docx' => [
+            'mime' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'signature' => "PK\x03\x04",
+            'extensions' => ['docx'],
+        ],
+    ],
+
     'max_file_bytes' => 5 * 1024 * 1024,      // 5 MB per file (D-039)
     'quota_bytes' => 50 * 1024 * 1024,        // 50 MB per user: pending, clean and failed (D-088)
     'uploads_per_minute' => 10,

@@ -42,7 +42,7 @@ class EvidenceLinks
 
         return DB::transaction(function () use ($user, $type, $model, $recordId, $documentId) {
             $record = $model::where('user_id', $user->id)->whereKey($recordId)->lockForUpdate()->firstOrFail();
-            $document = Document::where('user_id', $user->id)->whereNull('deleted_at')->whereKey($documentId)->lockForUpdate()->firstOrFail();
+            $document = Document::where('user_id', $user->id)->where('purpose', 'evidence')->whereNull('deleted_at')->whereKey($documentId)->lockForUpdate()->firstOrFail();
             if (! $document->isUsable()) {
                 abort(409, 'Only documents that passed the security check can be attached.');
             }

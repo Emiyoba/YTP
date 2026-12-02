@@ -7,6 +7,7 @@ use App\Modules\Audit\AuditLogger;
 use App\Modules\Documents\Jobs\ScanDocument;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Support\FileInspector;
+use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -34,8 +35,11 @@ class DocumentService
      * then the scan is queued. Nothing over quota ever reaches storage.
      *
      * @param  array{extension: string, mime: string}  $type  from FileInspector::detect()
+     * @param  string  $purpose  `evidence` (the Documents tab) or `cv` (an uploaded CV, Stage 7)
+     * @param  (Closure(Document): void)|null  $withReservation  runs inside the reservation's transaction
+     *                                                           (for example to link a CV to the file before its scan is queued)
      */
-    public function upload(User $user, UploadedFile $file, array $type): Document
+    public function upload(User $user, UploadedFile $file, array $type, string $purpose = 'evidence', ?Closure $withReservation = null): Document
     {
         $size = (int) $file->getSize();
         $path = (string) $file->getRealPath();
@@ -44,7 +48,7 @@ class DocumentService
         // Hashed before the transaction, so the owner's row is locked only for the quota check and insert.
         $sha256 = hash_file('sha256', $path);
 
-        $document = DB::transaction(function () use ($user, $file, $type, $size, $sha256, $id, $key) {
+        $document = DB::transaction(function () use ($user, $file, $type, $size, $sha256, $id, $key, $purpose, $withReservation) {
             // Serialise this owner's uploads, quota checks and account deletion.
             User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $used = (int) Document::where('user_id', $user->id)->whereNull('deleted_at')
@@ -60,7 +64,7 @@ class DocumentService
             $document->forceFill([
                 'id' => $id,
                 'user_id' => $user->id,
-                'purpose' => 'evidence',
+                'purpose' => $purpose,
                 'original_name' => FileInspector::cleanName((string) $file->getClientOriginalName(), $type['extension']),
                 'extension' => $type['extension'],
                 'mime_type' => $type['mime'],
@@ -69,6 +73,9 @@ class DocumentService
                 'storage_key' => $key,
                 'scan_status' => Document::PENDING,
             ])->save();
+            if ($withReservation !== null) {
+                $withReservation($document);
+            }
 
             return $document;
         });
@@ -110,10 +117,10 @@ class DocumentService
         return $document;
     }
 
-    /** The owner's live document (404 otherwise). */
+    /** The owner's live evidence document (404 otherwise). CV files are managed under My CVs only. */
     public function findOwned(User $user, string $id): Document
     {
-        return Document::where('user_id', $user->id)->whereNull('deleted_at')->whereKey($id)->firstOrFail();
+        return Document::where('user_id', $user->id)->where('purpose', 'evidence')->whereNull('deleted_at')->whereKey($id)->firstOrFail();
     }
 
     /**

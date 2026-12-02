@@ -165,6 +165,8 @@ services:
       CLAMD_CONF_MaxScanSize: 50M
       CLAMD_CONF_AlertExceedsMax: "yes"
       CLAMD_CONF_AlertEncryptedDoc: "yes"
+      # Office documents with VBA macros are reported, so a macro CV is removed (Stage 7, D-094).
+      CLAMD_CONF_AlertOLE2Macros: "yes"
       CLAMD_CONF_ConcurrentDatabaseReload: "no"
     volumes:
       # Signatures persist across restarts; freshclam in the image keeps them current.

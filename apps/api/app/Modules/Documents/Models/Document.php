@@ -58,7 +58,7 @@ class Document extends Model
     /** The owner's live documents, plus infected ones for a while so the owner sees why they went. */
     public function scopeVisibleTo(Builder $query, string $userId): Builder
     {
-        return $query->where('user_id', $userId)->whereNull('deleted_at')
+        return $query->where('user_id', $userId)->where('purpose', 'evidence')->whereNull('deleted_at')
             ->where(fn (Builder $q) => $q->where('scan_status', '<>', self::INFECTED)
                 ->orWhere('scanned_at', '>=', now()->subDays((int) config('documents.show_infected_for_days'))));
     }

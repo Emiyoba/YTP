@@ -3,6 +3,7 @@
 namespace App\Modules\Documents\Jobs;
 
 use App\Modules\Audit\AuditLogger;
+use App\Modules\Cvs\Services\CvUploads;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Scanning\MalwareScanner;
 use App\Modules\Documents\Services\DocumentService;
@@ -91,9 +92,15 @@ class ScanDocument implements ShouldBeUnique, ShouldQueue
             ->whereNull('deleted_at')->where('storage_key', $key);
 
         if ($result->isClean()) {
-            if ($guarded->update(['scan_status' => Document::CLEAN, 'scanned_at' => now(), 'scanner_version' => $version, 'updated_at' => now()]) === 1) {
-                $audit->record('document.scan_clean', null, $document, metadata: ['document_id' => $document->id]);
-            }
+            // One transaction: an uploaded CV file becomes its CV version together with the verdict (D-041).
+            DB::transaction(function () use ($guarded, $version, $audit, $document) {
+                if ($guarded->update(['scan_status' => Document::CLEAN, 'scanned_at' => now(), 'scanner_version' => $version, 'updated_at' => now()]) === 1) {
+                    $audit->record('document.scan_clean', null, $document, metadata: ['document_id' => $document->id]);
+                    if ($document->purpose === 'cv') {
+                        app(CvUploads::class)->promote($document->fresh());
+                    }
+                }
+            });
 
             return;
         }
