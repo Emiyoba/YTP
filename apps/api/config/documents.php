@@ -17,4 +17,28 @@ return [
         // StreamMaxLength is 6 MB (docker-compose.yml), so anything larger is refused.
         'max_stream_bytes' => 6 * 1024 * 1024,
     ],
+
+    /*
+     * Checkpoint 6.2: private documents (D-039, D-088).
+     */
+    'disk' => 's3-private',
+
+    // Accepted types: canonical extension => [content type, signature at byte 0].
+    // The extension, the type PHP's fileinfo detects and the signature must all agree.
+    'types' => [
+        'pdf' => ['mime' => 'application/pdf', 'signature' => '%PDF-', 'extensions' => ['pdf']],
+        'jpg' => ['mime' => 'image/jpeg', 'signature' => "\xFF\xD8\xFF", 'extensions' => ['jpg', 'jpeg']],
+        'png' => ['mime' => 'image/png', 'signature' => "\x89PNG\r\n\x1A\n", 'extensions' => ['png']],
+    ],
+
+    'max_file_bytes' => 5 * 1024 * 1024,      // 5 MB per file (D-039)
+    'quota_bytes' => 50 * 1024 * 1024,        // 50 MB per user: pending, clean and failed (D-088)
+    'uploads_per_minute' => 10,
+    'manual_retries_per_day' => 3,
+    'download_link_minutes' => 5,             // D-040, M2_PLAN §2
+    'requeue_after_minutes' => 30,            // re-queue a stalled pending scan
+    'fail_pending_after_hours' => 24,         // a document never scanned in 24 h becomes failed
+    'expire_failed_after_days' => 30,         // stored file of a failed document removed after 30 days
+    'show_infected_for_days' => 30,           // the owner sees an infected file was removed
+    'orphan_min_age_minutes' => 60,           // never purge files younger than this (uploads in progress)
 ];

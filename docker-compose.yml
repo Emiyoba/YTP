@@ -213,7 +213,8 @@ services:
 
   queue:
     <<: *api-base
-    command: ["php", "artisan", "queue:work", "redis", "--tries=3", "--timeout=90", "--sleep=3"]
+    # `scans`: document malware scans (D-088); mail and other jobs stay on `default`, first.
+    command: ["php", "artisan", "queue:work", "redis", "--queue=default,scans", "--tries=3", "--timeout=90", "--sleep=3"]
     healthcheck:
       test: ["CMD-SHELL", "pgrep -f 'artisan queue:work' >/dev/null || exit 1"]
       interval: 15s

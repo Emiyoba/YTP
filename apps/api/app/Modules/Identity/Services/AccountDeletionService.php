@@ -4,6 +4,8 @@ namespace App\Modules\Identity\Services;
 
 use App\Models\User;
 use App\Modules\Audit\AuditLogger;
+use App\Modules\Documents\Models\Document;
+use App\Modules\Documents\Services\DocumentService;
 use App\Modules\Talent\Moderation\Models\ModerationAppeal;
 use App\Modules\Talent\Moderation\Models\ModerationException;
 use App\Modules\Talent\Moderation\Models\ModerationIdentityAccess;
@@ -17,9 +19,11 @@ use Illuminate\Support\Facades\DB;
  *     kept as the minimum moderation history);
  *  2. end their active exceptions (`account_deleted`);
  *  3. mark delayed identity notices on their appeals `not_deliverable`;
- *  4. audit everything through AuditLogger (ids only);
- *  5. authorise exactly one deletion with the transaction-local marker,
- *     delete the user (profile rows cascade), and clear the marker at once.
+ *  4. turn their documents into tombstones without personal data (D-088);
+ *  5. audit everything through AuditLogger (ids only);
+ *  6. authorise exactly one deletion with the transaction-local marker,
+ *     delete the user (profile rows cascade), and clear the marker at once;
+ *  7. after commit, remove the documents' stored files.
  *
  * Never deletes moderation records, audit entries or catalogue rows. The
  * database guard refuses any other deletion of users (an accidental-bypass
@@ -27,13 +31,32 @@ use Illuminate\Support\Facades\DB;
  */
 class AccountDeletionService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly DocumentService $documents,
+    ) {}
 
     public function delete(User $user, ?User $actor = null): void
     {
-        DB::transaction(function () use ($user, $actor) {
+        $storageKeys = DB::transaction(function () use ($user, $actor) {
             $userId = $user->getKey();
             $now = now();
+
+            // Serialise with this user's uploads (which lock the same row) so no document
+            // reservation can appear after the tombstones below are written.
+            User::whereKey($userId)->lockForUpdate()->first();
+
+            // Documents (D-088 item 9, D-039): keep a tombstone without personal data,
+            // remove the stored files after commit. The documents.user_id foreign key is
+            // RESTRICT, so the account cannot be deleted while any document still names it.
+            $documents = Document::where('user_id', $userId)->lockForUpdate()->get(['id', 'storage_key']);
+            $storageKeys = $documents->pluck('storage_key', 'id')->filter()->all();
+            if ($documents->isNotEmpty()) {
+                Document::where('user_id', $userId)->update([
+                    'user_id' => null, 'original_name' => null, 'sha256' => null, 'storage_key' => null,
+                    'deleted_at' => DB::raw('COALESCE(deleted_at, NOW())'), 'updated_at' => $now,
+                ]);
+            }
             $appealIds = ModerationAppeal::where('user_id', $userId)->lockForUpdate()->pluck('id');
 
             foreach ($appealIds as $appealId) {
@@ -55,13 +78,20 @@ class AccountDeletionService
             }
 
             $this->audit->record('identity.account_deleted', $actor, null, metadata: [
-                'user_id' => $userId, 'appeals_anonymised' => $appealIds->count(),
+                'user_id' => $userId, 'appeals_anonymised' => $appealIds->count(), 'documents_tombstoned' => $documents->count(),
             ]);
 
             // Authorise exactly this one deletion, then withdraw the authorisation.
             DB::selectOne("SELECT set_config('ytp.account_deletion', ?, true)", [(string) $userId]);
             User::whereKey($userId)->delete();
             DB::selectOne("SELECT set_config('ytp.account_deletion', '', true)");
+
+            return $storageKeys;
         });
+
+        // After commit: remove the stored files. A failure leaves the file to the orphan sweep.
+        foreach ($storageKeys as $documentId => $key) {
+            $this->documents->removeStoredFile($key, (string) $documentId);
+        }
     }
 }

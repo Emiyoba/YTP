@@ -14,3 +14,11 @@ Artisan::command('inspire', function () {
 | Run by the `scheduler` service (php artisan schedule:work).
 */
 Schedule::command('ytp:release-overdue-identity-notices')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
+/*
+| M2 Stage 6 (D-088): keep document scans moving and remove stored files that are
+| no longer needed. Never marks anything clean; never deletes a document row.
+*/
+Schedule::command('ytp:documents-requeue-stale')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('ytp:documents-purge-orphans')->dailyAt('03:15')->withoutOverlapping()->onOneServer();
+Schedule::command('ytp:documents-expire-failed')->dailyAt('03:30')->withoutOverlapping()->onOneServer();

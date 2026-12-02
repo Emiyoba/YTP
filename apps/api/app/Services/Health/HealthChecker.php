@@ -2,7 +2,7 @@
 
 namespace App\Services\Health;
 
-use App\Modules\Documents\Scanning\ClamAvScanner;
+use App\Modules\Documents\Scanning\MalwareScanner;
 use Closure;
 use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Illuminate\Database\DatabaseManager;
@@ -97,7 +97,7 @@ class HealthChecker
     {
         return [
             'scanner' => function (): void {
-                app(ClamAvScanner::class)->ping();
+                app(MalwareScanner::class)->ping();
             },
         ];
     }

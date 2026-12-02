@@ -11,7 +11,7 @@ use Closure;
  * Fail closed (D-038): scan() returns a ScanResult only for an exact clean
  * reply or a FOUND reply; everything else throws ScannerUnavailable.
  */
-final class ClamAvScanner
+final class ClamAvScanner implements MalwareScanner
 {
     private const MAX_REPLY_BYTES = 1024;
 
