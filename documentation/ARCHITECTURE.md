@@ -190,11 +190,14 @@ timestamp. Covers admin actions, role changes, financial operations and
 document access. **Built in M1**: a PostgreSQL trigger rejects UPDATE, DELETE and
 TRUNCATE; the M1 events are listed in D-027 and viewable at `/app/admin/audit`.
 
-**Planned for M2 Stage 8** (accepted, D-098; M2_PLAN §1g): an append-only `registry_access_log`
-(every registry search, profile access and document access with a reason, granted or denied),
-mirrored to `audit_logs`; `registry.*` events visible only with `registry.audit.view`; viewing
-protected records is itself recorded; young people see accesses to their own data by role, time and
-reason; and a JSON export of the user's own data.
+**Built in M2 Stage 8** (D-091, D-098, D-099; module `app/Modules/Registry`; guide:
+`REGISTRY_GOVERNANCE.md`): registry roles (`registry_officer`, `verification_officer`) assigned only
+by a super administrator; an append-only `registry_access_log` (every registry search, profile
+access and document access with a reason, granted or denied), mirrored to `audit_logs`;
+`registry.*` events visible only with `registry.audit.view`; viewing protected records is itself
+recorded (`audit.protected_viewed`); the role sync records `rbac.synced`; young people see accesses
+to their own data by role, time and reason; and a JSON export of the user's own data
+(`GET me/data-export`).
 
 ## 5. Financial architecture — Planned (M4–M6)
 

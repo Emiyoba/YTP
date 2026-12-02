@@ -1345,6 +1345,8 @@ chain-of-title review; each implementation step they describe requires its own a
    - actual 44 px touch-target dimensions have not been verified through measurement tests;
    - the Overview accessibility (axe) scan has not been run with the unread-review indicator
      visible.
+   > **Closed in Stage 8 (2026-12-02, D-099):** touch targets are measured on every M2 page at 390 px,
+   > and the Overview is scanned with the unread-review indicator showing.
 3. **Stage 4 acceptance criteria (M2_PLAN §8):** criteria 1–13 passed. Criterion 14 (the gate)
    remains **PARTIAL**: its technical checks passed, and the delivery-process deviations stay
    recorded as they are:
@@ -1645,3 +1647,49 @@ and documentation. It meets D-091 and keeps D-034, D-040, D-042, D-044 and D-089
    append-only records that survive account deletion. Retention stays open under D-027.
 4. **Delivery:** checkpoints 8.1 to 8.7, each committed when its tests pass; migration 800100 and
    the targeted role sync reach `ytp` only through the staged approval (D-085).
+
+### D-099 — M2 Stage 8 implementation record (registry governance)
+**Date:** 2026-12-02 · **Status:** Proposed (implementation record, for product-owner acceptance)
+Records how checkpoints 8.1 to 8.7 implement D-098 and M2_PLAN §1g, including where the
+implementation differs from that wording. D-098 itself is unchanged.
+1. **Roles (8.1, `fe5e0aa`).** `registry_officer` and `verification_officer` are staff-workspace
+   roles (rank 50), so the existing rule applies: only a super administrator assigns them, never to
+   themselves. Both also hold `workspace.admin.access`, which they need to reach the staff area.
+   The role sync records `rbac.synced`, including on a new database's first seed.
+2. **Registry access (8.2, `5d01a87`).** The registry permission is checked in the controller, not
+   in route middleware, so that a refusal can be recorded as denied. The staff workspace is still
+   required, so accounts outside it are refused without a record, because they never reach the
+   registry. The search matches part of a name or an exact email address, and covers young people
+   only. Suspended accounts are included, and their status is shown on the profile. The profile
+   reuses the CV builder's third-party filter (`CvSnapshotBuilder::sectionItems`). The supporting
+   documents list appears only for holders of the document permission. Opening a document has its
+   own rate limit. Streaming the file uses the profile limit and re-checks the staff member, the
+   permission and the document.
+3. **Visibility (8.3, `0b4e1b2`).** Because `super_admin` holds `registry.audit.view`, every view of
+   the general audit log by a super administrator is recorded as `audit.protected_viewed`, as well
+   as every view of the registry access log. Young people see granted profile and document accesses
+   only; refused attempts and searches are not listed.
+4. **Data export (8.4, `de517a2`).** The export is built from the owner serialisers. It is listed
+   as an explicit exception in the architecture test for reading skills and languages (it reads
+   only the owner's own entries), and it has its own behavioural test.
+5. **Web (8.5, `4bc31ab`).** The reason is entered once in a panel on the registry screen and sent
+   with each search, profile opening and document opening. Each one is still recorded separately,
+   with the reason as it was at that moment.
+6. **Accessibility (8.6, `d0f855a`).** Touch targets are met by one rule in the global stylesheet. On screens
+   narrower than 640 px, every button and form control in the main area is at least 44 px high,
+   and buttons at least 44 px wide. Desktop sizes are unchanged, and the mobile menu button was
+   enlarged. Both D-087 exceptions are closed: touch targets are measured on every M2 page at
+   390 px, and the Overview is scanned with axe while the unread-review indicator is showing.
+7. **Documentation (8.7).** `REGISTRY_GOVERNANCE.md` covers roles, procedures, audit events,
+   visibility, export, controls and operations.
+8. **Evidence:**
+   - **API:** 686 tests passed on `ytp_test` through 8.4, the last checkpoint to change API code.
+   - **Web:** lint, typecheck, 223 tests and the production build pass.
+   - **Browser, on `ytp_e2e`:** the Stage 8 suite passes 5 of 5, and the full regression passes
+     82 of 82, run in groups.
+   - **Test fixes, not product defects:** the redaction test now opens the last page of waiting
+     requests, because earlier runs leave waiting requests in `ytp_e2e`. The CV editor test now
+     retries its size measurement until the screen has settled.
+   - **Databases:** `ytp` and `ytp_e2e` were unchanged by the test runs.
+9. **Data:** migration 800100 and the targeted role sync reach `ytp` only through the staged
+   approval (D-085).

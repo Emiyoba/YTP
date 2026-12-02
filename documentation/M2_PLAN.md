@@ -18,7 +18,7 @@ one stage at a time; each stage needs IAZ review before the next starts.
 **Revision 16 (2026-11-30):** records the proposed Stage 6 plan (D-088, §1e), awaiting product-owner acceptance. Not implemented. No change to accepted decisions.
 **Revision 17 (2026-11-30):** records the product owner's acceptance of the Stage 6 plan (D-088), the registry role names (D-089) and the Stage 7 and Stage 8 planning requirements (D-090, D-091). No design change to the accepted Stage 6 plan.
 **Revision 18 (2026-12-02):** records Stage 6 and Stage 7 as accepted (D-093, D-095 to D-097) and the Stage 8 plan (D-098, §1g), built from the product owner's six scope areas and accepted on 2026-12-02.
-**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-082 (accepted for P6 only); D-084 to D-097 (accepted); D-098 (accepted, Stage 8 plan); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P8 implemented, tested and committed under phase-by-phase authorisation); D-059 and D-060 superseded. Open items: §0b.
+**Decisions:** DECISIONS_LOG D-031 to D-058, D-061 to D-075 and D-077 to D-080 (accepted); D-081 (accepted for P5 only); D-082 (accepted for P6 only); D-084 to D-097 (accepted); D-098 (accepted, Stage 8 plan); D-099 (proposed, Stage 8 implementation record); D-076 (proposed, checkpoint 4.3; full revised-plan approval pending; P1–P8 implemented, tested and committed under phase-by-phase authorisation); D-059 and D-060 superseded. Open items: §0b.
 **Milestone references:** taken from the committed `DEVELOPMENT_ROADMAP.md` (source of truth, not renumbered).
 
 | Module named in this plan | Roadmap milestone |
@@ -1519,6 +1519,12 @@ administration system (M10).
 Database changes reach `ytp` only through the staged approval (D-085). That covers migration 800100,
 and also the role and permission sync, which is a single targeted `RbacSeeder` run, not a broad seed.
 Browser tests run on `ytp_e2e` only after approval naming the migration.
+
+> **Implementation (2026-12-02):** checkpoints 8.1 to 8.7 are committed. How they implement this
+> subsection, and where they differ from its wording (for example, the permission is checked in the
+> controller so that refusals are recorded, and touch targets come from one mobile style rule), is
+> recorded in D-099 (proposed). The operating guide is `REGISTRY_GOVERNANCE.md`. Migration 800100 is
+> tested on `ytp_test` and applied to `ytp_e2e`.
 
 ##### Stage 8 acceptance criteria
 1. **Roles.** `registry_officer` and `verification_officer` exist; only a super administrator can
