@@ -96,7 +96,7 @@ describe("RegisterForm", () => {
     expect(immediate.filter((b) => b.checked).map((b) => b.value)).toEqual(["youth"]);
     expect(requested.map((b) => b.value)).toEqual(["employer", "mentor", "training_partner"]);
     expect(requested.some((b) => b.checked)).toBe(false);
-    expect(screen.getByText(/IAZ reviews these applications/)).toBeInTheDocument();
+    expect(screen.getByText(/The YTP team reviews these applications/)).toBeInTheDocument();
     expect([...accountTypes, ...approvalRoles].map((t) => t.slug)).not.toContain("iaz_admin");
   });
 

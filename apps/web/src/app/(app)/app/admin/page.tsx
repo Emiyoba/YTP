@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { PlannedFeatures, WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
 import { hasPermission } from "@/lib/auth/routing";
 
-export const metadata: Metadata = { title: "IAZ Administration" };
+export const metadata: Metadata = { title: "YTP Administration" };
 
 export default function AdminWorkspacePage() {
   return (
@@ -55,7 +55,7 @@ export default function AdminWorkspacePage() {
           return (
             <>
               <WorkspaceHeading
-                title="IAZ Administration"
+                title="YTP Administration"
                 intro={<>Welcome, {user.first_name}. Tools available to your role are listed below.</>}
               />
               <section aria-label="Administration tools" className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6">

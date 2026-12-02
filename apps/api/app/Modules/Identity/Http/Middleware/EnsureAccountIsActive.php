@@ -26,7 +26,7 @@ class EnsureAccountIsActive
             }
 
             return response()->json([
-                'message' => 'This account is suspended. Contact IAZ for help.',
+                'message' => 'This account is suspended. Contact the YTP team for help.',
                 'code' => 'account_suspended',
             ], 403);
         }

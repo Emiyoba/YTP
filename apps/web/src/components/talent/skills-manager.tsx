@@ -17,7 +17,7 @@ import { experienceBands, experienceLabel, proficiencyLabel, proficiencyLevels }
 type Pending = { skillId: string | null; customName: string | null; name: string; category: string | null };
 
 /**
- * Skills (D-057, D-064, D-069): choose from the IAZ catalogue or add a skill in
+ * Skills (D-057, D-064, D-069): choose from the YTP catalogue or add a skill in
  * your own words. Both appear straight away, self-declared, with no approval
  * step. Skills do not change profile completion (D-070).
  */

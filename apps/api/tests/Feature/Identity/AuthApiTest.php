@@ -112,7 +112,7 @@ class AuthApiTest extends IdentityTestCase
 
         $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password'])
             ->assertUnprocessable()
-            ->assertJsonPath('errors.email.0', 'This account is suspended. Contact IAZ for help.');
+            ->assertJsonPath('errors.email.0', 'This account is suspended. Contact the YTP team for help.');
 
         $this->assertGuest('web');
         $this->assertTrue(AuditLog::where('action', 'auth.login_blocked')->exists());
@@ -196,7 +196,7 @@ class AuthApiTest extends IdentityTestCase
             ->assertJsonPath('user.roles.0.slug', 'iaz_staff') // highest rank first
             ->assertJsonPath('user.workspaces', [
                 ['slug' => 'talent', 'name' => 'Talent'],
-                ['slug' => 'admin', 'name' => 'IAZ Administration'],
+                ['slug' => 'admin', 'name' => 'YTP Administration'],
             ])
             ->assertJsonPath('user.permissions', ['audit.view', 'talent.profile.manage', 'users.view', 'workspace.admin.access', 'workspace.talent.access']);
     }

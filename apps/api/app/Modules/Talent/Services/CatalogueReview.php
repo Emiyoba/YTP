@@ -117,7 +117,7 @@ class CatalogueReview
     private function addSkill(User $actor, CatalogueTerm $row, array $data): CatalogueTerm
     {
         if ($row->kind !== 'skill') {
-            throw ValidationException::withMessages(['action' => 'Languages are added to the reference list by IAZ configuration (D-045). Link the term to a listed language instead.']);
+            throw ValidationException::withMessages(['action' => 'Languages are added to the reference list by configuration (D-045). Link the term to a listed language instead.']);
         }
         $skill = $this->catalogue->createSkill($actor, $data, 'custom_term');
         // So the people who typed it are offered a link, keep their wording as an alias.

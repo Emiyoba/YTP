@@ -23,7 +23,7 @@ export async function AccountSettings({ next }: { next: string }) {
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">Roles decide which workspaces you can open.</p>
           {user.roles.length === 0 ? (
-            <p className="mt-4 text-sm">You have no workspace yet. Your applications below are waiting for IAZ review.</p>
+            <p className="mt-4 text-sm">You have no workspace yet. Your applications below are waiting for review by the YTP team.</p>
           ) : (
             <ul className="mt-4 flex flex-wrap gap-2">
               {user.roles.map((role) => (

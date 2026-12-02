@@ -12,7 +12,7 @@ import type { CatalogueCategory, CatalogueSkill, CatalogueTermRow, ReferenceOpti
 import { statusLabels } from "@/lib/talent-labels";
 
 /**
- * IAZ catalogue administration (D-056, D-064, D-071). Catalogue data and
+ * Catalogue administration (D-056, D-064, D-071). Catalogue data and
  * anonymous term counts only: these screens never show a user or a profile,
  * and no action here changes anyone's profile entries.
  */

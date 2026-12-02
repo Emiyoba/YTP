@@ -28,7 +28,7 @@ export default function TalentOverviewPage() {
                 <OverviewCompletion />
               </Suspense>
               <ComingSoonPanel title="Latest jobs and internships">
-                Opportunities reviewed by IAZ will be listed here.
+                Opportunities reviewed by the YTP team will be listed here.
               </ComingSoonPanel>
               <ComingSoonPanel title="Application activity">
                 Updates on the opportunities you apply for will appear here.
@@ -37,7 +37,7 @@ export default function TalentOverviewPage() {
                 Suggestions for courses and next steps will appear here.
               </ComingSoonPanel>
               <ComingSoonPanel title="Announcements and programmes">
-                News and programmes from IAZ will appear here.
+                News and programmes from YTP will appear here.
               </ComingSoonPanel>
             </div>
           </>

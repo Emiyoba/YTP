@@ -60,7 +60,7 @@ export const comingSoon: Record<
     title: "Jobs & Internships",
     intro: "Find and apply for jobs, internships and attachments from organisations across Zambia.",
     features: [
-      { title: "Opportunities", description: "Browse opportunities reviewed by IAZ." },
+      { title: "Opportunities", description: "Browse opportunities reviewed by the YTP team." },
       { title: "Applications", description: "Apply with your profile and CV, and follow your applications." },
     ],
   },
@@ -84,7 +84,7 @@ export const comingSoon: Record<
     title: "Learning Centre",
     intro: "Build job-ready skills with courses and learning resources.",
     features: [
-      { title: "Courses", description: "Courses and resources from IAZ and training partners." },
+      { title: "Courses", description: "Courses and resources from YTP and training partners." },
       { title: "Progress and certificates", description: "Track your learning and earn certificates." },
     ],
   },

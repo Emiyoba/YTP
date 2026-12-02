@@ -1714,3 +1714,31 @@ implementation differs from that wording. D-098 itself is unchanged.
 4. **Still open:** the retention of audit and registry access records (D-027). The other
    limitations listed in D-093 item 4 and D-097 item 4 still apply.
 5. **Nothing beyond M2 starts** until the product owner approves it.
+
+### D-101 — Visible branding: YTP roles and "Powered by Miotech"
+**Date:** 2026-12-03 · **Status:** Accepted (product owner)
+Applies D-083 to what people see. Persisted identifiers and historical records are unchanged
+(D-083 item 5).
+1. **Ownership statements.** The footer, the About page and the site description now say YTP is
+   owned and operated by Miotech IT Solutions. Before this, they said it was owned by IAZ, which
+   contradicted D-083. The header tagline is "Powered by Miotech".
+2. **Role and workspace names.**
+   - "IAZ Staff", "IAZ Administrator" and "IAZ Catalogue Editor" become "YTP Staff", "YTP
+     Administrator" and "YTP Catalogue Editor".
+   - "IAZ Administration" becomes "YTP Administration".
+   - Messages and help text refer to "the YTP team" instead of IAZ.
+3. **Unchanged:**
+   - role slugs (`iaz_staff`, `iaz_admin`, `iaz_catalogue_editor`), `skills.source = 'iaz'`, and
+     the folder, database and container names;
+   - earlier decisions and audit entries;
+   - documentation that describes IAZ as a possible future partner (D-083 item 4).
+4. **Not yet changed (needs its own step):**
+   - The employer-discovery consent wording in `config/privacy.php` still names IAZ. Consent
+     records store the exact text's SHA-256 and policy version, so changing it needs a new policy
+     version, approved separately.
+   - The role display names stored in `ytp` change only when the role sync (`RbacSeeder`) is run
+     there, through the staged approval (D-085). Until then, the admin screens on `ytp` show the
+     old role names. The workspace name comes from configuration and changes immediately.
+5. **Checks:** API Identity, Registry and catalogue tests pass (120); web lint, typecheck and 223
+   unit tests pass. The browser regression was not re-run for this text-only change, at the
+   product owner's instruction (2026-12-03).

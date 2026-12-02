@@ -23,8 +23,8 @@ export const workspaceContent: Record<
     title: "Employer workspace",
     intro: "Manage your organisation's opportunities for young people.",
     planned: [
-      { title: "Organisation profile", description: "Register your organisation and complete IAZ verification." },
-      { title: "Job and internship postings", description: "Publish opportunities after IAZ review." },
+      { title: "Organisation profile", description: "Register your organisation and complete YTP verification." },
+      { title: "Job and internship postings", description: "Publish opportunities after YTP review." },
       { title: "Applicants", description: "Review applications and shortlist candidates." },
     ],
   },

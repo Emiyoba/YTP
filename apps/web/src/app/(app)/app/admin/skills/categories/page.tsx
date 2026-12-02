@@ -27,7 +27,7 @@ async function Categories() {
 
   return (
     <>
-      <WorkspaceHeading title="Skill categories" intro="The 13 categories approved by IAZ (D-072). Categories are retired, never deleted." />
+      <WorkspaceHeading title="Skill categories" intro="The 13 approved categories (D-072). Categories are retired, never deleted." />
       <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-8 sm:px-6">
         <CatalogueNav current="/app/admin/skills/categories" />
         {categories.status !== "ok" ? (

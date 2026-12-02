@@ -14,7 +14,7 @@ export function AccessDenied({ what = "this workspace" }: { what?: string }) {
       <p className="text-sm font-semibold uppercase tracking-wider text-destructive">Access denied</p>
       <h1 className="mt-2 text-2xl font-bold text-brand-navy">You do not have access to {what}</h1>
       <p className="mt-3 text-muted-foreground">
-        If you think you should, contact an IAZ administrator to review your account roles.
+        If you think you should, contact a YTP administrator to review your account roles.
       </p>
       <Link href="/app" className={buttonVariants({ size: "lg", className: "mt-6 h-10 px-5" })}>
         Go to my workspace

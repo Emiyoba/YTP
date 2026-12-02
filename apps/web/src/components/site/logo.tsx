@@ -4,7 +4,7 @@ import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /**
- * Text-based wordmark. A placeholder until IAZ supplies an approved logo asset.
+ * Text-based wordmark. A placeholder until an approved logo asset is supplied.
  */
 export function Logo({
   className,

@@ -1,4 +1,4 @@
-/** Server-side reads for the IAZ administration pages. Server Components only. */
+/** Server-side reads for the YTP administration pages. Server Components only. */
 import { serverApiGet } from "@/lib/auth/session";
 
 export type AdminResult<T> =

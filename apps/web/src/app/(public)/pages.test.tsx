@@ -58,8 +58,8 @@ describe("site chrome", () => {
     }
   });
 
-  it("footer states IAZ ownership", () => {
+  it("footer states Miotech ownership", () => {
     render(<SiteFooter />);
-    expect(screen.getByText(/owned and operated by the Interns Association of Zambia \(IAZ\)/)).toBeInTheDocument();
+    expect(screen.getByText(/owned and operated by Miotech IT Solutions/)).toBeInTheDocument();
   });
 });

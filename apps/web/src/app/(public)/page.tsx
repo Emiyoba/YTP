@@ -5,7 +5,7 @@ import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /**
- * Entry page: a clear way in, not a marketing site (IAZ has its own website).
+ * Entry page: a clear way in, not a marketing site.
  */
 export default function EntryPage() {
   return (

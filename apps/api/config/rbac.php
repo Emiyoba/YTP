@@ -12,7 +12,7 @@
 | How a role is obtained (D-030):
 |   self_registrable  granted immediately when chosen at registration (youth, client)
 |   requestable       the user submits a role request; it grants nothing until an
-|                     IAZ administrator with role_requests.review approves it
+|                     YTP administrator with role_requests.review approves it
 |                     (employer, mentor, training_partner)
 |   neither           assigned only by an authorised administrator (staff roles)
 |
@@ -30,7 +30,7 @@ return [
         'client' => 'Client',
         'mentor' => 'Mentor',
         'partner' => 'Training Partner',
-        'admin' => 'IAZ Administration',
+        'admin' => 'YTP Administration',
     ],
 
     'permissions' => [
@@ -39,7 +39,7 @@ return [
         'workspace.client.access' => 'Open the Client workspace',
         'workspace.mentor.access' => 'Open the Mentor workspace',
         'workspace.partner.access' => 'Open the Training Partner workspace',
-        'workspace.admin.access' => 'Open the IAZ Administration workspace',
+        'workspace.admin.access' => 'Open the YTP Administration workspace',
         'users.view' => 'View user accounts and their roles',
         'users.manage' => 'Suspend and reactivate user accounts',
         'roles.assign' => 'Assign and remove roles below your own rank',
@@ -103,8 +103,8 @@ return [
             'permissions' => ['workspace.partner.access'],
         ],
         'iaz_staff' => [
-            'name' => 'IAZ Staff',
-            'description' => 'IAZ team member with read access to administration',
+            'name' => 'YTP Staff',
+            'description' => 'YTP team member with read access to administration',
             'workspace' => 'admin',
             'rank' => 50,
             'self_registrable' => false,
@@ -114,7 +114,7 @@ return [
         // D-071: catalogue maintenance only. No access to users, profiles, documents or CVs.
         // A staff-workspace role, so only a super administrator can assign or revoke it.
         'iaz_catalogue_editor' => [
-            'name' => 'IAZ Catalogue Editor',
+            'name' => 'YTP Catalogue Editor',
             'description' => 'Maintains the skills catalogue and reviews anonymous custom-term summaries',
             'workspace' => 'admin',
             'rank' => 50,
@@ -143,7 +143,7 @@ return [
             'permissions' => ['workspace.admin.access', 'talent.registry.view', 'talent.registry.documents.view'],
         ],
         'iaz_admin' => [
-            'name' => 'IAZ Administrator',
+            'name' => 'YTP Administrator',
             'description' => 'Manages user accounts, non-staff roles and role requests',
             'workspace' => 'admin',
             'rank' => 80,

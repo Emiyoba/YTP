@@ -13,7 +13,7 @@ export const accountTypes = [
   { slug: "client", label: "Client", hint: "Hire young professionals for services" },
 ] as const;
 
-/** Requested at registration; IAZ reviews each request before access is given (D-030). */
+/** Requested at registration; the YTP team reviews each request before access is given (D-030). */
 export const approvalRoles = [
   { slug: "employer", label: "Employer", hint: "Post jobs and internships for your organisation" },
   { slug: "mentor", label: "Mentor", hint: "Guide young people in your field" },
@@ -86,7 +86,7 @@ export function RegisterForm() {
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Apply for an organisation or mentor account (optional)</legend>
         <p className="text-xs text-muted-foreground">
-          IAZ reviews these applications. You will get access once your application is approved.
+          The YTP team reviews these applications. You will get access once your application is approved.
         </p>
         {approvalRoles.map((type) => (
           <RoleOption key={type.slug} name="requested_roles" {...type} />

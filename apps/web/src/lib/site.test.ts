@@ -5,7 +5,7 @@ import { authNav, isActivePath, site } from "./site";
 describe("site config", () => {
   it("uses the approved brand and tagline", () => {
     expect(site.name).toBe("Youth Talent Portal");
-    expect(site.poweredBy).toBe("Powered by IAZ");
+    expect(site.poweredBy).toBe("Powered by Miotech");
     expect(site.tagline).toBe("Your Talent. Your Opportunities. Your Future.");
   });
 

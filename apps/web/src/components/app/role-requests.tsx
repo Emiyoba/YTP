@@ -13,7 +13,7 @@ import type { RequestableRole, RoleRequest } from "@/lib/auth/types";
 type Message = { tone: "success" | "error"; text: string } | null;
 
 const statusLabel: Record<RoleRequest["status"], string> = {
-  pending: "Waiting for IAZ review",
+  pending: "Waiting for YTP review",
   approved: "Approved",
   rejected: "Not approved",
 };
@@ -40,7 +40,7 @@ export function MyRoleRequests({ requests, requestable }: { requests: RoleReques
     setMessage(null);
     try {
       await api.post("/me/role-requests", { role: form.get("role"), message: form.get("message") || null });
-      setMessage({ tone: "success", text: "Application sent. IAZ will review it." });
+      setMessage({ tone: "success", text: "Application sent. The YTP team will review it." });
       router.refresh();
     } catch (e) {
       setMessage({ tone: "error", text: errorText(e) });
@@ -55,7 +55,7 @@ export function MyRoleRequests({ requests, requestable }: { requests: RoleReques
         Applications for Employer, Mentor and Training Partner
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        These roles open once IAZ approves your application. Until then you have no access to them.
+        These roles open once the YTP team approves your application. Until then you have no access to them.
       </p>
 
       {requests.length > 0 && (
@@ -64,7 +64,7 @@ export function MyRoleRequests({ requests, requestable }: { requests: RoleReques
             <li key={r.id} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3 text-sm">
               <div>
                 <p className="font-medium">{r.role.name}</p>
-                {r.review_note && <p className="text-muted-foreground">IAZ note: {r.review_note}</p>}
+                {r.review_note && <p className="text-muted-foreground">YTP note: {r.review_note}</p>}
               </div>
               <Badge variant={r.status === "rejected" ? "destructive" : "outline"}>{statusLabel[r.status]}</Badge>
             </li>
@@ -89,7 +89,7 @@ export function MyRoleRequests({ requests, requestable }: { requests: RoleReques
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="message">Tell IAZ about your organisation or experience (optional)</Label>
+              <Label htmlFor="message">Tell the YTP team about your organisation or experience (optional)</Label>
               <textarea id="message" name="message" maxLength={1000} rows={3} className="w-full rounded-md border bg-background p-2 text-sm" />
             </div>
             <Button type="submit" disabled={pending}>
@@ -102,7 +102,7 @@ export function MyRoleRequests({ requests, requestable }: { requests: RoleReques
   );
 }
 
-/** One request in the IAZ review queue. The API re-checks every decision. */
+/** One request in the YTP review queue. The API re-checks every decision. */
 export function RoleRequestReview({ request }: { request: RoleRequest }) {
   const router = useRouter();
   const [message, setMessage] = useState<Message>(null);

@@ -111,7 +111,7 @@ class AuthController extends Controller
             $this->audit->record('auth.login_blocked', $user, $user, metadata: ['reason' => 'suspended']);
 
             throw ValidationException::withMessages([
-                'email' => 'This account is suspended. Contact IAZ for help.',
+                'email' => 'This account is suspended. Contact the YTP team for help.',
             ]);
         }
 

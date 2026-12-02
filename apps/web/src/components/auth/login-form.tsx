@@ -18,7 +18,7 @@ export function LoginForm() {
 
   const notice =
     params.get("reason") === "suspended"
-      ? "This account is suspended. Contact IAZ for help."
+      ? "This account is suspended. Contact the YTP team for help."
       : params.get("reset") === "1"
         ? "Your password has been reset. You can now log in."
         : null;

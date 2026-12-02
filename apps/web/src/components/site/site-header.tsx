@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Public header: brand plus Log in / Register. YTP is an application, not an
- * information website (IAZ has its own), so there is no content navigation.
+ * information website, so there is no content navigation.
  */
 export function SiteHeader() {
   return (

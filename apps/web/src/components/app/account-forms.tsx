@@ -55,7 +55,7 @@ export function ProfileForm({ firstName, lastName }: { firstName: string; lastNa
   });
 
   return (
-    <Section title="Your name" description="Shown to IAZ and, later, on your profile.">
+    <Section title="Your name" description="Shown to the YTP team and, later, on your profile.">
       <form aria-label="Your name" onSubmit={onSubmit} className="space-y-4" noValidate>
         {result && <FormMessage tone={result.tone}>{result.text}</FormMessage>}
         <div className="grid gap-4 sm:grid-cols-2">

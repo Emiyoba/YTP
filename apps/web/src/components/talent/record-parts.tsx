@@ -12,7 +12,7 @@ import type { Verification } from "@/lib/auth/types";
  */
 export function VerificationBadge({
   verification,
-  title = "Added by you. Not verified by IAZ.",
+  title = "Added by you. Not verified by YTP.",
 }: {
   verification: Verification;
   title?: string;
@@ -25,7 +25,7 @@ export function VerificationBadge({
 }
 
 export const selfDeclaredNote =
-  "Information you add is shown as self-declared. Verification by IAZ will be introduced in a later release.";
+  "Information you add is shown as self-declared. Verification by YTP will be introduced in a later release.";
 
 /**
  * A user-supplied external link (D-084): opened in a new tab with

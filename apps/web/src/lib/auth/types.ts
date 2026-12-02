@@ -58,7 +58,7 @@ export type Paginated<T> = {
   meta: { current_page: number; last_page: number; total: number; per_page: number };
 };
 
-/** A request for a role that needs IAZ approval (Employer, Mentor, Training Partner). */
+/** A request for a role that needs YTP approval (Employer, Mentor, Training Partner). */
 export type RoleRequest = {
   id: string;
   role: { slug: string; name: string };

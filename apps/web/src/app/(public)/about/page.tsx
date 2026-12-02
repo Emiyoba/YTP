@@ -11,7 +11,7 @@ export default function AboutPage() {
       <PageHero
         eyebrow="About"
         title={`About the ${site.name}`}
-        description={`The ${site.name} is a digital platform owned and operated by the ${site.owner} (${site.ownerShort}).`}
+        description={`The ${site.name} is a digital platform owned and operated by ${site.owner}.`}
       />
       <section className="mx-auto w-full max-w-3xl space-y-10 px-4 py-14 sm:px-6">
         <div>

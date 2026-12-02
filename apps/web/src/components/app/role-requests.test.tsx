@@ -36,9 +36,9 @@ describe("MyRoleRequests", () => {
         requestable={[{ slug: "training_partner", name: "Training Partner", description: "Offer training" }]}
       />,
     );
-    expect(screen.getByText("Waiting for IAZ review")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for YTP review")).toBeInTheDocument();
     expect(screen.getByText("Not approved")).toBeInTheDocument();
-    expect(screen.getByText("IAZ note: Not verified")).toBeInTheDocument();
+    expect(screen.getByText("YTP note: Not verified")).toBeInTheDocument();
     expect(screen.getByText(/Until then you have no access to them/)).toBeInTheDocument();
   });
 
@@ -46,7 +46,7 @@ describe("MyRoleRequests", () => {
     post.mockResolvedValue({});
     render(<MyRoleRequests requests={[]} requestable={[{ slug: "employer", name: "Employer", description: "Post jobs" }]} />);
 
-    fireEvent.change(screen.getByLabelText(/Tell IAZ/), { target: { value: "We are an NGO." } });
+    fireEvent.change(screen.getByLabelText(/Tell the YTP team/), { target: { value: "We are an NGO." } });
     fireEvent.click(screen.getByRole("button", { name: "Send application" }));
 
     await waitFor(() => expect(post).toHaveBeenCalledWith("/me/role-requests", { role: "employer", message: "We are an NGO." }));
