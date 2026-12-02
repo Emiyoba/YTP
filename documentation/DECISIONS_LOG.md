@@ -1649,7 +1649,7 @@ and documentation. It meets D-091 and keeps D-034, D-040, D-042, D-044 and D-089
    the targeted role sync reach `ytp` only through the staged approval (D-085).
 
 ### D-099 — M2 Stage 8 implementation record (registry governance)
-**Date:** 2026-12-02 · **Status:** Proposed (implementation record, for product-owner acceptance)
+**Date:** 2026-12-02 · **Status:** Accepted (product owner), 2026-12-03
 Records how checkpoints 8.1 to 8.7 implement D-098 and M2_PLAN §1g, including where the
 implementation differs from that wording. D-098 itself is unchanged.
 1. **Roles (8.1, `fe5e0aa`).** `registry_officer` and `verification_officer` are staff-workspace
@@ -1698,3 +1698,19 @@ implementation differs from that wording. D-098 itself is unchanged.
    - one new audit entry, `rbac.synced`, naming the 2 roles and 3 permissions added;
    - 6 new permission grants;
    - the schema is identical to the tested `ytp_e2e`.
+
+### D-100 — M2 Stage 8 formally accepted; M2 complete
+**Date:** 2026-12-03 · **Status:** Accepted (product owner)
+1. **Stage 8 (registry governance and administration): accepted.** Acceptance covers checkpoints
+   8.1 (`fe5e0aa`), 8.2 (`5d01a87`), 8.3 (`0b4e1b2`), 8.4 (`de517a2`), 8.5 (`4bc31ab`), 8.6
+   (`d0f855a`) and 8.7 (`f288a77`), implemented as recorded in D-099 (accepted).
+2. **Evidence:**
+   - **API:** 686 tests passed on `ytp_test`.
+   - **Web:** lint, typecheck, 223 tests and the production build pass.
+   - **Browser:** 82 of 82 on `ytp_e2e`, run in groups.
+   - **Data:** migration 800100 and the role sync are applied to `ytp` (D-085).
+3. **M2 (Talent Registry) is complete:** Stages 1 to 8 are accepted (D-087, D-093, D-097 and this
+   decision).
+4. **Still open:** the retention of audit and registry access records (D-027). The other
+   limitations listed in D-093 item 4 and D-097 item 4 still apply.
+5. **Nothing beyond M2 starts** until the product owner approves it.
