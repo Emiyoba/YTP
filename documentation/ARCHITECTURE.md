@@ -199,6 +199,14 @@ recorded (`audit.protected_viewed`); the role sync records `rbac.synced`; young 
 to their own data by role, time and reason; and a JSON export of the user's own data
 (`GET me/data-export`).
 
+### 4.7 Employer organisations
+
+**Built in M3.1** (D-102, D-103; module `app/Modules/Opportunities`): organisations with members
+(owner or recruiter) and email-addressed invitations, accepted by the person signed in with that
+verified address. Database guards keep an owner in every organisation and limit a person to 3
+organisations. Logos go through the document scanning pipeline and are served publicly only when
+clean. Non-members get 404. Account deletion hands ownership on.
+
 ## 5. Financial architecture — Planned (M4–M6)
 
 Two **separate** ledgers that link only by reference:

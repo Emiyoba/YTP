@@ -1766,3 +1766,70 @@ packages, and keeps D-030, D-040, D-062, D-068, D-077, D-083 and D-101.
 4. **Delivery (owner's choice):** each stage is built from M3_PLAN, fully tested, committed and
    backed up, then accepted by the product owner before the next stage starts. Database changes
    follow D-085.
+
+### D-103 — M3.1 implementation record (organisations and membership)
+**Date:** 2026-12-03 · **Status:** Proposed (implementation record, for product-owner acceptance)
+Records how stage M3.1 (`4680626` and test fixes) implements M3_PLAN §M3.1 and where it is more
+specific than the plan.
+1. **Data (migration 900100).**
+   - Tables `organisations`, `organisation_members` (owner or recruiter) and
+     `organisation_invitations`.
+   - Database guards:
+     - every organisation keeps an owner, with the organisation row locked so two owners cannot
+       step down at once; deleting the organisation itself is allowed;
+     - at most 3 organisations per person;
+     - one open invitation per organisation and address;
+     - invitation addresses stored in lower case.
+   - A new document purpose, `organisation_logo` (PNG or JPG only), is added to the existing
+     document checks.
+2. **Invitations carry no token.** An invitation names an email address. The person signed in with
+   that verified address accepts it in the Employer workspace, or declines it there or in their
+   account settings. Accepting needs the Employer role (D-030). Without the role, the person is
+   shown how to apply for it. Invitations expire after 14 days and can be revoked; an expired
+   invitation is closed automatically when a new one is sent. The email only tells the person
+   about the invitation and grants nothing.
+3. **Limits:**
+   - 25 members per organisation, counting open invitations;
+   - 3 organisations per person (API and database);
+   - rate limits on changes (30 a minute) and on invitations (30 an hour).
+4. **Logo.**
+   - Uploaded through the Stage 6 pipeline: type detection, ClamAV and quota. Logos never appear
+     in the Documents tab.
+   - Shown only once clean, served publicly as an image (nosniff, sandbox CSP). Owners see
+     "checking", "could not be checked" or "failed the security check".
+   - Replacing or removing a logo deletes the old file.
+5. **Access:** non-members get 404; recruiters asking for an owner action get 403; anyone can leave;
+   the last owner cannot leave or be demoted. Deleting an organisation requires typing its exact
+   name.
+6. **Account deletion:** where the person is the only owner, the longest-standing other member
+   becomes owner (`organisation.ownership_transferred`). An organisation with nobody else is deleted
+   with the account. The deletion audit entry counts deleted organisations.
+7. **Audit:** `organisation.created`, `.updated` (field names only), `.logo_changed`,
+   `.logo_removed`, `.deleted`, `.member_invited` (without the address), `.invitation_revoked`,
+   `.invitation_declined`, `.member_joined`, `.member_role_changed`, `.member_removed` and
+   `.member_left`.
+8. **Web:**
+   - The Employer workspace lists the person's organisations and their invitations.
+   - Organisations can be created; each has a profile (an owner form, read-only for recruiters),
+     a logo and a delete option.
+   - A members page: invite, roles, remove, leave, open invitations.
+   - Account settings show invitations to people who do not have the Employer role yet.
+   - The API client's DELETE can now send a body, used for the deletion confirmation.
+9. **Test fixes found by the browser regression:**
+   - The M1 journey test still expected "Waiting for IAZ review". This came from the D-101 wording
+     change, whose browser run was skipped at the owner's instruction. The tests now use the YTP
+     wording.
+   - Two M3.1 browser tests were given longer time limits, because each covers many steps.
+   - A Stage 7 browser test now waits for the editor to load before saving a version.
+10. **Evidence:**
+    - **API:** 711 tests passed on `ytp_test`.
+    - **Web:** lint, typecheck, 235 tests and the production build pass.
+    - **Browser, on `ytp_e2e`:** the M3.1 suite passes 4 of 4. It includes a logo checked by the
+      real ClamAV, axe scans, and 44 px touch targets at 390 px. The full regression passes 86 of 86,
+      run in groups.
+    - **Databases:** `ytp` and `ytp_e2e` were unchanged by the test runs.
+11. **Data:** on 2026-12-03, with the product owner's approval (D-085), migration 900100 was applied
+    to `ytp` after a verified backup:
+    - backup `ytp-before-900100-20261203T015450Z.dump`, SHA-256 `6684d903…960002`;
+    - users and audit entries unchanged;
+    - the schema is identical to the tested `ytp_e2e`.
