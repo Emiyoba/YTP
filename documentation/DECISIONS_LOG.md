@@ -1902,3 +1902,18 @@ Records how stage M3.2 implements M3_PLAN §M3.2 and where it is more specific t
     document upload limit.
 11. **Not in M3.2:** emails about decisions (M3.8), suspension (M3.6), public organisation pages
     (M3.4), and publishing rules for unverified organisations (M3.3).
+12. **Evidence:**
+    - **API:** 727 tests passed on `ytp_test`. Three existing tests that expected YTP Staff's old
+      permissions were updated to D-102 item D8. Pint is clean.
+    - **Web:** lint, typecheck, 244 tests and the production build pass.
+    - **Browser, on `ytp_e2e`:** the M3.2 suite passes 4 of 4: documents checked by the real
+      ClamAV, a review with changes requested, a resubmission, verification, axe scans, and 44 px
+      touch targets at 390 px. The full regression passes 90 of 90, run in groups. A timing fix in
+      the M3.2 test (waiting for navigation) is in `9636690`.
+    - **Databases:** `ytp` and `ytp_e2e` were unchanged by the API test runs.
+13. **Data:** on 2026-12-03, with the product owner's approval (D-085), migration 900200 and the
+    role sync (`RbacSeeder`) were applied to `ytp` after a verified backup:
+    - backup `ytp-before-900200-20261203T093658Z.dump`, SHA-256 `d84b51b2…9f755d3`;
+    - users unchanged; one new audit entry (`rbac.synced`: `organisations.verify` added to YTP
+      Staff, YTP Administrator and Super Administrator, and `role_requests.review` to YTP Staff);
+    - the schema is identical to the tested `ytp_e2e`.

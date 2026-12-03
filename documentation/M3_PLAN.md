@@ -119,7 +119,7 @@ moderation, because it is the most sensitive stage and depends on the new consen
 > **Implementation (2026-12-03):** M3.2 is built. How it implements this subsection, and where it is
 > more specific (for example, the name, type and evidence fixed while under review or verified, a
 > reason required for every decision, and decisions naming the request they apply to), is recorded
-> in D-104 (proposed). Migration 900200 is applied to `ytp_test`.
+> in D-104 (proposed). Migration 900200 is applied to `ytp_test`, `ytp_e2e` and, with approval (D-085), `ytp`.
 
 ### M3.3 Job and internship postings
 - **Who can post.**
