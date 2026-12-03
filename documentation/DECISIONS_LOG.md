@@ -2168,3 +2168,24 @@ Records how stage M3.5 implements M3_PLAN §M3.5 and where it is more specific t
       profile as sent, cover note and answers, recorded file openings, next steps and internal
       notes.
 11. **Not in M3.5:** emails about applications (M3.8), moderation (M3.6), talent discovery (M3.7).
+12. **Evidence:**
+    - **API:** 761 tests passed on `ytp_test`, with complete identity output and the `ytp` and
+      `ytp_e2e` fingerprints saved before and after (unchanged).
+    - Pint is clean.
+    - **Web:** lint, typecheck, 262 tests and the production build pass.
+    - **Browser, on `ytp_e2e`:** the M3.5 suite passes 3 of 3. It covers:
+      - reviewing and sending with a CV and an answer;
+      - the organisation opening the CV (recorded), shortlisting and adding a note;
+      - the applicant seeing the status and "Viewed by", withdrawing and deleting;
+      - axe scans, and 44 px touch targets at 390 px.
+      Two earlier runs failed:
+      - one on the hidden copy of the previous route that Next.js keeps for instant Back (a
+        test-only fix);
+      - one on duplicate names for the note form and its box (the form is now "New internal
+        note").
+      The full regression passes 98 of 98, run in five groups.
+13. **Data:** on 2026-12-03, with the product owner's approval (D-085), migration 900500 was applied
+    to `ytp` after a verified backup:
+    - backup `ytp-before-900500-20261203T151301Z.dump`, SHA-256 `59956214…48029a9`;
+    - users and audit entries unchanged;
+    - the schema is identical to the tested `ytp_e2e`.
