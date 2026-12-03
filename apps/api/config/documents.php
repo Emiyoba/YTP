@@ -42,6 +42,11 @@ return [
         ],
     ],
 
+    // Organisation logos (M3.1): images only.
+    'logo_types' => [
+        'jpg' => ['mime' => 'image/jpeg', 'signature' => "\xFF\xD8\xFF", 'extensions' => ['jpg', 'jpeg']],
+        'png' => ['mime' => 'image/png', 'signature' => "\x89PNG\r\n\x1A\n", 'extensions' => ['png']],
+    ],
     'max_file_bytes' => 5 * 1024 * 1024,      // 5 MB per file (D-039)
     'quota_bytes' => 50 * 1024 * 1024,        // 50 MB per user: pending, clean and failed (D-088)
     'uploads_per_minute' => 10,

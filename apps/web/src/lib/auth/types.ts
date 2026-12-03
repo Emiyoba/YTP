@@ -506,3 +506,32 @@ export type MyRegistryAccess = {
   reason: string | null;
   accessed_at: string;
 };
+
+/** M3.1 (D-102): employer organisations. */
+export type OrganisationType = "company" | "ngo" | "government" | "education" | "informal";
+export type OrganisationRole = "owner" | "recruiter";
+export type Organisation = {
+  id: string;
+  name: string;
+  type: OrganisationType;
+  description: string | null;
+  industry: { id: string; name: string } | null;
+  province: { id: string; name: string } | null;
+  town: string | null;
+  website: string | null;
+  contact_email: string;
+  contact_phone: string | null;
+  logo: { status: "ready" | "checking" | "failed" | "rejected"; url: string | null } | null;
+  my_role: OrganisationRole;
+  created_at: string;
+};
+export type OrganisationMemberEntry = { id: string; name: string; email: string; role: OrganisationRole; joined_at: string; is_me: boolean };
+export type OrganisationInvitationEntry = { id: string; email: string; role: OrganisationRole; invited_by: string | null; expires_at: string };
+export type MembersResponse = { data: OrganisationMemberEntry[]; invitations: OrganisationInvitationEntry[]; limit: number };
+export type MyOrganisationInvitation = {
+  id: string;
+  organisation: { id: string; name: string };
+  role: OrganisationRole;
+  invited_by: string | null;
+  expires_at: string;
+};

@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Modules\Opportunities\Services;
+
+use App\Models\User;
+use App\Modules\Audit\AuditLogger;
+use App\Modules\Documents\Models\Document;
+use App\Modules\Documents\Services\DocumentService;
+use App\Modules\Documents\Support\FileInspector;
+use App\Modules\Opportunities\Models\Organisation;
+use App\Modules\Opportunities\Models\OrganisationMember;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Employer organisations (M3.1, D-102). Access rule used everywhere: someone who is not a member
+ * gets 404 (an organisation's existence is not revealed); a recruiter asking for an owner action
+ * gets 403. Audit entries carry ids and field names only.
+ */
+class Organisations
+{
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly DocumentService $documents,
+    ) {}
+
+    /** The caller's membership, or 404. */
+    public function membership(User $user, string $organisationId): OrganisationMember
+    {
+        $member = OrganisationMember::with('organisation')->where('organisation_id', $organisationId)->where('user_id', $user->id)->first();
+        abort_if($member === null, 404);
+
+        return $member;
+    }
+
+    /** The caller's membership as an owner: 404 for non-members, 403 for recruiters. */
+    public function ownership(User $user, string $organisationId): OrganisationMember
+    {
+        $member = $this->membership($user, $organisationId);
+        abort_unless($member->isOwner(), 403, 'Only an owner of this organisation can do this.');
+
+        return $member;
+    }
+
+    /** @param array<string, mixed> $data */
+    public function create(User $user, array $data): Organisation
+    {
+        return DB::transaction(function () use ($user, $data) {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            if (OrganisationMember::where('user_id', $user->id)->count() >= Organisation::MAX_PER_USER) {
+                throw ValidationException::withMessages(['limit' => 'You can belong to at most '.Organisation::MAX_PER_USER.' organisations.']);
+            }
+            $organisation = new Organisation($data);
+            $organisation->created_by = $user->id;
+            $organisation->save();
+            OrganisationMember::create(['organisation_id' => $organisation->id, 'user_id' => $user->id, 'role' => OrganisationMember::OWNER, 'joined_at' => now()]);
+            $this->audit->record('organisation.created', $user, $organisation, metadata: ['organisation_id' => $organisation->id, 'type' => $organisation->type]);
+
+            return $organisation;
+        });
+    }
+
+    /** @param array<string, mixed> $data */
+    public function update(User $user, Organisation $organisation, array $data): Organisation
+    {
+        $organisation->fill($data);
+        $changed = array_keys($organisation->getDirty());
+        if ($changed !== []) {
+            $organisation->save();
+            $this->audit->record('organisation.updated', $user, $organisation, metadata: ['organisation_id' => $organisation->id, 'fields' => $changed]);
+        }
+
+        return $organisation;
+    }
+
+    /** Stores a new logo (scanned before it is shown) and removes the previous one. */
+    public function setLogo(User $user, Organisation $organisation, UploadedFile $file): Organisation
+    {
+        $type = FileInspector::detect($file, 'logo_types');
+        if ($type === null) {
+            throw ValidationException::withMessages(['file' => 'Choose a PNG or JPG image. The file\'s contents must match its type.']);
+        }
+        $document = $this->documents->upload($user, $file, $type, 'organisation_logo');
+        $previous = DB::transaction(function () use ($organisation, $document) {
+            $locked = Organisation::whereKey($organisation->id)->lockForUpdate()->firstOrFail();
+            $previous = $locked->logo_document_id;
+            $locked->forceFill(['logo_document_id' => $document->id])->save();
+
+            return $previous;
+        });
+        $this->discardLogo($user, $previous);
+        $this->audit->record('organisation.logo_changed', $user, $organisation, metadata: ['organisation_id' => $organisation->id, 'document_id' => $document->id]);
+
+        return $organisation->fresh();
+    }
+
+    public function removeLogo(User $user, Organisation $organisation): void
+    {
+        $previous = DB::transaction(function () use ($organisation) {
+            $locked = Organisation::whereKey($organisation->id)->lockForUpdate()->firstOrFail();
+            $previous = $locked->logo_document_id;
+            $locked->forceFill(['logo_document_id' => null])->save();
+
+            return $previous;
+        });
+        if ($previous !== null) {
+            $this->discardLogo($user, $previous);
+            $this->audit->record('organisation.logo_removed', $user, $organisation, metadata: ['organisation_id' => $organisation->id]);
+        }
+    }
+
+    /** Deletes the organisation (owners only; confirmed by its exact name). Members and invitations go with it. */
+    public function delete(User $user, Organisation $organisation): void
+    {
+        $logo = $organisation->logo_document_id;
+        DB::transaction(function () use ($user, $organisation) {
+            $this->audit->record('organisation.deleted', $user, null, metadata: ['organisation_id' => $organisation->id, 'members' => $organisation->members()->count()]);
+            Organisation::whereKey($organisation->id)->delete();
+        });
+        $this->discardLogo($user, $logo);
+    }
+
+    /** The logo file shown publicly: only a clean organisation logo. */
+    public function logoFile(string $organisationId): ?Document
+    {
+        $organisation = Organisation::with('logo')->find($organisationId);
+        $logo = $organisation?->logo;
+
+        return $logo !== null && $logo->purpose === 'organisation_logo' && $logo->isUsable() ? $logo : null;
+    }
+
+    private function discardLogo(User $user, ?string $documentId): void
+    {
+        $document = $documentId ? Document::whereKey($documentId)->whereNull('deleted_at')->first() : null;
+        if ($document !== null && $document->purpose === 'organisation_logo') {
+            $this->documents->delete($user, $document);
+        }
+    }
+}

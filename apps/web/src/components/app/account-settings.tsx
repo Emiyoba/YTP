@@ -1,9 +1,11 @@
 import { EmailForm, PasswordForm, ProfileForm } from "@/components/app/account-forms";
 import { MyRoleRequests } from "@/components/app/role-requests";
 import { WorkspaceHeading } from "@/components/app/workspace-shell";
+import { InvitationsPanel } from "@/components/employer/invitations-panel";
 import { adminGet } from "@/lib/auth/admin-data";
 import { requireUser } from "@/lib/auth/session";
 import type { RequestableRole, RoleRequest } from "@/lib/auth/types";
+import { getMyInvitations } from "@/lib/employer-data";
 
 /**
  * Account settings content, shared by /app/account and /app/talent/settings
@@ -11,7 +13,10 @@ import type { RequestableRole, RoleRequest } from "@/lib/auth/types";
  */
 export async function AccountSettings({ next }: { next: string }) {
   const user = await requireUser({ next });
-  const requests = await adminGet<{ data: RoleRequest[]; requestable: RequestableRole[] }>("/me/role-requests");
+  const [requests, invitations] = await Promise.all([
+    adminGet<{ data: RoleRequest[]; requestable: RequestableRole[] }>("/me/role-requests"),
+    getMyInvitations(),
+  ]);
 
   return (
     <>
@@ -36,6 +41,9 @@ export async function AccountSettings({ next }: { next: string }) {
         </section>
         {requests.status === "ok" && (
           <MyRoleRequests requests={requests.data.data} requestable={requests.data.requestable} />
+        )}
+        {invitations.status === "ok" && (
+          <InvitationsPanel initial={invitations.data.data} canAccept={invitations.data.can_accept} settingsHref={next} />
         )}
         <ProfileForm firstName={user.first_name} lastName={user.last_name} />
         <EmailForm email={user.email} verified={user.email_verified} />

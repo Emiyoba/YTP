@@ -8,6 +8,8 @@ use App\Modules\Cvs\Models\Cv;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\TalentEvidence;
 use App\Modules\Documents\Services\DocumentService;
+use App\Modules\Opportunities\Models\Organisation;
+use App\Modules\Opportunities\Models\OrganisationMember;
 use App\Modules\Talent\Moderation\Models\ModerationAppeal;
 use App\Modules\Talent\Moderation\Models\ModerationException;
 use App\Modules\Talent\Moderation\Models\ModerationIdentityAccess;
@@ -49,6 +51,28 @@ class AccountDeletionService
             // reservation can appear after the tombstones below are written.
             User::whereKey($userId)->lockForUpdate()->first();
 
+            // Organisations (M3.1): an organisation keeps an owner. Where this person is the only
+            // owner, the longest-standing other member becomes owner; with nobody else, the
+            // organisation goes with the account. Their other memberships go by cascade.
+            $organisationsDeleted = 0;
+            foreach (OrganisationMember::where('user_id', $userId)->where('role', OrganisationMember::OWNER)->pluck('organisation_id') as $organisationId) {
+                Organisation::whereKey($organisationId)->lockForUpdate()->first();
+                if (OrganisationMember::where('organisation_id', $organisationId)->where('role', OrganisationMember::OWNER)->where('user_id', '<>', $userId)->exists()) {
+                    continue;
+                }
+                $successor = OrganisationMember::where('organisation_id', $organisationId)->where('user_id', '<>', $userId)->orderBy('joined_at')->orderBy('id')->first();
+                if ($successor !== null) {
+                    $successor->forceFill(['role' => OrganisationMember::OWNER])->save();
+                    $this->audit->record('organisation.ownership_transferred', $actor, null, metadata: [
+                        'organisation_id' => $organisationId, 'member_id' => $successor->id, 'cause' => 'account_deleted',
+                    ]);
+                } else {
+                    Organisation::whereKey($organisationId)->delete();
+                    $organisationsDeleted++;
+                    $this->audit->record('organisation.deleted', $actor, null, metadata: ['organisation_id' => $organisationId, 'cause' => 'account_deleted']);
+                }
+            }
+
             // Documents (D-088 item 9, D-039): keep a tombstone without personal data,
             // remove the stored files after commit. The documents.user_id foreign key is
             // RESTRICT, so the account cannot be deleted while any document still names it.
@@ -89,6 +113,7 @@ class AccountDeletionService
                 'user_id' => $userId, 'appeals_anonymised' => $appealIds->count(), 'documents_tombstoned' => $documents->count(),
                 'evidence_links_removed' => $linksRemoved,
                 'cvs_deleted' => $cvsDeleted,
+                'organisations_deleted' => $organisationsDeleted,
             ]);
 
             // Authorise exactly this one deletion, then withdraw the authorisation.
