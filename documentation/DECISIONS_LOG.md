@@ -2066,3 +2066,22 @@ Records how stage M3.4 implements M3_PLAN §M3.4 and where it is more specific t
    same forced test configuration. Every other run has its full identity output saved.
 10. **Not in M3.4:** applying (M3.5), hiding postings by moderation (M3.6), talent discovery
     (M3.7).
+11. **Evidence:**
+    - **API:** 748 tests passed on `ytp_test`, with complete identity output and the `ytp` and
+      `ytp_e2e` fingerprints saved before and after. The only `ytp` change during the runs was the
+      owner's own sign-ins on the dev site.
+    - Pint is clean.
+    - **Web:** lint, typecheck, 255 tests and the production build pass.
+    - **Browser, on `ytp_e2e`:** the M3.4 suite passes 2 of 2. It covers:
+      - a visitor searching and filtering, and the opportunity and organisation pages;
+      - a young person saving and removing an opportunity;
+      - axe scans, and 44 px touch targets at 390 px.
+      Four earlier runs failed on test locators and timing, and one on duplicate form names; the
+      fixes are in `0266ee1`. The full regression passes 95 of 95, run in five groups. Group 1 was
+      re-run on the committed code because unfinished M3.5 files were briefly present during its
+      first run; the M3.5 work was set aside until the regression finished.
+12. **Data:** on 2026-12-03, with the product owner's approval (D-085), migration 900400 was applied
+    to `ytp` after a verified backup:
+    - backup `ytp-before-900400-20261203T123257Z.dump`, SHA-256 `01198f42…553d5e4215`;
+    - users and audit entries unchanged;
+    - the schema is identical to the tested `ytp_e2e`.
