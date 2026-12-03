@@ -73,13 +73,13 @@ test.describe.serial("M3 Stage 6: moderation", () => {
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(300_000);
     const made: Record<string, Account> = {};
-    for (const [label, roles] of [["modowner", ["client"]], ["modreviewer", ["client"]], ["modadmin", ["client"]], ["modyouth", ["youth"]]] as const) {
+    for (const [label, roles] of [["oppmodowner", ["client"]], ["oppmodreviewer", ["client"]], ["oppmodadmin", ["client"]], ["oppmodyouth", ["youth"]]] as const) {
       const page = await (await browser.newContext()).newPage();
       made[label] = await registerVerifiedUser(page, label, [...roles]);
       await page.context().close();
     }
-    ({ modowner: owner, modadmin: moderator, modyouth: youth } = made);
-    const reviewer = made.modreviewer;
+    ({ oppmodowner: owner, oppmodadmin: moderator, oppmodyouth: youth } = made);
+    const reviewer = made.oppmodreviewer;
     const su = await signedIn(browser, loadState().admin, /\/app\/admin$/);
     for (const [account, roles] of [[owner, ["client", "employer"]], [reviewer, ["client", "iaz_staff"]], [moderator, ["client", "iaz_admin"]]] as const) {
       const list = await (await apiCall(su, "GET", `${API}/admin/users?search=${encodeURIComponent(account.email)}`)).json();
@@ -161,7 +161,7 @@ test.describe.serial("M3 Stage 6: moderation", () => {
     await expect(page.getByText(/YTP has hidden this posting/)).toBeVisible();
     await page.getByRole("link", { name: "See the reason and ask for a review" }).click();
     await expect(page.getByText("The posting says remote but the work is on site in Ndola.")).toBeVisible();
-    await expect(page.getByText(/modyouth/i)).toHaveCount(0);
+    await expect(page.getByText(/oppmodyouth/i)).toHaveCount(0);
     await page.getByRole("textbox", { name: /Ask for a review/ }).fill("The role is remote; the Ndola visit was a one-off induction day. We have added this to the description.");
     await page.getByRole("button", { name: "Ask for a review" }).click();
     await expect(page.getByText("Review requested. Another member of the YTP team will decide.")).toBeVisible();

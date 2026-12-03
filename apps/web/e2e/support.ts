@@ -81,17 +81,6 @@ export async function registerVerifiedUser(
     await page.getByRole("checkbox", { name: pattern }).setChecked(immediate.includes(type));
   }
   await page.getByRole("button", { name: "Create account" }).click();
-  // Registration is limited to 5 a minute per address (the real limit). Suites that register several
-  // people one after another can meet it: wait out the minute, as a person would, and try once more.
-  const limited = page.getByText("Too many attempts. Please wait a minute and try again.");
-  const outcome = await Promise.race([
-    page.waitForURL(/\/verify-email$/, { timeout: 30_000 }).then(() => "registered", () => "unknown"),
-    limited.waitFor({ timeout: 30_000 }).then(() => "limited", () => "unknown"),
-  ]);
-  if (outcome === "limited") {
-    await page.waitForTimeout(61_000);
-    await page.getByRole("button", { name: "Create account" }).click();
-  }
   await expect(page).toHaveURL(/\/verify-email$/);
   await page.goto(await linkFromEmail(user.email, /Confirm your Youth Talent Portal email/, "/verify-email/confirm?"));
   await expect(page.getByText("Your email address is confirmed.")).toBeVisible();
