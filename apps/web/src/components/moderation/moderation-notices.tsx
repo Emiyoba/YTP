@@ -65,7 +65,7 @@ function Notice({ organisationId, notice: n }: { organisationId: string; notice:
         {message && <FormMessage tone={message.tone}>{message.text}</FormMessage>}
       </div>
       {n.can_appeal && (
-        <form aria-label={`Ask for a review of: ${n.label}`} onSubmit={onSubmit} className="space-y-2">
+        <form aria-label={`Review request: ${n.label}`} onSubmit={onSubmit} className="space-y-2">
           <Label htmlFor={`appeal-${n.id}`}>Ask for a review (explain what is wrong or what you have changed)</Label>
           <textarea id={`appeal-${n.id}`} name="message" required minLength={3} maxLength={2000} rows={3} className="w-full rounded-md border bg-background p-2" />
           <Button type="submit" variant="outline" className="min-h-11" disabled={busy}>

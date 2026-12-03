@@ -162,7 +162,7 @@ test.describe.serial("M3 Stage 6: moderation", () => {
     await page.getByRole("link", { name: "See the reason and ask for a review" }).click();
     await expect(page.getByText("The posting says remote but the work is on site in Ndola.")).toBeVisible();
     await expect(page.getByText(/modyouth/i)).toHaveCount(0);
-    await page.getByLabel(/Ask for a review/).fill("The role is remote; the Ndola visit was a one-off induction day. We have added this to the description.");
+    await page.getByRole("textbox", { name: /Ask for a review/ }).fill("The role is remote; the Ndola visit was a one-off induction day. We have added this to the description.");
     await page.getByRole("button", { name: "Ask for a review" }).click();
     await expect(page.getByText("Review requested. Another member of the YTP team will decide.")).toBeVisible();
     await expectNoSeriousA11yIssues(page, "YTP notices");

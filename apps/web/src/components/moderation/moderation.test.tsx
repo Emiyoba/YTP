@@ -141,7 +141,7 @@ describe("ModerationNotices (M3.6)", () => {
     render(<ModerationNotices organisationId="o1" notices={[action({ can_appeal: true }), action({ id: "a2", appeal: { status: "pending", decision_reason: null } })]} />);
     expect(screen.getAllByText("The pay shown is not what the job pays.")).toHaveLength(2);
     expect(screen.getByText("Review: waiting for a decision")).toBeInTheDocument();
-    const form = screen.getByRole("form", { name: "Ask for a review of: Posting hidden" });
+    const form = screen.getByRole("form", { name: "Review request: Posting hidden" });
     fireEvent.change(within(form).getByRole("textbox"), { target: { value: "We fixed the pay." } });
     fireEvent.submit(form);
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/employer/organisations/o1/moderation/a1/appeal", { message: "We fixed the pay." }));
