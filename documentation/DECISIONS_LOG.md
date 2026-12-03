@@ -2344,3 +2344,32 @@ Records how stage M3.6 implements M3_PLAN §M3.6 and where it is more specific t
     02:00 Lusaka time, a posting opening "today" was refused as not yet open. It now compares the
     date with today in Lusaka, as public browsing already did. A regression test freezes the clock
     at 01:30 Lusaka.
+
+### D-111 — Standing approval for the rest of M3 (product owner, 2026-12-04)
+**Date:** 2026-12-04 · **Status:** Accepted (product owner's instruction)
+The product owner approved the `ytp_e2e` step for M3.6 and gave a standing approval for the rest of
+M3. In the owner's words: "you can make your own decision without asking me up to the end of M3;
+this only applies to M3; after that ask me for approval". The conditions:
+- no deviation from the plan (M3_PLAN and the accepted decisions);
+- the rules are followed;
+- code and the working tree stay clean;
+- both databases and the documentation are backed up before implementing and committing;
+- the work goes step by step, without rushing;
+- one report is given at the end of all the stages.
+How it is applied:
+1. **Scope:** M3.6 (finishing), M3.7 and M3.8 only. After M3, approval is asked again as before.
+2. **Database changes:** this approval takes the place of the per-file question of D-085. Every
+   other safeguard still applies, in order:
+   - a read-only inspection of the pending set;
+   - a guarded backup of `ytp`, and of `ytp_e2e`, verified by SHA-256 and `pg_restore --list`;
+   - only the named migration files applied;
+   - the schema compared with the tested `ytp_e2e`, and users checked;
+   - every step recorded in the stage's decision entry.
+3. **Documentation backups:** before each commit that changes the documentation, as an archive
+   `D:/Xampp/ytp-backups/docs-<tag>-<time>.tar.gz` with its SHA-256.
+4. **Stage records:** each stage's implementation record (D-110 onwards) is still written. Its
+   acceptance is given in the final M3 report.
+5. **Items that need the owner even within M3:** anything outside the plan is not decided under
+   this approval. The new employer-discovery consent text (M3_PLAN §0 point 4, D7) is drafted as
+   the plan says, and is flagged in the report for review (ideally legal) before it is relied on in
+   production.
