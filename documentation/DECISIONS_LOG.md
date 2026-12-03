@@ -2189,3 +2189,36 @@ Records how stage M3.5 implements M3_PLAN §M3.5 and where it is more specific t
     - backup `ytp-before-900500-20261203T151301Z.dump`, SHA-256 `59956214…48029a9`;
     - users and audit entries unchanged;
     - the schema is identical to the tested `ytp_e2e`.
+
+### D-108 — Fixes from the product owner's walkthrough (sign-in state, public header, logos)
+**Date:** 2026-12-03 · **Status:** Proposed (implementation record, for product-owner acceptance)
+The product owner walked through registering an organisation, posting a job and applying, and
+reported four problems. Fixed in `1c179eb`:
+1. **Sign-in state not refreshing.** Next.js keeps pages you have left alive but hidden
+   (cacheComponents), so after signing in or out a copy rendered for the previous state could
+   return. This is the earlier logout issue (`216291a`), generalised. A full page load
+   (`lib/navigation.ts`, `goTo`) now follows:
+   - sign-in;
+   - registration;
+   - sign-out;
+   - the "Continue" link after confirming an email;
+   - a workspace switch.
+2. **Public pages showed "Log in" and "Register" to signed-in people.** The public layout now
+   renders the account area from the session, as the app header does: "My workspace", the
+   person's name and "Log out". Visitors still see "Log in" and "Register".
+3. **Organisation logos did not display.** The API built logo links from the request's host. The
+   web app's server-side calls arrive through the internal name `nginx`, so the addresses were
+   unreachable in browsers. All links the API generates (logos, signed downloads) now use
+   `APP_URL` (`URL::forceRootUrl`). Logos also now appear on opportunity cards and pages and on
+   the Employer workspace list.
+4. **Security checks seemed slow.** The checks take 1 to 2 seconds (measured on `ytp`). The logo
+   and verification panels did not update until reloaded. They now refresh every few seconds
+   while a file is being checked, and stop after three minutes.
+**Evidence:**
+- **API:** 761 tests passed on `ytp_test`, with identity and fingerprints saved and unchanged.
+- **Web:** 262 tests, lint, typecheck and build pass.
+- **Browser, on `ytp_e2e`:** 100 of 100 pass, in five groups. This includes:
+  - a new "Session header" suite: the public header before and after sign-in, and signing out
+    and back in within one tab;
+  - the M3.1 test, which now requires the logo to load for real and to appear without a reload.
+- **Databases:** no migration.
