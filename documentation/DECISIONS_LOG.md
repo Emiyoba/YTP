@@ -1835,7 +1835,7 @@ specific than the plan.
     - the schema is identical to the tested `ytp_e2e`.
 
 ### D-104 — M3.2 implementation record (organisation verification)
-**Date:** 2026-12-03 · **Status:** Proposed (implementation record, for product-owner acceptance)
+**Date:** 2026-12-03 · **Status:** Accepted (product owner), 2026-12-03
 Records how stage M3.2 implements M3_PLAN §M3.2 and where it is more specific than the plan.
 1. **Data (migration 900200).**
    - `organisations` gains `verification_status` (unverified, pending, verified, changes_requested,
