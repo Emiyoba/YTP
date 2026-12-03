@@ -111,6 +111,7 @@ test.describe.serial("M3 Stage 2: organisation verification", () => {
     await expect(page.getByText("Not verified")).toBeVisible();
 
     await page.getByRole("link", { name: "Verification" }).click();
+    await expect(page).toHaveURL(/\/verification$/);
     verificationPath = new URL(page.url()).pathname;
     await expect(page.getByRole("heading", { name: "Documents needed" })).toBeVisible();
     await expect(page.getByText(/Still needed: PACRA certificate.*ZRA TPIN certificate/)).toBeVisible();
@@ -143,6 +144,7 @@ test.describe.serial("M3 Stage 2: organisation verification", () => {
     await page.getByRole("link", { name: /Organisation verification/ }).click();
     await expect(page.getByRole("heading", { name: "Organisation verification" })).toBeVisible();
     await page.getByRole("link", { name: new RegExp(orgName) }).click();
+    await expect(page).toHaveURL(/\/app\/admin\/organisations\/[0-9a-f-]{36}$/);
     reviewPath = new URL(page.url()).pathname;
     await expect(page.getByText("Verowner Test", { exact: false }).first()).toBeVisible();
     await expectNoSeriousA11yIssues(page, "Organisation review");
