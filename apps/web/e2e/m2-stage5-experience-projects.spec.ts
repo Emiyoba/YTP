@@ -84,7 +84,7 @@ test.describe.serial("M2 Stage 5: experience, projects and links", () => {
     await expect(list.getByText("Tailor")).toBeVisible();
     await expect(list.getByText(/Informal work · Mar 2022 – present/)).toBeVisible();
     await expect(list.getByText("Self-declared")).toBeVisible();
-    await expect(page.getByRole("main")).not.toContainText(/verified by IAZ|IAZ/);
+    await expect(page.getByRole("main")).not.toContainText(/verified by (IAZ|YTP)|IAZ/);
 
     // A future end date for a past role is refused by the server, with the field error shown.
     await page.getByRole("button", { name: "Add experience" }).click();

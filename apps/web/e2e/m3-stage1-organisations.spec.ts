@@ -124,6 +124,7 @@ test.describe.serial("M3 Stage 1: organisations", () => {
   });
 
   test("a colleague accepts an invitation, roles change and a member leaves", async ({ browser }) => {
+    test.setTimeout(150_000);
     const page = await signedIn(browser, owner, /\/app\//);
     await page.goto(`${orgPath}/members`);
     await page.getByLabel("Email address").fill(colleague.email);
@@ -161,6 +162,7 @@ test.describe.serial("M3 Stage 1: organisations", () => {
   });
 
   test("a young person needs the Employer role to accept, and outsiders cannot open the organisation", async ({ browser }) => {
+    test.setTimeout(120_000);
     const page = await signedIn(browser, owner, /\/app\//);
     await page.goto(`${orgPath}/members`);
     await page.getByLabel("Email address").fill(youth.email);

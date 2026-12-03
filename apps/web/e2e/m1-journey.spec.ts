@@ -73,10 +73,10 @@ test.describe.serial("M1 user journey", () => {
 
     await page.goto("/app/account");
     await expect(page.getByText("Mentor", { exact: true })).toBeVisible();
-    await expect(page.getByText("Waiting for IAZ review")).toBeVisible();
+    await expect(page.getByText("Waiting for YTP review")).toBeVisible();
   });
 
-  test("an IAZ super admin approves the Mentor application", async ({ page }) => {
+  test("a YTP super admin approves the Mentor application", async ({ page }) => {
     const { admin } = loadState();
     await login(page, admin.email, admin.password);
     await expect(page).toHaveURL(/\/app\/admin$/);
@@ -122,7 +122,7 @@ test.describe.serial("M1 user journey", () => {
     expect(res.status()).toBe(403);
   });
 
-  test("IAZ super admin grants a role, suspends and reactivates the account", async ({ page, browser }) => {
+  test("YTP super admin grants a role, suspends and reactivates the account", async ({ page, browser }) => {
     const { admin } = loadState();
     await login(page, admin.email, admin.password);
     await expect(page).toHaveURL(/\/app\/admin$/);

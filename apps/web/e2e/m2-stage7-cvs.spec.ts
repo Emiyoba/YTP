@@ -168,6 +168,7 @@ test.describe.serial("M2 Stage 7: CVs", () => {
 
     await page.goto(cvPath);
     await expect(page.getByRole("article", { name: "CV preview" }).getByText("Senior IT intern, ZESCO")).toBeVisible();
+    await page.waitForLoadState("networkidle"); // the editor's scripts must be ready before the click
     await page.getByRole("button", { name: "Save as new version" }).click();
     await expect(page.getByText("Version 2 saved. It will not change when you edit your profile.")).toBeVisible();
 
