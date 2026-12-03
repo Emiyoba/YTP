@@ -1979,3 +1979,25 @@ Records how stage M3.3 implements M3_PLAN §M3.3 and where it is more specific t
    list), and a read-only summary for closed postings or for members who cannot change them.
 10. **Not in M3.3:** public browsing and search (M3.4), applications and telling applicants about
     term changes (M3.5), removal by moderation (M3.6), emails (M3.8).
+11. **Evidence:**
+    - **API:** 741 tests passed on `ytp_test`, with the complete identity output and the `ytp` and
+      `ytp_e2e` fingerprints saved before and after (unchanged). One earlier filtered run of the
+      14 posting tests has no saved identity output, because the identity script had been removed
+      when the e2e run recreated the API container. It ran under the same forced `ytp_test`
+      configuration.
+    - Pint is clean.
+    - **Web:** lint, typecheck, 251 tests and the production build pass.
+    - **Browser, on `ytp_e2e`:** the M3.3 suite passes 3 of 3. It covers:
+      - a draft only for an unverified organisation;
+      - verification with documents checked by the real ClamAV;
+      - a complete paid internship published with the confirmation;
+      - a recorded term change;
+      - closing and archiving;
+      - axe scans, and 44 px touch targets at 390 px.
+      The full regression passes 93 of 93, run in five groups. One group was re-run after a stop for
+      low memory.
+12. **Data:** on 2026-12-03, with the product owner's approval (D-085), migration 900300 was applied
+    to `ytp` after a verified backup:
+    - backup `ytp-before-900300-20261203T110426Z.dump`, SHA-256 `fe32f7fb…8eb412b8`;
+    - users and audit entries unchanged;
+    - the schema is identical to the tested `ytp_e2e`.
