@@ -54,6 +54,7 @@ export async function WorkspaceGate({
 
 /** Honest list of what this workspace will offer. No invented numbers (D-010). */
 export function PlannedFeatures({ items }: { items: { title: string; description: string }[] }) {
+  if (items.length === 0) return null;
   return (
     <section aria-labelledby="planned-heading" className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
       <h2 id="planned-heading" className="text-lg font-semibold text-brand-navy">

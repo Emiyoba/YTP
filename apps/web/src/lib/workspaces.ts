@@ -23,7 +23,6 @@ export const workspaceContent: Record<
     title: "Employer workspace",
     intro: "Manage your organisation's opportunities for young people.",
     planned: [
-      { title: "Applicants", description: "Review applications and shortlist candidates." },
     ],
   },
   client: {

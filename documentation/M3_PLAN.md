@@ -213,6 +213,11 @@ moderation, because it is the most sensitive stage and depends on the new consen
 - **Retention (item D5):** recommended to anonymise applications 12 months after the posting
   closes, unless the applicant was selected.
 
+> **Implementation (2026-12-03):** M3.5 is built. How it implements this subsection, and where it is
+> more specific (for example, builder CVs copied into the application, sent files kept until the
+> withdrawn application is deleted or anonymised, and recruiters handling the postings they
+> created), is recorded in D-107 (proposed). Migration 900500 is applied to `ytp_test`.
+
 ### M3.6 Reporting and moderation
 - **Reporting.** Any signed-in user can report a posting or organisation (fraud, misleading,
   discriminatory, unpaid work presented as paid, other). Reports are rate-limited, and the reporter

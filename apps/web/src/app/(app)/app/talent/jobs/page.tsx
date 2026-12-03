@@ -8,7 +8,10 @@ import { OpportunityCard } from "@/components/opportunities/opportunity-card";
 import { SaveButton } from "@/components/opportunities/save-button";
 import { buttonVariants } from "@/components/ui/button";
 import { adminGet } from "@/lib/auth/admin-data";
-import type { OpportunitySummary, SavedOpportunityEntry } from "@/lib/auth/types";
+import { Badge } from "@/components/ui/badge";
+import { APPLICATION_STATUS } from "@/lib/applications";
+import type { MyApplicationSummary, OpportunitySummary, SavedOpportunityEntry } from "@/lib/auth/types";
+import { formatDay } from "@/lib/organisations";
 import { requireUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Jobs & Internships" };
@@ -34,9 +37,9 @@ export default function TalentJobsPage() {
           </Link>
         </form>
         <Suspense fallback={<WorkspaceLoading />}>
+          <MyApplications />
           <Saved />
         </Suspense>
-        <p className="text-sm text-muted-foreground">Applying with your profile and CV opens soon.</p>
       </div>
     </>
   );
@@ -71,6 +74,40 @@ async function Saved() {
                 </div>
               )}
               <SaveButton postingId={entry.posting.id} title={entry.posting.title} initialSaved />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+async function MyApplications() {
+  await requireUser({ next: "/app/talent/jobs" });
+  const result = await adminGet<{ data: MyApplicationSummary[] }>("/me/applications");
+  if (result.status !== "ok") return <FormMessage tone="error">Your applications could not be loaded. Try again shortly.</FormMessage>;
+  const list = result.data.data;
+
+  return (
+    <section aria-labelledby="applications-heading" className="mb-6 space-y-3">
+      <h2 id="applications-heading" className="text-lg font-semibold text-brand-navy">
+        My applications
+      </h2>
+      {list.length === 0 ? (
+        <p className="text-sm text-muted-foreground">You have not applied for anything yet. Open an opportunity and choose Apply.</p>
+      ) : (
+        <ul className="divide-y rounded-xl border bg-card" aria-label="My applications">
+          {list.map((a) => (
+            <li key={a.id}>
+              <Link href={`/app/talent/jobs/applications/${a.id}`} className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 hover:bg-secondary">
+                <div className="min-w-0">
+                  <p className="font-medium break-words text-brand-navy">{a.posting.title}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {a.posting.organisation} · sent {formatDay(a.submitted_at)}
+                  </p>
+                </div>
+                <Badge variant={a.status === "unsuccessful" ? "destructive" : "outline"}>{APPLICATION_STATUS[a.status]}</Badge>
+              </Link>
             </li>
           ))}
         </ul>

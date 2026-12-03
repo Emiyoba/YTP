@@ -10,6 +10,7 @@ use App\Modules\Cvs\Models\PrimaryCv;
 use App\Modules\Cvs\Support\CvLabels;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Services\DocumentService;
+use App\Modules\Opportunities\Services\Applications;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -193,6 +194,11 @@ class CvService
     /** @param  array<string, string>  $keys  document id => storage key, collected for removal after commit */
     private function removeVersion(User $user, CvVersion $version, array &$keys): bool
     {
+        // M3.5: an uploaded CV sent with an application stays with it (a builder CV is copied into
+        // the application, so it can go). Also a database guard.
+        if ($version->document_id !== null && Applications::documentInUse($version->document_id)) {
+            abort(409, 'This CV was sent with an application and is kept with it. You can delete it once you have withdrawn and deleted that application, or once the application is anonymised.');
+        }
         $wasPrimary = PrimaryCv::whereKey($user->id)->where('cv_version_id', $version->id)->exists();
         $version->delete(); // the primary pointer is removed by the database (cascade)
         if ($version->document_id !== null) {

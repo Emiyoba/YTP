@@ -32,3 +32,8 @@ Schedule::command('ytp:organisations-expire-verifications')->dailyAt('03:45')->w
 | M3.3 (D-105): postings close at their closing date (no applications after it).
 */
 Schedule::command('ytp:postings-close-past')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
+/*
+| M3.5 (D-107): applications are anonymised 12 months after their posting closed, unless selected.
+*/
+Schedule::command('ytp:applications-anonymise')->dailyAt('04:00')->withoutOverlapping()->onOneServer();

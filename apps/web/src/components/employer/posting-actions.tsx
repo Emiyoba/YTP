@@ -111,6 +111,13 @@ export function PostingActions({ organisationId, posting, canPublish }: { organi
         </>
       )}
 
+      {posting.status !== "draft" && posting.can_manage && (
+        <p>
+          <Link href={`/app/employer/organisations/${organisationId}/postings/${posting.id}/applications`} className="inline-flex min-h-11 items-center text-primary underline underline-offset-2">
+            See the applications
+          </Link>
+        </p>
+      )}
       {posting.status === "published" && (
         <>
           <p className="text-sm">

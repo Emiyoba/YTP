@@ -8,6 +8,7 @@ use App\Modules\Cvs\Models\Cv;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\TalentEvidence;
 use App\Modules\Documents\Services\DocumentService;
+use App\Modules\Opportunities\Models\Application;
 use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Models\OrganisationEvidence;
 use App\Modules\Opportunities\Models\OrganisationMember;
@@ -127,6 +128,8 @@ class AccountDeletionService
                 'evidence_links_removed' => $linksRemoved,
                 'cvs_deleted' => $cvsDeleted,
                 'organisations_deleted' => $organisationsDeleted,
+                // M3.5: the person's applications go with the account (cascade), shared files included.
+                'applications_deleted' => Application::where('user_id', $userId)->count(),
             ]);
 
             // Authorise exactly this one deletion, then withdraw the authorisation.

@@ -2085,3 +2085,86 @@ Records how stage M3.4 implements M3_PLAN §M3.4 and where it is more specific t
     - backup `ytp-before-900400-20261203T123257Z.dump`, SHA-256 `01198f42…553d5e4215`;
     - users and audit entries unchanged;
     - the schema is identical to the tested `ytp_e2e`.
+
+### D-107 — M3.5 implementation record (applications and the recruitment workflow)
+**Date:** 2026-12-03 · **Status:** Proposed (implementation record, for product-owner acceptance)
+Records how stage M3.5 implements M3_PLAN §M3.5 and where it is more specific than the plan.
+1. **Data (migration 900500).** Tables:
+   - `applications`;
+   - `application_documents` (up to 5);
+   - `application_events` (status history);
+   - `application_views` (each opening of a file by the organisation);
+   - `application_notes` (internal).
+2. **Database guards.**
+   - **Sending:** only while the posting is published and before its closing time, as a new
+     submission. One application per person per posting (unique).
+   - **Content:** never changes after sending (CV copy, cover note, answers, profile snapshot,
+     documents).
+   - **Status:** moves only forward: submitted → under review → shortlisted → selected or
+     unsuccessful. Withdrawn is possible before a final decision.
+   - **Anonymisation:** only clears and cannot be undone.
+   - **Attached documents:** only the applicant's own clean documents, and only while the
+     application is new.
+   - **Documents in use:** a document used by an application that is not anonymised cannot become
+     a tombstone. This does not apply to account deletion, which removes the applications too.
+   - **History and the view log:** append-only.
+3. **What is sent.**
+   - **The CV:** the young person chooses a saved CV version.
+     - A builder CV's content is copied into the application, so the CV can still be deleted later
+       and the organisation still receives the same PDF.
+     - An uploaded CV keeps its file. That CV cannot be deleted while an application uses it (409).
+   - **Supporting documents:** up to 5 clean documents. Attaching a document is the consent to
+     share it with that organisation (M2_PLAN §5). Such a document cannot be deleted while the
+     application holds it (409).
+   - **Text:** a cover note (up to 3,000 characters) and answers to the posting's questions (up to
+     1,000 characters each, optional), all plain text.
+   - **Profile snapshot:** the profile as other people see it (moderated wording hidden; never
+     referees or documents), with name and email, labelled self-declared (D-068).
+   - **Review first:** a review step returns exactly this content before sending and saves
+     nothing.
+4. **Uploading a CV while applying** happens through My CVs (Stage 7), not inside the form. If the
+   young person has no saved version ready, the apply page sends them there.
+5. **Organisation side.**
+   - **Who:** owners handle every posting's applications; recruiters those of the postings they
+     created. Assigning a posting to another recruiter is not modelled yet. Other members get 403
+     and non-members 404.
+   - **Status:** they move the status, and the applicant sees every change.
+   - **Internal notes:** never shown to the applicant; deleted with the application or by
+     anonymisation.
+   - **Files:** the CV and documents open through 5-minute signed links bound to the viewer's
+     session. Each opening is recorded and shown to the applicant as "Viewed by <organisation>,
+     <date>", never with the person's name. The applicant's own downloads are not recorded as
+     views.
+6. **Applicant side.**
+   - **Status:** follows the status and history.
+   - **Term changes:** is told when the posting's terms changed after applying (from the
+     revisions of M3.3).
+   - **Withdrawing:** possible before a final decision.
+   - **Deleting:** a withdrawn application can be deleted at once (D5).
+7. **Retention (D5).** `ytp:applications-anonymise` runs daily at 04:00. It anonymises
+   applications whose posting closed more than 12 months ago, except selected applicants. This
+   removes:
+   - the applicant link;
+   - the CV copy and file reference;
+   - the cover note and answers;
+   - the profile snapshot;
+   - attached documents and internal notes.
+   The status and dates are kept. Account deletion removes the person's applications.
+8. **Rate limits:** sending is 20 an hour per person; file links share the evidence limit (30 a
+   minute).
+9. **Audit:**
+   - `application.submitted`, `.withdrawn`, `.deleted`;
+   - `.status_changed` (from and to);
+   - `.note_added`;
+   - `.file_viewed`;
+   - `.anonymised`.
+   The account deletion entry counts applications. All entries carry ids only.
+10. **Web.**
+    - **Young people:** an Apply button on open opportunities. The apply page has the CV choice,
+      documents, cover note, answers, a review screen and send. "My applications" is in Jobs &
+      Internships, with an application page showing status, history, term changes, who opened the
+      files, their own copies, withdraw and delete.
+    - **Organisations:** an applications list for each posting, and an application page with the
+      profile as sent, cover note and answers, recorded file openings, next steps and internal
+      notes.
+11. **Not in M3.5:** emails about applications (M3.8), moderation (M3.6), talent discovery (M3.7).

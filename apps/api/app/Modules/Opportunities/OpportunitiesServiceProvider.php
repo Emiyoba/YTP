@@ -2,6 +2,7 @@
 
 namespace App\Modules\Opportunities;
 
+use App\Modules\Opportunities\Console\AnonymiseApplications;
 use App\Modules\Opportunities\Console\ClosePastPostings;
 use App\Modules\Opportunities\Console\ExpireOrganisationVerifications;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -15,7 +16,7 @@ class OpportunitiesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpireOrganisationVerifications::class, ClosePastPostings::class]);
+            $this->commands([ExpireOrganisationVerifications::class, ClosePastPostings::class, AnonymiseApplications::class]);
         }
 
         RateLimiter::for('employer-writes', fn (Request $r) => Limit::perMinute(30)->by('employer-writes:'.$r->user()?->id));
@@ -23,6 +24,8 @@ class OpportunitiesServiceProvider extends ServiceProvider
         RateLimiter::for('public-images', fn (Request $r) => Limit::perMinute(120)->by('public-images:'.$r->ip()));
         // M3.2: the staff verification queue, and evidence files opened by owners and reviewers.
         RateLimiter::for('organisation-review', fn (Request $r) => Limit::perMinute(60)->by('organisation-review:'.$r->user()?->id));
+        // M3.5: sending applications.
+        RateLimiter::for('applications', fn (Request $r) => Limit::perHour(20)->by('applications:'.$r->user()?->id));
         // M3.4: public browsing, per address.
         RateLimiter::for('public-opportunities', fn (Request $r) => Limit::perMinute(60)->by('public-opportunities:'.$r->ip()));
         RateLimiter::for('organisation-evidence', fn (Request $r) => Limit::perMinute(30)->by('organisation-evidence:'.$r->user()?->id));

@@ -227,6 +227,13 @@ generated vector (title, skills, description) with filters; closed postings rema
 days; verified organisations have public pages; young people keep private saved lists. No new
 search service; young people's profiles are never searched.
 
+**Built in M3.5** (D-107): applications. A fixed copy of what was sent (builder CV content, or the
+uploaded CV file; documents; cover note; answers; profile snapshot as third parties see it).
+Database triggers allow sending only to open postings, freeze the content, move the status only
+forward, keep sent files from being deleted, and keep the history and file-view log append-only.
+Organisations open files through signed, session-bound links; each opening is shown to the
+applicant. A daily command anonymises applications 12 months after closing, except selected ones.
+
 ## 5. Financial architecture — Planned (M4–M6)
 
 Two **separate** ledgers that link only by reference:

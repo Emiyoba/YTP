@@ -7,6 +7,7 @@ use App\Modules\Audit\AuditLogger;
 use App\Modules\Documents\Jobs\ScanDocument;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Support\FileInspector;
+use App\Modules\Opportunities\Services\Applications;
 use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\UploadedFile;
@@ -191,6 +192,12 @@ class DocumentService
             throw new HttpResponseException(response()->json([
                 'message' => 'This document is attached to your profile. Remove it from these records first.',
                 'used_in' => $usage,
+            ], 409));
+        }
+        // M3.5: a document sent with an application stays with it (also a database guard).
+        if (Applications::documentInUse($document->id)) {
+            throw new HttpResponseException(response()->json([
+                'message' => 'This document was sent with an application and is kept with it. You can delete it once you have withdrawn and deleted that application, or once the application is anonymised.',
             ], 409));
         }
     }

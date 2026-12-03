@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { FormMessage } from "@/components/forms/form-parts";
 import { SaveButton } from "@/components/opportunities/save-button";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { adminGet } from "@/lib/auth/admin-data";
 import { hasPermission } from "@/lib/auth/routing";
@@ -81,18 +82,25 @@ async function OpportunityView({ params }: { params: Promise<{ id: string }> }) 
 
       <section aria-label="Your next step" className="rounded-xl border bg-card p-5 text-sm">
         {youth ? (
-          <SaveButton postingId={o.id} title={o.title} initialSaved={saved?.status === "ok" && saved.data.data.includes(o.id)} />
+          <div className="flex flex-wrap items-start gap-3">
+            {o.status === "open" && (
+              <Link href={`/app/talent/jobs/apply/${o.id}`} className={buttonVariants({ className: "min-h-11" })}>
+                Apply<span className="sr-only"> for {o.title}</span>
+              </Link>
+            )}
+            <SaveButton postingId={o.id} title={o.title} initialSaved={saved?.status === "ok" && saved.data.data.includes(o.id)} />
+          </div>
         ) : session.status === "authenticated" ? (
-          <p>Saving and applying are for young people with a Talent workspace.</p>
+          <p>Applying and saving are for young people with a Talent workspace.</p>
         ) : (
           <p>
             <Link href={`/login?next=${encodeURIComponent(`/opportunities/${o.id}`)}`} className="text-primary underline underline-offset-2">
               Log in
             </Link>{" "}
-            as a young person to save this opportunity.
+            as a young person to apply or save this opportunity.
           </p>
         )}
-        <p className="mt-2 text-muted-foreground">Applying through YTP opens soon. YTP never asks applicants for money, and nor may employers.</p>
+        <p className="mt-2 text-muted-foreground">YTP never asks applicants for money, and nor may employers.</p>
       </section>
 
       <dl className="grid gap-x-4 gap-y-1 rounded-xl border bg-card p-5 text-sm sm:grid-cols-[12rem_1fr]">

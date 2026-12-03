@@ -686,3 +686,64 @@ export type SavedOpportunityEntry = {
   available: boolean;
   posting: OpportunitySummary | { id: string; title: string; organisation: { name: string } };
 };
+
+/** M3.5 applications. */
+export type ApplicationStatus = "submitted" | "under_review" | "shortlisted" | "selected" | "unsuccessful" | "withdrawn";
+export type ApplicationAnswer = { question: string; answer: string | null };
+export type ApplyOptions = {
+  posting: OpportunitySummary & { questions: string[] };
+  already_applied: string | null;
+  cv_versions: { id: string; title: string | null; version_number: number; source: "builder" | "upload"; ready: boolean; saved_at: string }[];
+  documents: { id: string; name: string | null; size_bytes: number }[];
+  limits: { documents: number; cover_note: number; answer: number };
+};
+export type ProfileSnapshot = {
+  name: string;
+  email: string;
+  self_declared: boolean;
+  profile: { category: string | null; headline: string | null; bio: string | null; province: string | null; town: string | null; availability: string | null } | null;
+  sections: Record<string, Record<string, unknown>[]>;
+  taken_at: string;
+};
+export type ApplicationPreview = {
+  organisation: string;
+  posting: string;
+  cv: { title: string | null; version_number: number; source: "builder" | "upload" };
+  documents: { id: string; name: string | null }[];
+  cover_note: string | null;
+  answers: ApplicationAnswer[];
+  profile: ProfileSnapshot;
+};
+export type MyApplicationSummary = {
+  id: string;
+  status: ApplicationStatus;
+  submitted_at: string;
+  posting: { id: string; title: string; type: PostingType; status: PostingStatus; organisation: string };
+};
+export type MyApplication = MyApplicationSummary & {
+  cv: { title: string | null; source: "builder" | "upload" | null };
+  documents: { id: string; name: string | null }[];
+  cover_note: string | null;
+  answers: ApplicationAnswer[];
+  history: { status: ApplicationStatus; by: "applicant" | "organisation" | "system"; at: string }[];
+  views: { organisation: string; resource: "cv" | "document"; at: string }[];
+  terms_changed_at: string[];
+  can_withdraw: boolean;
+  can_delete: boolean;
+};
+export type ApplicantListEntry = { id: string; name: string | null; status: ApplicationStatus; submitted_at: string; anonymised: boolean };
+export type ApplicantReview = {
+  id: string;
+  status: ApplicationStatus;
+  submitted_at: string;
+  decided_at: string | null;
+  anonymised: boolean;
+  profile: ProfileSnapshot | null;
+  cv: { title: string | null; source: "builder" | "upload" | null } | null;
+  documents: { id: string; name: string | null }[];
+  cover_note: string | null;
+  answers: ApplicationAnswer[];
+  history: { status: ApplicationStatus; by: string; actor: string | null; at: string }[];
+  notes: { id: string; author: string | null; body: string; at: string }[];
+  moves: ApplicationStatus[];
+};

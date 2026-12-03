@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Opportunities\Http\Controllers\ApplicationController;
+use App\Modules\Opportunities\Http\Controllers\ApplicationReviewController;
 use App\Modules\Opportunities\Http\Controllers\InvitationController;
 use App\Modules\Opportunities\Http\Controllers\OpportunityController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationController;
@@ -97,3 +99,36 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
         Route::delete('me/saved-opportunities/{posting}', [OpportunityController::class, 'unsave'])->name('destroy');
     });
 });
+
+Route::pattern('application', '[0-9a-fA-F-]{36}');
+
+// M3.5 (D-107): a young person's applications.
+Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.manage'])->name('api.v1.me.applications.')->group(function () {
+    Route::get('me/applications', [ApplicationController::class, 'index'])->name('index');
+    Route::get('me/applications/options', [ApplicationController::class, 'options'])->name('options');
+    Route::get('me/applications/{application}', [ApplicationController::class, 'show'])->name('show');
+    Route::post('me/applications/preview', [ApplicationController::class, 'preview'])->middleware('throttle:talent-profile')->name('preview');
+    Route::post('me/applications', [ApplicationController::class, 'store'])->middleware('throttle:applications')->name('store');
+    Route::middleware('throttle:talent-profile')->group(function () {
+        Route::post('me/applications/{application}/withdraw', [ApplicationController::class, 'withdraw'])->name('withdraw');
+        Route::delete('me/applications/{application}', [ApplicationController::class, 'destroy'])->name('destroy');
+        Route::post('me/applications/{application}/files', [ApplicationController::class, 'file'])->name('file');
+    });
+});
+
+// M3.5: a posting's applications for the organisation (owners: all postings; recruiters: their own).
+Route::prefix('employer/organisations/{organisation}/postings/{posting}/applications')->name('api.v1.employer.applications.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.employer.access'])
+    ->group(function () {
+        Route::get('/', [ApplicationReviewController::class, 'index'])->name('index');
+        Route::get('{application}', [ApplicationReviewController::class, 'show'])->name('show');
+        Route::middleware('throttle:employer-writes')->group(function () {
+            Route::post('{application}/status', [ApplicationReviewController::class, 'move'])->name('status');
+            Route::post('{application}/notes', [ApplicationReviewController::class, 'note'])->name('notes');
+            Route::post('{application}/files', [ApplicationReviewController::class, 'file'])->middleware('throttle:organisation-evidence')->name('file');
+        });
+    });
+
+// M3.5: an application's CV or document, through a signed 5-minute link bound to the viewer's session.
+Route::get('application-files/{application}/content', [ApplicationController::class, 'content'])
+    ->middleware(['auth:sanctum', 'active', 'verified', 'signed', 'throttle:organisation-evidence'])->name('api.v1.application-files.content');
