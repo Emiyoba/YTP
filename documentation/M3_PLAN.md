@@ -216,7 +216,7 @@ moderation, because it is the most sensitive stage and depends on the new consen
 > **Implementation (2026-12-03):** M3.5 is built. How it implements this subsection, and where it is
 > more specific (for example, builder CVs copied into the application, sent files kept until the
 > withdrawn application is deleted or anonymised, and recruiters handling the postings they
-> created), is recorded in D-107 (proposed). Migration 900500 is applied to `ytp_test`, `ytp_e2e`
+> created), is recorded in D-107 (accepted). Migration 900500 is applied to `ytp_test`, `ytp_e2e`
 > and, with approval (D-085), `ytp`.
 
 ### M3.6 Reporting and moderation

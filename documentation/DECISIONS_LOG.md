@@ -2087,7 +2087,7 @@ Records how stage M3.4 implements M3_PLAN §M3.4 and where it is more specific t
     - the schema is identical to the tested `ytp_e2e`.
 
 ### D-107 — M3.5 implementation record (applications and the recruitment workflow)
-**Date:** 2026-12-03 · **Status:** Proposed (implementation record, for product-owner acceptance)
+**Date:** 2026-12-03 · **Status:** Accepted (product owner)
 Records how stage M3.5 implements M3_PLAN §M3.5 and where it is more specific than the plan.
 1. **Data (migration 900500).** Tables:
    - `applications`;
@@ -2191,7 +2191,7 @@ Records how stage M3.5 implements M3_PLAN §M3.5 and where it is more specific t
     - the schema is identical to the tested `ytp_e2e`.
 
 ### D-108 — Fixes from the product owner's walkthrough (sign-in state, public header, logos)
-**Date:** 2026-12-03 · **Status:** Proposed (implementation record, for product-owner acceptance)
+**Date:** 2026-12-03 · **Status:** Accepted (product owner)
 The product owner walked through registering an organisation, posting a job and applying, and
 reported four problems. Fixed in `1c179eb`:
 1. **Sign-in state not refreshing.** Next.js keeps pages you have left alive but hidden
@@ -2224,7 +2224,7 @@ reported four problems. Fixed in `1c179eb`:
 - **Databases:** no migration.
 
 ### D-109 — Opportunity display: posting dates, time left, labels, layout, sorting, similar, sharing
-**Date:** 2026-12-03 · **Status:** Proposed (product owner's request, 2026-12-03; for acceptance)
+**Date:** 2026-12-03 · **Status:** Accepted (product owner; requested 2026-12-03)
 The product owner asked for the posting date and the time left before closing to be shown, for
 useful extras, and for a layout in two or more columns. Built as a follow-up to M3.4 (D-106), with
 the four extras the owner chose. No database change.
