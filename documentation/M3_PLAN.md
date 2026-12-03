@@ -177,7 +177,7 @@ moderation, because it is the most sensitive stage and depends on the new consen
 
 > **Implementation (2026-12-03):** M3.4 is built. How it implements this subsection, and where it is
 > more specific (for example, the 30 days counted from closing, the paid and unpaid filter rules, and
-> the postings guard updated for the generated search column), is recorded in D-106 (proposed).
+> the postings guard updated for the generated search column), is recorded in D-106 (accepted).
 > Migration 900400 is applied to `ytp_test`.
 
 ### M3.5 Applications and the recruitment workflow

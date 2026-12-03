@@ -2003,7 +2003,7 @@ Records how stage M3.3 implements M3_PLAN §M3.3 and where it is more specific t
     - the schema is identical to the tested `ytp_e2e`.
 
 ### D-106 — M3.4 implementation record (opportunity discovery)
-**Date:** 2026-12-03 · **Status:** Proposed (implementation record, for product-owner acceptance)
+**Date:** 2026-12-03 · **Status:** Accepted (product owner)
 Records how stage M3.4 implements M3_PLAN §M3.4 and where it is more specific than the plan.
 1. **Data (migration 900400).**
    - `postings.skills_text` holds a posting's skill names. The application keeps it up to date
