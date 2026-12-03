@@ -1917,3 +1917,65 @@ Records how stage M3.2 implements M3_PLAN §M3.2 and where it is more specific t
     - users unchanged; one new audit entry (`rbac.synced`: `organisations.verify` added to YTP
       Staff, YTP Administrator and Super Administrator, and `role_requests.review` to YTP Staff);
     - the schema is identical to the tested `ytp_e2e`.
+
+### D-105 — M3.3 implementation record (job and internship postings)
+**Date:** 2026-12-03 · **Status:** Proposed (implementation record, for product-owner acceptance)
+Records how stage M3.3 implements M3_PLAN §M3.3 and where it is more specific than the plan.
+1. **Data (migration 900300).** Tables `postings`, `posting_skills` (catalogue skill or the
+   employer's own wording, no duplicates) and `posting_revisions` (append-only record of term
+   changes). Database guards:
+   - statuses draft → published → closed → archived, nothing else. Removal by moderation arrives
+     with M3.6;
+   - publishing needs:
+     - an organisation that is verified and not past its expiry;
+     - every required field;
+     - a future closing date;
+     - the no-fees confirmation (item D3);
+   - after publication the type is fixed and the closing date cannot be moved into the past;
+   - a closed or archived posting's content and skills are frozen;
+   - only drafts can be deleted;
+   - field checks:
+     - pay is positive, the highest amount is at least the lowest, and a period goes with an amount;
+     - an unpaid internship has no amount;
+     - at most 5 questions;
+     - openings from 1 to 100;
+     - duration from 1 to 104 weeks.
+2. **Who.** Any member creates postings. Owners manage every posting of the organisation;
+   recruiters manage the ones they created (403 otherwise); non-members get 404. At most 50 draft
+   and published postings per organisation.
+3. **Drafts and publishing.** A draft needs only a type and a title. Publishing (D2) checks
+   completeness. Every posting needs:
+   - description, responsibilities and requirements;
+   - experience level, work arrangement and employment type;
+   - number of openings and closing date;
+   - province, unless the posting is remote.
+
+   Internships also need:
+   - duration;
+   - paid or unpaid, declared, with the stipend if paid (D3);
+   - the supervisor's role;
+   - learning objectives;
+   - whether it counts as an attachment.
+
+   The screen lists what is still missing. The publisher confirms that applicants are never asked
+   to pay anything to apply or to be selected; the time of that confirmation is stored. The
+   opening date defaults to the publication day.
+4. **Closing date.** Entered as a date and stored as the end of that day in Lusaka. It must be
+   today or later and at most 180 days ahead. A posting past its closing date is shown as closed
+   at once and closed by `ytp:postings-close-past` (every five minutes). Closing by hand is also
+   possible; the reason (deadline or by hand) is kept.
+5. **Changes after publication.** Content can still be corrected. Changes to the core terms
+   (pay, paid or unpaid, province, town, work arrangement, employment type, closing date) are
+   stored with their old and new values and shown on the posting. Telling applicants arrives with
+   applications (M3.5). A published posting must stay complete.
+6. **Jobs and internships.** A job never carries internship fields (they are cleared on save).
+7. **Text.** All free text is plain text (control characters removed, line breaks kept), with
+   length limits. There are no link fields.
+8. **Audit:** `posting.created`, `.updated` (field names), `.published`, `.terms_changed` (field
+   names), `.closed` (reason), `.archived` and `.deleted`.
+9. **Web:** a Postings section for each organisation: a list, a form for drafts and published
+   postings (skills from the catalogue or in the employer's own words, up to 5 questions), the
+   status panel (publish with the confirmation, close, archive, delete a draft, the term-change
+   list), and a read-only summary for closed postings or for members who cannot change them.
+10. **Not in M3.3:** public browsing and search (M3.4), applications and telling applicants about
+    term changes (M3.5), removal by moderation (M3.6), emails (M3.8).

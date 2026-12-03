@@ -3,6 +3,7 @@
 use App\Modules\Opportunities\Http\Controllers\InvitationController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationReviewController;
+use App\Modules\Opportunities\Http\Controllers\PostingController;
 use App\Modules\Opportunities\Http\Controllers\VerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +17,7 @@ Route::pattern('organisation', '[0-9a-fA-F-]{36}');
 Route::pattern('member', '[0-9a-fA-F-]{36}');
 Route::pattern('invitation', '[0-9a-fA-F-]{36}');
 Route::pattern('evidence', '[0-9a-fA-F-]{36}');
+Route::pattern('posting', '[0-9a-fA-F-]{36}');
 
 Route::prefix('employer')->name('api.v1.employer.')
     ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.employer.access'])
@@ -25,6 +27,9 @@ Route::prefix('employer')->name('api.v1.employer.')
         Route::get('organisations/{organisation}/members', [OrganisationController::class, 'members'])->name('organisations.members');
         // M3.2 verification: every member sees the status; owners manage evidence, submit and withdraw.
         Route::get('organisations/{organisation}/verification', [VerificationController::class, 'show'])->name('organisations.verification');
+        // M3.3 postings: every member sees them; owners manage all, recruiters the ones they created.
+        Route::get('organisations/{organisation}/postings', [PostingController::class, 'index'])->name('postings.index');
+        Route::get('organisations/{organisation}/postings/{posting}', [PostingController::class, 'show'])->name('postings.show');
         Route::middleware('throttle:employer-writes')->group(function () {
             Route::post('organisations', [OrganisationController::class, 'store'])->name('organisations.store');
             Route::patch('organisations/{organisation}', [OrganisationController::class, 'update'])->name('organisations.update');
@@ -40,6 +45,12 @@ Route::prefix('employer')->name('api.v1.employer.')
             Route::post('organisations/{organisation}/verification/evidence/{evidence}/download', [VerificationController::class, 'downloadEvidence'])->name('organisations.evidence.download');
             Route::post('organisations/{organisation}/verification', [VerificationController::class, 'submit'])->name('organisations.verification.submit');
             Route::delete('organisations/{organisation}/verification', [VerificationController::class, 'withdraw'])->name('organisations.verification.withdraw');
+            Route::post('organisations/{organisation}/postings', [PostingController::class, 'store'])->name('postings.store');
+            Route::patch('organisations/{organisation}/postings/{posting}', [PostingController::class, 'update'])->name('postings.update');
+            Route::delete('organisations/{organisation}/postings/{posting}', [PostingController::class, 'destroy'])->name('postings.destroy');
+            Route::post('organisations/{organisation}/postings/{posting}/publish', [PostingController::class, 'publish'])->name('postings.publish');
+            Route::post('organisations/{organisation}/postings/{posting}/close', [PostingController::class, 'close'])->name('postings.close');
+            Route::post('organisations/{organisation}/postings/{posting}/archive', [PostingController::class, 'archive'])->name('postings.archive');
         });
     });
 

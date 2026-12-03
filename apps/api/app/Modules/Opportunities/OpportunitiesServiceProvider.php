@@ -2,6 +2,7 @@
 
 namespace App\Modules\Opportunities;
 
+use App\Modules\Opportunities\Console\ClosePastPostings;
 use App\Modules\Opportunities\Console\ExpireOrganisationVerifications;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ class OpportunitiesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpireOrganisationVerifications::class]);
+            $this->commands([ExpireOrganisationVerifications::class, ClosePastPostings::class]);
         }
 
         RateLimiter::for('employer-writes', fn (Request $r) => Limit::perMinute(30)->by('employer-writes:'.$r->user()?->id));

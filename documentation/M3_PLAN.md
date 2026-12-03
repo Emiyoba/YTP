@@ -157,6 +157,11 @@ moderation, because it is the most sensitive stage and depends on the new consen
 - **Text safety:** all free text is plain text (no HTML), with length limits, and is escaped on
   display. Links are https only and never fetched by the server.
 
+> **Implementation (2026-12-03):** M3.3 is built. How it implements this subsection, and where it is
+> more specific (for example, closing dates at the end of the day in Lusaka and at most 180 days
+> ahead, recruiters managing only their own postings, and the recorded no-fees confirmation), is
+> recorded in D-105 (proposed). Migration 900300 is applied to `ytp_test`.
+
 ### M3.4 Opportunity discovery
 - **Public browsing (item D4):** published opportunities and verified organisations' pages can be
   seen without signing in. Applying requires signing in as a young person.

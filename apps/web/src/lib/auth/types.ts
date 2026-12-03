@@ -593,3 +593,45 @@ export type MyOrganisationInvitation = {
   invited_by: string | null;
   expires_at: string;
 };
+
+/** M3.3 job and internship postings. */
+export type PostingType = "job" | "internship";
+export type PostingStatus = "draft" | "published" | "closed" | "archived";
+export type PostingSummary = {
+  id: string;
+  type: PostingType;
+  title: string;
+  status: PostingStatus;
+  closing_date: string | null;
+  published_at: string | null;
+  created_by: string | null;
+  can_manage: boolean;
+  updated_at: string;
+};
+export type Posting = PostingSummary & {
+  description: string | null;
+  responsibilities: string | null;
+  requirements: string | null;
+  education_level: string | null;
+  experience_level: string | null;
+  province: { id: string; name: string } | null;
+  town: string | null;
+  work_arrangement: string | null;
+  employment_type: string | null;
+  openings: number | null;
+  opens_on: string | null;
+  questions: string[];
+  pay_min: number | null;
+  pay_max: number | null;
+  pay_period: string | null;
+  duration_weeks: number | null;
+  is_paid: boolean | null;
+  supervisor_role: string | null;
+  learning_objectives: string | null;
+  counts_as_attachment: boolean | null;
+  skills: { skill_id: string | null; name: string; custom: boolean }[];
+  missing: { field: string; label: string }[];
+  closed_at: string | null;
+  closed_reason: "deadline" | "by_hand" | null;
+  revisions: { at: string; fields: string[] }[];
+};

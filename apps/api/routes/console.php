@@ -27,3 +27,8 @@ Schedule::command('ytp:documents-expire-failed')->dailyAt('03:30')->withoutOverl
 | M3.2 (D-104): organisation verifications last 12 months.
 */
 Schedule::command('ytp:organisations-expire-verifications')->dailyAt('03:45')->withoutOverlapping()->onOneServer();
+
+/*
+| M3.3 (D-105): postings close at their closing date (no applications after it).
+*/
+Schedule::command('ytp:postings-close-past')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

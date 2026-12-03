@@ -215,6 +215,13 @@ with a reason. Database triggers allow only the defined status changes, fix deci
 keep the history append-only. Evidence opens through signed, session-bound links for owners and
 reviewers only, and every reviewer opening is audited. A daily command expires old verifications.
 
+**Built in M3.3** (D-105): job and internship postings. Members prepare drafts; only a verified
+organisation publishes complete postings, with a recorded confirmation that applicants are never
+asked for money. Database triggers enforce the lifecycle (draft, published, closed, archived),
+completeness at publication, a fixed type and a future closing date after publication, and frozen
+closed postings. Changes to core terms after publication go to an append-only revision table. A
+command closes postings at their closing date every five minutes.
+
 ## 5. Financial architecture — Planned (M4–M6)
 
 Two **separate** ledgers that link only by reference:
