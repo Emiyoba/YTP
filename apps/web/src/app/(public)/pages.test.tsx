@@ -9,7 +9,6 @@ import ForgotPasswordPage from "./forgot-password/page";
 import LearningPage from "./learning/page";
 import MarketplacePage from "./marketplace/page";
 import MentorshipPage from "./mentorship/page";
-import OpportunitiesPage from "./opportunities/page";
 import EntryPage from "./page";
 
 describe("entry page", () => {
@@ -29,7 +28,6 @@ describe("entry page", () => {
 describe("unlinked Phase A information pages (kept, D-024)", () => {
   it.each([
     ["About", AboutPage, /About the Youth Talent Portal/],
-    ["Opportunities", OpportunitiesPage, /Find your next opportunity/],
     ["Marketplace", MarketplacePage, /Earn from your skills/],
     ["Mentorship", MentorshipPage, /Learn from people who have done it/],
     ["Learning Centre", LearningPage, /Build job-ready skills/],

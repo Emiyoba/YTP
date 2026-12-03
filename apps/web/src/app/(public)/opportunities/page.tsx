@@ -1,32 +1,96 @@
 import type { Metadata } from "next";
-import { BellIcon, BriefcaseIcon, FileTextIcon, GraduationCapIcon, SearchIcon, ShieldCheckIcon } from "lucide-react";
+import Link from "next/link";
+import { Suspense } from "react";
 
-import { ComingSoonNotice, FeatureGrid } from "@/components/site/feature-grid";
+import { FormMessage } from "@/components/forms/form-parts";
+import { OpportunityCard } from "@/components/opportunities/opportunity-card";
+import { OpportunitySearchForm } from "@/components/opportunities/search-form";
 import { PageHero } from "@/components/site/page-hero";
+import { first } from "@/lib/auth/admin-data";
+import { SEARCH_KEYS as KEYS, apiQuery, pageQuery, searchOpportunities } from "@/lib/opportunities";
 
 export const metadata: Metadata = { title: "Opportunities" };
 
-export default function OpportunitiesPage() {
+/** Public opportunities (M3.4, D-102 item D4): anyone can browse; applying needs signing in. */
+async function Results({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const values = Object.fromEntries(KEYS.map((k) => [k, first(params[k])])) as Record<string, string | undefined>;
+  const result = await searchOpportunities(apiQuery(values));
+  const filters = result.status === "ok" ? result.data.filters : { provinces: [], industries: [] };
+  const filtered = KEYS.some((k) => k !== "page" && values[k]);
+  const page = result.status === "ok" ? result.data.meta : null;
+  const link = (n: number) => `/opportunities${pageQuery({ ...values, page: String(n) })}`;
+
   return (
     <>
       <PageHero
         eyebrow="Jobs and Internships"
-        status="Coming soon"
         title="Find your next opportunity"
-        description="Jobs, internships and attachments from organisations looking for young talent."
+        description="Jobs, internships and attachments from organisations across Zambia. Organisations are verified by the YTP team before they can publish."
       />
-      <FeatureGrid
-        heading="What you will be able to do"
-        features={[
-          { icon: SearchIcon, title: "Search and filter", description: "Find opportunities by field, location and type." },
-          { icon: BriefcaseIcon, title: "Jobs", description: "Entry-level and graduate positions." },
-          { icon: GraduationCapIcon, title: "Internships and attachments", description: "Placements to build real experience." },
-          { icon: FileTextIcon, title: "Apply with your profile", description: "Use your Talent Registry profile to apply." },
-          { icon: BellIcon, title: "Track applications", description: "See the status of every application in one place." },
-          { icon: ShieldCheckIcon, title: "Reviewed employers", description: "Opportunities are checked before they are published." },
-        ]}
-      />
-      <ComingSoonNotice module="Jobs and Internships" />
+      <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+        <OpportunitySearchForm values={values} filters={filters} />
+        {result.status === "invalid" ? (
+          <FormMessage tone="error">Some search choices were not valid. Clear the filters and try again.</FormMessage>
+        ) : result.status !== "ok" ? (
+          <FormMessage tone="error">Opportunities could not be loaded. Try again shortly.</FormMessage>
+        ) : result.data.data.length === 0 ? (
+          <div className="rounded-xl border border-dashed p-6 text-center">
+            <p className="font-medium">No opportunities found</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {filtered ? (
+                <>
+                  Try fewer words, another province, or{" "}
+                  <Link href="/opportunities" className="text-primary underline underline-offset-2">
+                    clear all filters
+                  </Link>
+                  .
+                </>
+              ) : (
+                "There are no open opportunities right now. Check again soon."
+              )}
+            </p>
+          </div>
+        ) : (
+          <section aria-labelledby="results-heading" className="space-y-4">
+            <h2 id="results-heading" className="text-lg font-semibold text-brand-navy">
+              {result.data.meta.total} {result.data.meta.total === 1 ? "opportunity" : "opportunities"}
+            </h2>
+            <ul className="grid gap-4" aria-label="Opportunities">
+              {result.data.data.map((o) => (
+                <li key={o.id}>
+                  <OpportunityCard opportunity={o} />
+                </li>
+              ))}
+            </ul>
+            {page && page.last_page > 1 && (
+              <nav aria-label="Pages" className="flex flex-wrap items-center gap-3 text-sm">
+                {page.current_page > 1 && (
+                  <Link className="inline-flex min-h-11 items-center underline" href={link(page.current_page - 1)}>
+                    Previous page
+                  </Link>
+                )}
+                <span>
+                  Page {page.current_page} of {page.last_page}
+                </span>
+                {page.current_page < page.last_page && (
+                  <Link className="inline-flex min-h-11 items-center underline" href={link(page.current_page + 1)}>
+                    Next page
+                  </Link>
+                )}
+              </nav>
+            )}
+          </section>
+        )}
+      </div>
     </>
+  );
+}
+
+export default function OpportunitiesPage(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return (
+    <Suspense fallback={<div className="mx-auto w-full max-w-3xl px-4 py-8 text-sm text-muted-foreground sm:px-6">Loading…</div>}>
+      <Results {...props} />
+    </Suspense>
   );
 }

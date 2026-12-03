@@ -49,7 +49,7 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     await expect(nav.getByRole("link")).toHaveCount(8);
     for (const s of sections) await expect(nav.getByRole("link", { name: new RegExp(s.label) })).toBeVisible();
     await expect(nav.getByRole("link", { name: /Overview/ })).toHaveAttribute("aria-current", "page");
-    await expect(nav.getByText("Coming soon")).toHaveCount(4); // My Talent Profile opened in Stage 2, My CVs in Stage 7
+    await expect(nav.getByText("Coming soon")).toHaveCount(3); // My Talent Profile opened in Stage 2, My CVs in Stage 7, Jobs & Internships in M3.4
 
     // Header and branding unchanged.
     await expect(page.getByRole("banner").getByRole("link", { name: /Youth Talent Portal/ })).toBeVisible();
@@ -89,9 +89,9 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
       await expect(page.getByRole("heading", { level: 1, name: s.heading })).toBeVisible();
       await expect(sidebar(page).getByRole("link", { name: new RegExp(s.label) })).toHaveAttribute("aria-current", "page");
     }
-    await page.goto("/app/talent/jobs");
+    await page.goto("/app/talent/marketplace"); // Jobs & Internships opened in M3.4
     await expect(page.getByRole("status").filter({ hasText: "This section is not open yet." })).toBeVisible();
-    await page.screenshot({ path: path.join(EVIDENCE, "2-desktop-coming-soon-jobs.png"), fullPage: true });
+    await page.screenshot({ path: path.join(EVIDENCE, "2-desktop-coming-soon-marketplace.png"), fullPage: true });
   });
 
   test("Account Settings works inside the layout and /app/account still works", async ({ page }) => {

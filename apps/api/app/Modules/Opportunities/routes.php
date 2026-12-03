@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Opportunities\Http\Controllers\InvitationController;
+use App\Modules\Opportunities\Http\Controllers\OpportunityController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationReviewController;
 use App\Modules\Opportunities\Http\Controllers\PostingController;
@@ -79,3 +80,20 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->name('api.v1.')->grou
 
 // Public: an organisation's clean logo (image only).
 Route::get('organisations/{organisation}/logo', [OrganisationController::class, 'logo'])->middleware('throttle:public-images')->name('api.v1.organisations.logo');
+
+// M3.4 (D-106): public browsing without signing in (D-102 item D4). Never touches young people's profiles.
+Route::middleware('throttle:public-opportunities')->name('api.v1.opportunities.')->group(function () {
+    Route::get('opportunities', [OpportunityController::class, 'index'])->name('index');
+    Route::get('opportunities/{posting}', [OpportunityController::class, 'show'])->name('show');
+    Route::get('organisations/{organisation}', [OpportunityController::class, 'organisation'])->name('organisation');
+});
+
+// M3.4: a young person's saved opportunities (private to them).
+Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.manage'])->name('api.v1.me.saved.')->group(function () {
+    Route::get('me/saved-opportunities', [OpportunityController::class, 'saved'])->name('index');
+    Route::get('me/saved-opportunities/ids', [OpportunityController::class, 'savedIds'])->name('ids');
+    Route::middleware('throttle:talent-profile')->group(function () {
+        Route::put('me/saved-opportunities/{posting}', [OpportunityController::class, 'save'])->name('store');
+        Route::delete('me/saved-opportunities/{posting}', [OpportunityController::class, 'unsave'])->name('destroy');
+    });
+});

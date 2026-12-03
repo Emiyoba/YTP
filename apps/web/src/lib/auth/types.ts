@@ -635,3 +635,54 @@ export type Posting = PostingSummary & {
   closed_reason: "deadline" | "by_hand" | null;
   revisions: { at: string; fields: string[] }[];
 };
+
+/** M3.4 public opportunities. */
+export type OpportunityOrganisation = { id: string; name: string; logo_url: string | null; verified_at: string | null; location: string | null };
+export type OpportunitySummary = {
+  id: string;
+  type: PostingType;
+  title: string;
+  status: "open" | "closed";
+  organisation: OpportunityOrganisation;
+  province: string | null;
+  town: string | null;
+  work_arrangement: string | null;
+  employment_type: string | null;
+  experience_level: string | null;
+  is_paid: boolean | null;
+  pay: { min: number; max: number | null; period: string } | null;
+  duration_weeks: number | null;
+  closing_date: string | null;
+  published_at: string | null;
+};
+export type Opportunity = OpportunitySummary & {
+  description: string | null;
+  responsibilities: string | null;
+  requirements: string | null;
+  education_level: string | null;
+  openings: number | null;
+  opens_on: string | null;
+  supervisor_role: string | null;
+  learning_objectives: string | null;
+  counts_as_attachment: boolean | null;
+  questions: string[];
+  skills: string[];
+  terms_changed_at: string[];
+};
+export type OpportunitySearch = {
+  data: OpportunitySummary[];
+  meta: { current_page: number; last_page: number; total: number };
+  filters: { provinces: { id: string; name: string }[]; industries: { id: string; name: string }[] };
+};
+export type PublicOrganisation = OpportunityOrganisation & {
+  type: OrganisationType;
+  description: string | null;
+  industry: string | null;
+  website: string | null;
+  postings: OpportunitySummary[];
+};
+export type SavedOpportunityEntry = {
+  saved_at: string;
+  available: boolean;
+  posting: OpportunitySummary | { id: string; title: string; organisation: { name: string } };
+};

@@ -222,6 +222,11 @@ completeness at publication, a fixed type and a future closing date after public
 closed postings. Changes to core terms after publication go to an append-only revision table. A
 command closes postings at their closing date every five minutes.
 
+**Built in M3.4** (D-106): public discovery without signing in. PostgreSQL full-text search over a
+generated vector (title, skills, description) with filters; closed postings remain viewable for 30
+days; verified organisations have public pages; young people keep private saved lists. No new
+search service; young people's profiles are never searched.
+
 ## 5. Financial architecture — Planned (M4–M6)
 
 Two **separate** ledgers that link only by reference:

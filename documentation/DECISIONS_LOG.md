@@ -2001,3 +2001,68 @@ Records how stage M3.3 implements M3_PLAN §M3.3 and where it is more specific t
     - backup `ytp-before-900300-20261203T110426Z.dump`, SHA-256 `fe32f7fb…8eb412b8`;
     - users and audit entries unchanged;
     - the schema is identical to the tested `ytp_e2e`.
+
+### D-106 — M3.4 implementation record (opportunity discovery)
+**Date:** 2026-12-03 · **Status:** Proposed (implementation record, for product-owner acceptance)
+Records how stage M3.4 implements M3_PLAN §M3.4 and where it is more specific than the plan.
+1. **Data (migration 900400).**
+   - `postings.skills_text` holds a posting's skill names. The application keeps it up to date
+     when the skills change; existing postings are filled once by the migration.
+   - `postings.search_vector` is a generated full-text vector (`english` configuration) built
+     from the title (weight A), the skills (B) and the description (C), with a GIN index.
+   - `saved_opportunities` is a young person's private bookmarks. A database guard allows only
+     postings that have been published, and a bookmark goes with its account or posting.
+   - The postings guard from 900300 is replaced by an identical one that ignores
+     `search_vector`. In a BEFORE trigger PostgreSQL has not yet computed generated columns, so
+     the frozen-content check would otherwise refuse every change to a closed posting, including
+     archiving it. The tests caught this.
+2. **What is public (D4).**
+   - Published postings appear from their opening date until they close.
+   - Closed (or archived) postings stay viewable, marked closed, for 30 days after closing (the
+     time closed by hand, otherwise the closing date), then drop out of search and their pages
+     return 404.
+   - Drafts never appear.
+   - Public data never names who in the organisation created a posting.
+   - A verified organisation's public page shows its profile (no contact details) and open
+     postings. Only currently verified organisations have one (404 otherwise, including after
+     expiry).
+   - A posting shows "Verified organisation" with the date only while that verification is
+     current.
+3. **Search.** Free text uses `websearch_to_tsquery`, so stray quotes or minus signs never cause
+   an error. Results list open postings first, then by relevance when searching, otherwise most
+   recently published. 20 per page.
+4. **Filters:**
+   - type;
+   - province, or remote only;
+   - work arrangement;
+   - experience level;
+   - industry (the organisation's);
+   - paid (jobs, and internships declared paid) or unpaid (internships declared unpaid);
+   - closing within 7 days.
+   The province and industry lists come with the results, because the reference endpoints need a
+   session.
+5. **Saved opportunities.**
+   - Only young people (`talent.profile.manage`) can save.
+   - Saving is idempotent, with at most 100 per person.
+   - A saved posting that is no longer public stays in the list, marked "No longer available".
+   - The list is never shown to organisations.
+6. **Public detail.** Shows every field applicants need, including the questions they will be
+   asked and the dates on which the terms were changed (how applicants are told about changes
+   until applications arrive). The wording says verification confirms the organisation is
+   genuine and is not a guarantee of postings, and that applicants are never asked for money.
+7. **Rate limit:** public browsing is 60 requests a minute per address. Saving uses the profile
+   limit.
+8. **Web:**
+   - `/opportunities` replaces the "Coming soon" page with the search page: a plain GET form that
+     works without JavaScript, results, empty states that suggest what to try, and pages.
+   - `/opportunities/[id]` is the opportunity page: save for young people, a log-in prompt for
+     visitors.
+   - `/organisations/[id]` is the public organisation page.
+   - In the Talent workspace, "Jobs & Internships" is now open: search, and the saved list.
+   - Two older tests were updated because they expected that section to say "Coming soon".
+   - Applying arrives in M3.5; the pages say so.
+9. **Evidence note:** one short re-run of the 7 discovery tests was started without the identity
+   capture around it. The captures immediately before it show `ytp_test`, and it ran under the
+   same forced test configuration. Every other run has its full identity output saved.
+10. **Not in M3.4:** applying (M3.5), hiding postings by moderation (M3.6), talent discovery
+    (M3.7).

@@ -307,6 +307,10 @@ class Postings
         foreach ($rows as $position => $row) {
             PostingSkill::create($row + ['posting_id' => $posting->id, 'position' => $position]);
         }
+        // M3.4: the skill names feed the full-text search.
+        $names = PostingSkill::with('skill')->where('posting_id', $posting->id)->orderBy('position')->get()
+            ->map(fn (PostingSkill $s) => $s->skill?->name ?? $s->custom_name)->implode(' ');
+        Posting::whereKey($posting->id)->update(['skills_text' => $names === '' ? null : $names]);
 
         return true;
     }

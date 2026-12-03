@@ -1,19 +1,80 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
 
-import { ComingSoonModule } from "@/components/app/coming-soon";
-import { WorkspaceHeading } from "@/components/app/workspace-shell";
-import { comingSoon } from "@/lib/talent-nav";
+import { WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
+import { FormMessage } from "@/components/forms/form-parts";
+import { OpportunityCard } from "@/components/opportunities/opportunity-card";
+import { SaveButton } from "@/components/opportunities/save-button";
+import { buttonVariants } from "@/components/ui/button";
+import { adminGet } from "@/lib/auth/admin-data";
+import type { OpportunitySummary, SavedOpportunityEntry } from "@/lib/auth/types";
+import { requireUser } from "@/lib/auth/session";
 
-const content = comingSoon.jobs;
+export const metadata: Metadata = { title: "Jobs & Internships" };
 
-export const metadata: Metadata = { title: content.title };
-
-/** Talent workspace module, not available yet (D-031). Access is checked by the talent layout. */
+/** Jobs & Internships in the Talent workspace (M3.4): browse, and the young person's saved list. */
 export default function TalentJobsPage() {
   return (
     <>
-      <WorkspaceHeading title={content.title} intro="Coming soon" />
-      <ComingSoonModule intro={content.intro} features={content.features} />
+      <WorkspaceHeading title="Jobs & Internships" intro="Find jobs, internships and attachments from verified organisations, and keep a private list." />
+      <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+        <form role="search" aria-label="Search opportunities" action="/opportunities" method="get" className="flex flex-wrap items-end gap-2 rounded-xl border bg-card p-5">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <label htmlFor="jobs-q" className="text-sm font-medium">
+              Search opportunities
+            </label>
+            <input id="jobs-q" name="q" type="search" maxLength={100} className="min-h-11 w-full rounded-md border bg-background px-3 text-sm" />
+          </div>
+          <button type="submit" className={buttonVariants({ className: "min-h-11" })}>
+            Search
+          </button>
+          <Link href="/opportunities" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
+            Browse all
+          </Link>
+        </form>
+        <Suspense fallback={<WorkspaceLoading />}>
+          <Saved />
+        </Suspense>
+        <p className="text-sm text-muted-foreground">Applying with your profile and CV opens soon.</p>
+      </div>
     </>
+  );
+}
+
+async function Saved() {
+  await requireUser({ next: "/app/talent/jobs" });
+  const result = await adminGet<{ data: SavedOpportunityEntry[]; limit: number }>("/me/saved-opportunities");
+  if (result.status !== "ok") return <FormMessage tone="error">Your saved opportunities could not be loaded. Try again shortly.</FormMessage>;
+  const list = result.data.data;
+
+  return (
+    <section aria-labelledby="saved-heading" className="space-y-3">
+      <h2 id="saved-heading" className="text-lg font-semibold text-brand-navy">
+        Saved opportunities
+      </h2>
+      {list.length === 0 ? (
+        <div className="rounded-xl border border-dashed p-6 text-center">
+          <p className="font-medium">Nothing saved yet</p>
+          <p className="mt-1 text-sm text-muted-foreground">Open an opportunity and choose Save to keep it here. Only you can see this list.</p>
+        </div>
+      ) : (
+        <ul className="grid gap-4" aria-label="Saved opportunities">
+          {list.map((entry) => (
+            <li key={entry.posting.id} className="space-y-2">
+              {entry.available ? (
+                <OpportunityCard opportunity={entry.posting as OpportunitySummary} />
+              ) : (
+                <div className="rounded-xl border border-dashed p-5 text-sm">
+                  <p className="font-medium">{entry.posting.title}</p>
+                  <p className="text-muted-foreground">{entry.posting.organisation.name} · No longer available</p>
+                </div>
+              )}
+              <SaveButton postingId={entry.posting.id} title={entry.posting.title} initialSaved />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

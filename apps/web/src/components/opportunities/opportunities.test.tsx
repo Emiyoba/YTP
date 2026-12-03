@@ -1,0 +1,91 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { OpportunitySummary } from "@/lib/auth/types";
+
+const api = { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() };
+vi.mock("@/lib/api-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api-client")>()),
+  api: {
+    get: (...a: unknown[]) => api.get(...a),
+    post: (...a: unknown[]) => api.post(...a),
+    put: (...a: unknown[]) => api.put(...a),
+    patch: (...a: unknown[]) => api.patch(...a),
+    delete: (...a: unknown[]) => api.delete(...a),
+  },
+}));
+
+const { OpportunityCard } = await import("./opportunity-card");
+const { SaveButton } = await import("./save-button");
+const { OpportunitySearchForm } = await import("./search-form");
+const { apiQuery, pageQuery, payText, placeText } = await import("@/lib/opportunities");
+
+const opportunity = (over: Partial<OpportunitySummary> = {}): OpportunitySummary => ({
+  id: "j1",
+  type: "job",
+  title: "Solar technician",
+  status: "open",
+  organisation: { id: "o1", name: "Copperbelt Solar Ltd", logo_url: null, verified_at: "2026-12-01T08:00:00Z", location: "Kitwe" },
+  province: "Copperbelt",
+  town: "Kitwe",
+  work_arrangement: "on_site",
+  employment_type: "full_time",
+  experience_level: "entry",
+  is_paid: null,
+  pay: { min: 6000, max: 8000, period: "month" },
+  duration_weeks: null,
+  closing_date: "2027-01-15",
+  published_at: "2026-12-03T08:00:00Z",
+  ...over,
+});
+
+beforeEach(() => Object.values(api).forEach((fn) => fn.mockReset()));
+
+describe("Opportunity listing (M3.4)", () => {
+  it("shows the organisation, verification, place, pay and closing date", () => {
+    render(<OpportunityCard opportunity={opportunity()} />);
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/opportunities/j1");
+    expect(screen.getByText(/Verified organisation/)).toBeInTheDocument();
+    expect(screen.getByText("On-site · Kitwe, Copperbelt · Full-time")).toBeInTheDocument();
+    expect(screen.getByText(/ZMW 6,000–8,000 per month/)).toBeInTheDocument();
+    expect(screen.getByText(/Closes 15 Jan 2027/)).toBeInTheDocument();
+  });
+
+  it("marks closed postings and unpaid internships plainly", () => {
+    render(<OpportunityCard opportunity={opportunity({ type: "internship", status: "closed", is_paid: false, pay: null, organisation: { ...opportunity().organisation, verified_at: null } })} />);
+    expect(screen.getByText("Closed")).toBeInTheDocument();
+    expect(screen.getByText("Unpaid")).toBeInTheDocument();
+    expect(screen.queryByText(/Verified organisation/)).not.toBeInTheDocument();
+  });
+
+  it("builds queries: remote is a province choice on the form", () => {
+    expect(apiQuery({ q: " solar ", province: "remote", page: undefined })).toBe("?q=solar&remote=1");
+    expect(pageQuery({ province: "remote", page: "2" })).toBe("?province=remote&page=2");
+    expect(payText({ type: "internship", is_paid: true, pay: null })).toBe("Paid");
+    expect(placeText({ work_arrangement: "remote", town: null, province: null })).toBe("Remote");
+  });
+
+  it("the search form keeps the current choices and works as a plain GET form", () => {
+    render(<OpportunitySearchForm values={{ q: "solar", type: "internship", closing_soon: "1" }} filters={{ provinces: [{ id: "p1", name: "Lusaka" }], industries: [] }} />);
+    const form = screen.getByRole("search", { name: "Search opportunities" });
+    expect(form).toHaveAttribute("method", "get");
+    expect(screen.getByLabelText("Search")).toHaveValue("solar");
+    expect(screen.getByLabelText("Type")).toHaveValue("internship");
+    expect(screen.getByLabelText("Closing within 7 days")).toBeChecked();
+    expect(screen.getByRole("option", { name: "Remote only" })).toBeInTheDocument();
+  });
+});
+
+describe("SaveButton (M3.4)", () => {
+  it("saves and unsaves privately", async () => {
+    api.put.mockResolvedValue({});
+    api.delete.mockResolvedValue({});
+    render(<SaveButton postingId="j1" title="Solar technician" initialSaved={false} />);
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/me/saved-opportunities/j1"));
+    expect(await screen.findByText("Saved to your list. Only you can see it.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Saved/ })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: /Saved/ }));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/me/saved-opportunities/j1"));
+  });
+});
