@@ -35,7 +35,8 @@ async function expectNoSeriousA11yIssues(page: Page, name: string) {
 }
 
 async function smallTargets(page: Page): Promise<string[]> {
-  return page.locator("main").evaluate((main) =>
+  // getByRole skips the hidden copy of the previous route that Next.js keeps for instant Back.
+  return page.getByRole("main").evaluate((main) =>
     Array.from(main.querySelectorAll<HTMLElement>("button, select, textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file])"))
       .filter((el) => el.offsetParent !== null)
       .map((el) => ({ el, h: el.getBoundingClientRect().height }))
