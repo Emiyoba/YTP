@@ -130,6 +130,10 @@ test.describe.serial("M3 Stage 4: discovery", () => {
     await page.goto(`/opportunities?q=${word}`);
     await expect(page.getByRole("heading", { name: "1 opportunity" })).toBeVisible();
     await expect(page.getByRole("link", { name: new RegExp(title) })).toContainText("Unpaid");
+    // D-109: when it was posted, the time left and the label for a new posting.
+    await expect(page.getByRole("link", { name: new RegExp(title) })).toContainText("Posted today");
+    await expect(page.getByRole("link", { name: new RegExp(title) })).toContainText(/Closes in \d+ days/);
+    await expect(page.getByRole("link", { name: new RegExp(title) })).toContainText("New");
     await expectNoSeriousA11yIssues(page, "Opportunities (search)");
 
     await page.goto("/opportunities");
@@ -147,7 +151,9 @@ test.describe.serial("M3 Stage 4: discovery", () => {
     await page.goto(`/opportunities?q=${word}`);
     await page.getByRole("link", { name: new RegExp(title) }).click();
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page.getByRole("article").getByRole("definition").filter({ hasText: /^Unpaid$/ })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Summary" }).getByRole("definition").filter({ hasText: /^Unpaid$/ })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Summary" }).getByText(/Closes in \d+ days/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Copy link/ })).toBeVisible();
     await expect(page.getByText(/Verified organisation since/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Log in" }).last()).toBeVisible();
     await expectNoSeriousA11yIssues(page, "Opportunity (visitor)");

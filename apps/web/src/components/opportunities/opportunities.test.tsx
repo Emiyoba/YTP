@@ -19,6 +19,8 @@ const { OpportunityCard } = await import("./opportunity-card");
 const { SaveButton } = await import("./save-button");
 const { OpportunitySearchForm } = await import("./search-form");
 const { apiQuery, pageQuery, payText, placeText } = await import("@/lib/opportunities");
+const { closingState, isClosingSoon, isNew, postedText } = await import("@/lib/opportunity-time");
+const { CopyLinkButton } = await import("./copy-link-button");
 
 const opportunity = (over: Partial<OpportunitySummary> = {}): OpportunitySummary => ({
   id: "j1",
@@ -34,6 +36,8 @@ const opportunity = (over: Partial<OpportunitySummary> = {}): OpportunitySummary
   is_paid: null,
   pay: { min: 6000, max: 8000, period: "month" },
   duration_weeks: null,
+  openings: 2,
+  closes_at: "2027-01-15T21:59:59Z",
   closing_date: "2027-01-15",
   published_at: "2026-12-03T08:00:00Z",
   ...over,
@@ -42,20 +46,51 @@ const opportunity = (over: Partial<OpportunitySummary> = {}): OpportunitySummary
 beforeEach(() => Object.values(api).forEach((fn) => fn.mockReset()));
 
 describe("Opportunity listing (M3.4)", () => {
-  it("shows the organisation, verification, place, pay and closing date", () => {
-    render(<OpportunityCard opportunity={opportunity()} />);
+  it("shows the organisation, labels, place, pay, openings, when it was posted and the time left", () => {
+    vi.useFakeTimers({ now: new Date("2027-01-10T08:00:00Z"), toFake: ["Date"] });
+    render(<OpportunityCard opportunity={opportunity({ published_at: "2027-01-09T08:00:00Z" })} />);
     expect(screen.getByRole("link")).toHaveAttribute("href", "/opportunities/j1");
-    expect(screen.getByText(/Verified organisation/)).toBeInTheDocument();
+    expect(screen.getByText(/· Verified/)).toBeInTheDocument();
+    expect(screen.getByText("New")).toBeInTheDocument();
+    expect(screen.getByText("Closing soon")).toBeInTheDocument();
     expect(screen.getByText("On-site · Kitwe, Copperbelt · Full-time")).toBeInTheDocument();
-    expect(screen.getByText(/ZMW 6,000–8,000 per month/)).toBeInTheDocument();
-    expect(screen.getByText(/Closes 15 Jan 2027/)).toBeInTheDocument();
+    expect(screen.getByText("ZMW 6,000–8,000 per month · 2 openings")).toBeInTheDocument();
+    expect(screen.getByText("Closes in 6 days · 15 Jan 2027")).toBeInTheDocument();
+    expect(screen.getByText("Posted yesterday")).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it("marks closed postings and unpaid internships plainly", () => {
+    vi.useFakeTimers({ now: new Date("2027-02-10T08:00:00Z"), toFake: ["Date"] });
     render(<OpportunityCard opportunity={opportunity({ type: "internship", status: "closed", is_paid: false, pay: null, organisation: { ...opportunity().organisation, verified_at: null } })} />);
     expect(screen.getByText("Closed")).toBeInTheDocument();
     expect(screen.getByText("Unpaid")).toBeInTheDocument();
-    expect(screen.queryByText(/Verified organisation/)).not.toBeInTheDocument();
+    expect(screen.getByText("Closed 15 Jan 2027")).toBeInTheDocument();
+    expect(screen.queryByText("New")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Verified/)).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it("counts down in days, then hours, then today with minutes", () => {
+    const closes = "2027-01-15T21:59:59Z"; // 23:59:59 in Lusaka
+    expect(closingState(closes, new Date("2027-01-01T08:00:00Z")).text).toBe("Closes in 15 days · 15 Jan 2027");
+    expect(closingState(closes, new Date("2027-01-14T08:00:00Z"))).toEqual({ open: true, urgent: true, text: "Closes in 1 day 13 hours" });
+    expect(closingState(closes, new Date("2027-01-15T18:30:00Z")).text).toBe("Closes today at 23:59 (in 3 hours 29 minutes)");
+    expect(closingState(closes, new Date("2027-01-15T21:59:30Z")).text).toBe("Closes today at 23:59 (in 1 minute)");
+    expect(closingState(closes, new Date("2027-01-16T08:00:00Z"))).toEqual({ open: false, urgent: false, text: "Closed 15 Jan 2027" });
+    expect(postedText("2027-01-15T06:00:00Z", new Date("2027-01-15T20:00:00Z"))).toBe("Posted today");
+    expect(postedText("2026-12-01T06:00:00Z", new Date("2027-01-15T20:00:00Z"))).toBe("Posted 1 Dec 2026");
+    expect(isNew("2027-01-13T09:00:00Z", new Date("2027-01-15T08:00:00Z"))).toBe(true);
+    expect(isClosingSoon(closes, new Date("2027-01-01T08:00:00Z"))).toBe(false);
+  });
+
+  it("copies the opportunity's link for sharing", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<CopyLinkButton path="/opportunities/j1" title="Solar technician" />);
+    fireEvent.click(screen.getByRole("button", { name: /Copy link/ }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/opportunities/j1`));
+    expect(await screen.findByText(/Link copied/)).toBeInTheDocument();
   });
 
   it("builds queries: remote is a province choice on the form", () => {
@@ -72,6 +107,8 @@ describe("Opportunity listing (M3.4)", () => {
     expect(screen.getByLabelText("Search")).toHaveValue("solar");
     expect(screen.getByLabelText("Type")).toHaveValue("internship");
     expect(screen.getByLabelText("Closing within 7 days")).toBeChecked();
+    expect(screen.getByLabelText("Sort by")).toHaveValue("");
+    expect(screen.getByRole("option", { name: "Closing soonest" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Remote only" })).toBeInTheDocument();
   });
 });

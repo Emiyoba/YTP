@@ -46,6 +46,8 @@ const options = (over: Partial<ApplyOptions> = {}): ApplyOptions => ({
     is_paid: null,
     pay: null,
     duration_weeks: null,
+    openings: 1,
+    closes_at: "2027-01-15T21:59:59Z",
     closing_date: "2027-01-15",
     published_at: "2026-12-03T08:00:00Z",
     questions: ["Do you drive?"],

@@ -129,6 +129,50 @@ class DiscoveryTest extends DocumentsTestCase
         $this->getJson('/api/v1/opportunities?type=gig&page=0', self::SPA)->assertUnprocessable()->assertJsonValidationErrors(['type', 'page']);
     }
 
+    public function test_results_sort_by_newest_closing_soonest_or_best_match(): void
+    {
+        $late = $this->posting(['title' => 'Solar sales officer', 'description' => 'Sell products to homes.', 'closing_date' => now('Africa/Lusaka')->addDays(40)->toDateString()]);
+        Carbon::setTestNow(now()->addMinute());
+        $soon = $this->posting(['title' => 'Electrical engineer', 'description' => 'Maintain solar systems.', 'closing_date' => now('Africa/Lusaka')->addDays(5)->toDateString()]);
+        Carbon::setTestNow(now()->addMinute());
+        $newest = $this->posting(['title' => 'Driver', 'description' => 'Drive the delivery van.', 'closing_date' => now('Africa/Lusaka')->addDays(20)->toDateString()]);
+        Carbon::setTestNow();
+
+        $ids = fn (array $q) => array_column($this->search($q), 'id');
+        $this->assertSame([$newest, $soon, $late], $ids([]), 'Newest first by default');
+        $this->assertSame([$soon, $newest, $late], $ids(['sort' => 'closing']));
+        $this->assertSame([$late, $soon], $ids(['q' => 'solar']), 'Best match by default when searching: a title match ranks above a description match');
+        $this->assertSame([$soon, $late], $ids(['q' => 'solar', 'sort' => 'newest']));
+        $this->getJson('/api/v1/opportunities?sort=random', self::SPA)->assertUnprocessable()->assertJsonValidationErrors('sort');
+
+        $card = $this->search(['sort' => 'closing'])[0];
+        $this->assertSame(2, $card['openings']);
+        $this->assertSame('23:59:59', Carbon::parse($card['closes_at'])->setTimezone('Africa/Lusaka')->format('H:i:s'), 'The exact closing moment for the countdown');
+    }
+
+    public function test_an_opportunity_comes_with_up_to_four_similar_open_ones(): void
+    {
+        $main = $this->posting(['title' => 'Main role']);
+        $sameBoth = $this->posting(['title' => 'Same type and province']);
+        $remote = $this->posting(['title' => 'Same type elsewhere', 'work_arrangement' => 'remote', 'province_id' => null]);
+        $internship = $this->posting(['type' => 'internship', 'title' => 'Internship here', 'is_paid' => true, 'duration_weeks' => 8,
+            'supervisor_role' => 'Engineer', 'learning_objectives' => 'Learn.', 'counts_as_attachment' => false]);
+        $closed = $this->posting(['title' => 'Closed similar role']);
+        $this->actingAs($this->owner)->postJson("/api/v1/employer/organisations/{$this->org}/postings/{$closed}/close")->assertOk();
+        foreach (range(1, 3) as $i) {
+            $this->posting(['title' => "Extra {$i}"]);
+        }
+
+        $similar = $this->getJson("/api/v1/opportunities/{$main}", self::SPA)->assertOk()->json('similar');
+        $ids = array_column($similar, 'id');
+        $this->assertCount(4, $ids);
+        $this->assertNotContains($main, $ids);
+        $this->assertNotContains($closed, $ids, 'Only open postings');
+        $this->assertNotContains($internship, $ids, 'Same type and province ranked before province only');
+        $this->assertNotContains($remote, $ids, 'Same type and province ranked before type only');
+        $this->assertContains($sameBoth, $ids);
+    }
+
     public function test_closed_postings_stay_viewable_for_thirty_days_and_postings_appear_from_their_opening_date(): void
     {
         $closed = $this->posting(['title' => 'Closed role']);

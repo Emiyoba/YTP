@@ -2222,3 +2222,43 @@ reported four problems. Fixed in `1c179eb`:
     and back in within one tab;
   - the M3.1 test, which now requires the logo to load for real and to appear without a reload.
 - **Databases:** no migration.
+
+### D-109 — Opportunity display: posting dates, time left, labels, layout, sorting, similar, sharing
+**Date:** 2026-12-03 · **Status:** Proposed (product owner's request, 2026-12-03; for acceptance)
+The product owner asked for the posting date and the time left before closing to be shown, for
+useful extras, and for a layout in two or more columns. Built as a follow-up to M3.4 (D-106), with
+the four extras the owner chose. No database change.
+1. **Dates and time left** (Lusaka time):
+   - "Posted today", "Posted yesterday", "Posted 5 days ago", or the date after a month.
+   - The countdown shows days ("Closes in 12 days · 15 Dec 2026"), then within 48 hours days and
+     hours ("Closes in 1 day 6 hours"). On the closing day it shows the time and minutes left
+     ("Closes today at 23:59 (in 3 hours 20 minutes)"), then "Closed 15 Dec 2026".
+   - The countdown updates every minute while the page is open. It renders correctly from the
+     server without JavaScript.
+   - The last 48 hours are highlighted.
+2. **Labels on cards and the opportunity page:**
+   - "New" (posted in the last 3 days);
+   - "Closing soon" (7 days or less);
+   - "Remote";
+   - "Unpaid" (existing);
+   - "Closed".
+3. **Opportunities page:** filters in a sidebar on wide screens (kept in view), with results in two
+   columns on desktop, three on wide screens and one on phones. Cards are the same height in a row.
+4. **Opportunity page:**
+   - Two columns on desktop. The details are on the left. On the right, a summary stays in view:
+     the countdown, Apply and Save, key facts (place, pay, openings, employment type, experience,
+     qualification, duration, posted and closing dates) and Copy link.
+   - "Similar opportunities" follow below.
+5. **Sorting (extra):** newest first, closing soonest, or best match. Best match is the default when
+   searching, otherwise newest. Open postings always come before closed ones. API parameter
+   `sort=newest|closing|relevance`.
+6. **Similar opportunities (extra):** up to 4 other open postings, ranked: same type and province
+   first, then same type, then same province, newest first. They are returned with the posting
+   (`similar`).
+7. **Copy link (extra):** copies the opportunity's public address for sharing (WhatsApp, SMS,
+   email).
+8. **Openings on cards (extra):** "3 openings" beside the pay.
+9. **API:** listings now include `openings` and `closes_at` (the exact closing moment).
+10. **Not included (recommended against, 2026-12-03):** showing how many people applied (it can
+    discourage applicants and reveals an organisation's process), and matching against the young
+    person's skills (better placed with talent discovery, M3.7).

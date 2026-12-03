@@ -7,6 +7,7 @@ use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Models\Posting;
 use App\Modules\Opportunities\Models\PostingSkill;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -81,13 +82,36 @@ class Discovery
                 ->where('postings.closes_at', '<=', now()->addDays(self::CLOSING_SOON_DAYS));
         }
 
-        // Open postings first; then relevance for a search, otherwise the most recently published.
+        // Open postings first. Then the chosen order: closing soonest, newest, or (the default when
+        // searching) best match, with the most recently published after that.
         $query->orderByRaw("CASE WHEN postings.status = 'published' AND postings.closes_at > now() THEN 0 ELSE 1 END");
-        if (! empty($f['q'])) {
+        $sort = $f['sort'] ?? (empty($f['q']) ? 'newest' : 'relevance');
+        if ($sort === 'closing') {
+            $query->orderBy('postings.closes_at');
+        } elseif ($sort === 'relevance' && ! empty($f['q'])) {
             $query->orderByRaw("ts_rank(postings.search_vector, websearch_to_tsquery('english', ?)) DESC", [$f['q']]);
         }
 
         return $query->orderByDesc('postings.published_at')->orderBy('postings.id');
+    }
+
+    /**
+     * Up to 4 other open postings like this one: the same type and province first, then the same
+     * type or the same province, newest first (D-109).
+     *
+     * @return Collection<int, Posting>
+     */
+    public function similar(Posting $posting): Collection
+    {
+        return $this->visible()->with(['organisation.logo', 'organisation.province', 'province'])
+            ->whereKeyNot($posting->id)
+            ->where('postings.status', Posting::PUBLISHED)->where('postings.closes_at', '>', now())
+            ->where(fn (Builder $q) => $q->where('postings.type', $posting->type)
+                ->when($posting->province_id, fn (Builder $p) => $p->orWhere('postings.province_id', $posting->province_id)))
+            ->orderByRaw('CASE WHEN postings.type = ? AND postings.province_id IS NOT DISTINCT FROM ? THEN 0 WHEN postings.type = ? THEN 1 ELSE 2 END',
+                [$posting->type, $posting->province_id, $posting->type])
+            ->orderByDesc('postings.published_at')
+            ->limit(4)->get();
     }
 
     /** A listing card. @return array<string, mixed> */
@@ -107,7 +131,10 @@ class Discovery
             'is_paid' => $p->type === 'job' ? null : $p->is_paid,
             'pay' => $p->pay_min === null ? null : ['min' => $p->pay_min, 'max' => $p->pay_max, 'period' => $p->pay_period],
             'duration_weeks' => $p->duration_weeks,
+            'openings' => $p->openings,
             'closing_date' => $p->closes_at?->setTimezone(SavePostingRequest::TIMEZONE)->toDateString(),
+            // The exact closing moment, for the countdown (D-109).
+            'closes_at' => $p->closes_at?->toIso8601ZuluString(),
             'published_at' => $p->published_at?->toIso8601ZuluString(),
         ];
     }

@@ -652,6 +652,8 @@ export type OpportunitySummary = {
   is_paid: boolean | null;
   pay: { min: number; max: number | null; period: string } | null;
   duration_weeks: number | null;
+  openings: number | null;
+  closes_at: string | null;
   closing_date: string | null;
   published_at: string | null;
 };
@@ -660,7 +662,6 @@ export type Opportunity = OpportunitySummary & {
   responsibilities: string | null;
   requirements: string | null;
   education_level: string | null;
-  openings: number | null;
   opens_on: string | null;
   supervisor_role: string | null;
   learning_objectives: string | null;

@@ -22,7 +22,7 @@ async function publicGet<T>(path: string): Promise<PublicResult<T>> {
 }
 
 export const searchOpportunities = (query: string) => publicGet<OpportunitySearch>(`/opportunities${query}`);
-export const getOpportunity = (id: string) => publicGet<{ data: Opportunity }>(`/opportunities/${encodeURIComponent(id)}`);
+export const getOpportunity = (id: string) => publicGet<{ data: Opportunity; similar?: OpportunitySummary[] }>(`/opportunities/${encodeURIComponent(id)}`);
 export const getPublicOrganisation = (id: string) => publicGet<{ data: PublicOrganisation }>(`/organisations/${encodeURIComponent(id)}`);
 
 const label = (list: { value: string; label: string }[], value: string | null) => list.find((o) => o.value === value)?.label;
@@ -42,7 +42,7 @@ export function placeText(o: Pick<OpportunitySummary, "work_arrangement" | "town
 
 export const employmentText = (value: string | null) => label(EMPLOYMENT_TYPES, value) ?? null;
 
-export const SEARCH_KEYS = ["q", "type", "province", "arrangement", "experience", "industry", "paid", "closing_soon", "page"] as const;
+export const SEARCH_KEYS = ["q", "type", "province", "arrangement", "experience", "industry", "paid", "closing_soon", "sort", "page"] as const;
 
 function build(values: Record<string, string | undefined>, toApi: boolean): string {
   const q = new URLSearchParams();

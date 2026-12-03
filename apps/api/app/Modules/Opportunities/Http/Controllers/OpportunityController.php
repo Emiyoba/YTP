@@ -33,6 +33,7 @@ class OpportunityController extends Controller
             'industry' => ['nullable', 'uuid'],
             'paid' => ['nullable', Rule::in(['paid', 'unpaid'])],
             'closing_soon' => ['nullable', 'boolean'],
+            'sort' => ['nullable', Rule::in(['newest', 'closing', 'relevance'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
         $filters['q'] = isset($filters['q']) ? trim(preg_replace('/[^\P{C}]/u', '', $filters['q']) ?? '') : null;
@@ -54,7 +55,11 @@ class OpportunityController extends Controller
         $model = $this->discovery->visible()->with(['organisation.logo', 'organisation.province', 'province'])->whereKey($posting)->first();
         abort_if($model === null, 404);
 
-        return response()->json(['data' => $this->discovery->detail($model)]);
+        return response()->json([
+            'data' => $this->discovery->detail($model),
+            // D-109: up to 4 open postings of the same type or province.
+            'similar' => $this->discovery->similar($model)->map(fn (Posting $p) => $this->discovery->summary($p))->values()->all(),
+        ]);
     }
 
     /** A verified organisation's public page with its open postings; nothing for others (404). */

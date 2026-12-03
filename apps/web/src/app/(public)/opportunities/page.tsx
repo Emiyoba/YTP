@@ -28,8 +28,11 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
         title="Find your next opportunity"
         description="Jobs, internships and attachments from organisations across Zambia. Organisations are verified by the YTP team before they can publish."
       />
-      <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-        <OpportunitySearchForm values={values} filters={filters} />
+      <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[18rem_1fr] lg:items-start">
+        <aside aria-label="Filters" className="lg:sticky lg:top-20">
+          <OpportunitySearchForm values={values} filters={filters} />
+        </aside>
+        <div className="min-w-0 space-y-6">
         {result.status === "invalid" ? (
           <FormMessage tone="error">Some search choices were not valid. Clear the filters and try again.</FormMessage>
         ) : result.status !== "ok" ? (
@@ -56,7 +59,7 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
             <h2 id="results-heading" className="text-lg font-semibold text-brand-navy">
               {result.data.meta.total} {result.data.meta.total === 1 ? "opportunity" : "opportunities"}
             </h2>
-            <ul className="grid gap-4" aria-label="Opportunities">
+            <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="Opportunities">
               {result.data.data.map((o) => (
                 <li key={o.id}>
                   <OpportunityCard opportunity={o} />
@@ -82,6 +85,7 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
             )}
           </section>
         )}
+        </div>
       </div>
     </>
   );
