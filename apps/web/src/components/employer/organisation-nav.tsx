@@ -2,11 +2,12 @@ import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 
-/** The sections of one organisation (M3.1); later stages add verification, postings and applicants. */
-export function OrganisationNav({ id, current }: { id: string; current: "profile" | "members" }) {
+/** The sections of one organisation (M3.1, M3.2); later stages add postings and applicants. */
+export function OrganisationNav({ id, current }: { id: string; current: "profile" | "members" | "verification" }) {
   const items = [
     { key: "profile", href: `/app/employer/organisations/${id}`, label: "Profile" },
     { key: "members", href: `/app/employer/organisations/${id}/members`, label: "Members" },
+    { key: "verification", href: `/app/employer/organisations/${id}/verification`, label: "Verification" },
   ] as const;
 
   return (

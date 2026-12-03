@@ -44,6 +44,12 @@ class OrganisationResource extends JsonResource
                 $logo->scan_status === Document::FAILED => ['status' => 'failed', 'url' => null], // could not be checked: upload again
                 default => ['status' => 'rejected', 'url' => null], // failed the security check
             },
+            // M3.2: "verified" only while the verification is current.
+            'verification' => [
+                'status' => $o->verification_status === Organisation::VERIFIED && ! $o->isVerified() ? Organisation::EXPIRED : $o->verification_status,
+                'verified_at' => $o->isVerified() ? $o->verified_at?->toIso8601ZuluString() : null,
+                'expires_at' => $o->verification_expires_at?->toIso8601ZuluString(),
+            ],
             'my_role' => $this->myRole,
             'created_at' => $o->created_at->toIso8601ZuluString(),
         ];

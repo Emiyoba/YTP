@@ -198,7 +198,7 @@ class AuthApiTest extends IdentityTestCase
                 ['slug' => 'talent', 'name' => 'Talent'],
                 ['slug' => 'admin', 'name' => 'YTP Administration'],
             ])
-            ->assertJsonPath('user.permissions', ['audit.view', 'talent.profile.manage', 'users.view', 'workspace.admin.access', 'workspace.talent.access']);
+            ->assertJsonPath('user.permissions', ['audit.view', 'organisations.verify', 'role_requests.review', 'talent.profile.manage', 'users.view', 'workspace.admin.access', 'workspace.talent.access']);
     }
 
     public function test_users_can_switch_only_to_their_own_workspaces(): void

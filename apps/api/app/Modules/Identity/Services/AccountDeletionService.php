@@ -9,6 +9,7 @@ use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\TalentEvidence;
 use App\Modules\Documents\Services\DocumentService;
 use App\Modules\Opportunities\Models\Organisation;
+use App\Modules\Opportunities\Models\OrganisationEvidence;
 use App\Modules\Opportunities\Models\OrganisationMember;
 use App\Modules\Talent\Moderation\Models\ModerationAppeal;
 use App\Modules\Talent\Moderation\Models\ModerationException;
@@ -55,6 +56,7 @@ class AccountDeletionService
             // owner, the longest-standing other member becomes owner; with nobody else, the
             // organisation goes with the account. Their other memberships go by cascade.
             $organisationsDeleted = 0;
+            $orphanEvidence = [];
             foreach (OrganisationMember::where('user_id', $userId)->where('role', OrganisationMember::OWNER)->pluck('organisation_id') as $organisationId) {
                 Organisation::whereKey($organisationId)->lockForUpdate()->first();
                 if (OrganisationMember::where('organisation_id', $organisationId)->where('role', OrganisationMember::OWNER)->where('user_id', '<>', $userId)->exists()) {
@@ -67,6 +69,9 @@ class AccountDeletionService
                         'organisation_id' => $organisationId, 'member_id' => $successor->id, 'cause' => 'account_deleted',
                     ]);
                 } else {
+                    // Evidence files uploaded by former members go with the organisation (M3.2).
+                    $orphanEvidence = array_merge($orphanEvidence, OrganisationEvidence::where('organisation_id', $organisationId)
+                        ->whereHas('document', fn ($q) => $q->where('user_id', '<>', $userId))->pluck('document_id')->all());
                     Organisation::whereKey($organisationId)->delete();
                     $organisationsDeleted++;
                     $this->audit->record('organisation.deleted', $actor, null, metadata: ['organisation_id' => $organisationId, 'cause' => 'account_deleted']);
@@ -83,6 +88,14 @@ class AccountDeletionService
             $cvsDeleted = Cv::where('user_id', $userId)->delete();
             // Evidence links next (6.3): a linked document cannot become a tombstone.
             $linksRemoved = TalentEvidence::where('user_id', $userId)->delete();
+            // Organisation evidence this person uploaded leaves the organisations they belonged to (M3.2);
+            // a submitted request keeps its snapshot, and the file shows as no longer available.
+            OrganisationEvidence::whereIn('document_id', $documents->pluck('id'))->delete();
+            if ($orphanEvidence !== []) {
+                $orphans = Document::whereIn('id', $orphanEvidence)->whereNull('deleted_at')->lockForUpdate()->get(['id', 'storage_key']);
+                $storageKeys += $orphans->pluck('storage_key', 'id')->filter()->all();
+                Document::whereIn('id', $orphans->pluck('id'))->update(['deleted_at' => $now, 'storage_key' => null, 'updated_at' => $now]);
+            }
             if ($documents->isNotEmpty()) {
                 Document::where('user_id', $userId)->update([
                     'user_id' => null, 'original_name' => null, 'sha256' => null, 'storage_key' => null,

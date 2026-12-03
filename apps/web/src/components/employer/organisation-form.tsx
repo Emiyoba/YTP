@@ -58,6 +58,9 @@ export function OrganisationForm({
   const set = (key: keyof Values) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setValues((v) => ({ ...v, [key]: e.target.value }));
 
+  // M3.2: fixed while under review, verified or suspended (the API refuses changes too).
+  const locked = ["pending", "verified", "suspended"].includes(organisation?.verification?.status ?? "");
+
   async function submit() {
     setBusy(true);
     setErrors({});
@@ -108,7 +111,7 @@ export function OrganisationForm({
       <Field id="name" label="Organisation name" value={values.name} maxLength={150} error={errors.name} onChange={set("name")} />
       <div className="space-y-1.5">
         <Label htmlFor="type">Type of organisation</Label>
-        <select id="type" value={values.type} onChange={set("type")} className={select} {...err("type")}>
+        <select id="type" value={values.type} onChange={set("type")} className={select} disabled={locked} {...err("type")}>
           <option value="">Choose a type</option>
           {ORGANISATION_TYPES.map((t) => (
             <option key={t.value} value={t.value}>
@@ -117,6 +120,11 @@ export function OrganisationForm({
           ))}
         </select>
         {errorText("type")}
+        {locked && (
+          <p className="text-sm text-muted-foreground">
+            The name and type stay as they were checked while the organisation is waiting for review or verified.
+          </p>
+        )}
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="description">About the organisation (optional)</Label>

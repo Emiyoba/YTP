@@ -1833,3 +1833,72 @@ specific than the plan.
     - backup `ytp-before-900100-20261203T015450Z.dump`, SHA-256 `6684d903…960002`;
     - users and audit entries unchanged;
     - the schema is identical to the tested `ytp_e2e`.
+
+### D-104 — M3.2 implementation record (organisation verification)
+**Date:** 2026-12-03 · **Status:** Proposed (implementation record, for product-owner acceptance)
+Records how stage M3.2 implements M3_PLAN §M3.2 and where it is more specific than the plan.
+1. **Data (migration 900200).**
+   - `organisations` gains `verification_status` (unverified, pending, verified, changes_requested,
+     rejected, expired, suspended), `verified_at` and `verification_expires_at`.
+   - New tables: `organisation_evidence` (one scanned file of a given kind),
+     `organisation_verification_requests` (one open per organisation; the representative, the
+     declaration version and a snapshot of the evidence submitted) and
+     `organisation_verification_events` (the history).
+   - Database guards:
+     - allowed status changes only: unverified, changes_requested, rejected or expired → pending;
+       pending → verified, changes_requested, rejected or unverified (withdrawn); verified →
+       expired. Suspension (verified ↔ suspended) arrives with moderation (M3.6);
+     - a new organisation starts unverified; a verified one always has its dates;
+     - a request is decided once and never changed after that;
+     - the history is append-only (a deleted account is cleared to empty; rows go only with the
+       organisation);
+     - evidence rows point only at `organisation_evidence` documents, and cannot be moved or
+       relabelled.
+   - A new document purpose, `organisation_evidence` (PDF, JPG or PNG). The `documents.purpose`
+     column is widened from 20 to 30 characters to hold the name.
+2. **Checklist (D1, as in the plan).** Required kinds by type:
+   - company: PACRA certificate, ZRA TPIN certificate;
+   - NGO or association: NGO Registration Board or Registrar of Societies certificate;
+   - government: official letter;
+   - education: registration with HEA, TEVETA or similar, or a ministry letter;
+   - informal: trading licence or TPIN certificate, and a reference letter.
+   An optional "other supporting document" is always allowed. At most 8 files per organisation.
+3. **Submitting.** Only owners. Every required kind present and every file clean (files still being
+   checked block submission; files that failed must be removed first). The owner gives their name
+   and position and confirms the declaration (version `v1`). While pending, verified or suspended,
+   the evidence, the name and the type cannot change. A pending request can be withdrawn; the
+   organisation returns to unverified.
+4. **Deciding.** Reviewers hold the new permission `organisations.verify` (YTP Staff, YTP
+   Administrator, Super Administrator; D-102 item D8). YTP Staff also gains `role_requests.review`.
+   - The decision names the request it applies to, so it never lands on a newer submission.
+   - A reason is required for every decision. For changes or a rejection the owners see it; an
+     approval note stays internal.
+   - A reviewer who is a member of the organisation cannot decide (403).
+   - The permission gives no registry access; staff screens show only organisations, owners and
+     their evidence.
+5. **Evidence files.** Opened by the organisation's owners and by reviewers only, through a signed
+   5-minute link bound to the viewer's session, re-checked when streamed. Every opening by a
+   reviewer is recorded (`organisation.evidence_viewed`); an owner's as
+   `organisation.evidence_downloaded`. Evidence never appears in the Documents tab and counts
+   toward the uploader's storage quota.
+6. **Expiry.** A verification lasts 12 months. The daily command
+   `ytp:organisations-expire-verifications` (03:45) marks it expired; screens show it as expired
+   from the expiry date even before the command runs. Expired, rejected and changes-requested
+   organisations can apply again.
+7. **Deletion.** Deleting an organisation deletes its evidence files (tombstones kept, D-039). When
+   an account is deleted, its evidence leaves the organisations it belonged to (a submitted
+   request keeps its snapshot and shows the file as no longer available), and files uploaded by
+   former members go with an organisation deleted with the account.
+8. **Shown.** Members see the status, the dates and the history. "Verified organisation · since
+   <date>" is the only public form (a `publicOnly` badge, used once public organisation pages exist
+   in M3.4), with wording that does not imply YTP vouches for postings. Reviewing an Employer role
+   request shows the person's organisations and their verification status, and says that
+   approving the role does not verify an organisation.
+9. **Audit:** `organisation.evidence_added`, `.evidence_removed`, `.evidence_viewed`,
+   `.evidence_downloaded`, `.verification_submitted`, `.verification_withdrawn`,
+   `.verification_decided` (decision only; the reason is in the history) and
+   `.verification_expired`.
+10. **Rate limits:** the staff queue 60 a minute; evidence links 30 a minute; uploads use the
+    document upload limit.
+11. **Not in M3.2:** emails about decisions (M3.8), suspension (M3.6), public organisation pages
+    (M3.4), and publishing rules for unverified organisations (M3.3).

@@ -8,6 +8,7 @@ use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Services\DocumentService;
 use App\Modules\Documents\Support\FileInspector;
 use App\Modules\Opportunities\Models\Organisation;
+use App\Modules\Opportunities\Models\OrganisationEvidence;
 use App\Modules\Opportunities\Models\OrganisationMember;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -64,14 +65,23 @@ class Organisations
     /** @param array<string, mixed> $data */
     public function update(User $user, Organisation $organisation, array $data): Organisation
     {
-        $organisation->fill($data);
-        $changed = array_keys($organisation->getDirty());
-        if ($changed !== []) {
-            $organisation->save();
-            $this->audit->record('organisation.updated', $user, $organisation, metadata: ['organisation_id' => $organisation->id, 'fields' => $changed]);
-        }
+        return DB::transaction(function () use ($user, $organisation, $data) {
+            // Under review, verified or suspended: the name and type that were checked stay fixed (M3.2, D-104).
+            $locked = Organisation::whereKey($organisation->id)->lockForUpdate()->firstOrFail();
+            $locked->fill($data);
+            if ($locked->isLocked() && ($locked->isDirty('name') || $locked->isDirty('type'))) {
+                throw ValidationException::withMessages([$locked->isDirty('name') ? 'name' : 'type' => $locked->verification_status === Organisation::PENDING
+                    ? 'The name and type cannot change while the organisation is waiting for review. Withdraw the request first.'
+                    : 'The name and type of a verified organisation cannot change. Contact the YTP team if they are wrong.']);
+            }
+            $changed = array_keys($locked->getDirty());
+            if ($changed !== []) {
+                $locked->save();
+                $this->audit->record('organisation.updated', $user, $locked, metadata: ['organisation_id' => $locked->id, 'fields' => $changed]);
+            }
 
-        return $organisation;
+            return $locked;
+        });
     }
 
     /** Stores a new logo (scanned before it is shown) and removes the previous one. */
@@ -114,11 +124,16 @@ class Organisations
     public function delete(User $user, Organisation $organisation): void
     {
         $logo = $organisation->logo_document_id;
-        DB::transaction(function () use ($user, $organisation) {
+        $evidence = DB::transaction(function () use ($user, $organisation) {
+            Organisation::whereKey($organisation->id)->lockForUpdate()->firstOrFail();
+            $evidence = OrganisationEvidence::where('organisation_id', $organisation->id)->pluck('document_id')->all();
             $this->audit->record('organisation.deleted', $user, null, metadata: ['organisation_id' => $organisation->id, 'members' => $organisation->members()->count()]);
             Organisation::whereKey($organisation->id)->delete();
+
+            return $evidence;
         });
         $this->discardLogo($user, $logo);
+        app(Verifications::class)->discardDocuments($user, $evidence);
     }
 
     /** The logo file shown publicly: only a clean organisation logo. */

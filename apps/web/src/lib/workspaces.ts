@@ -23,7 +23,6 @@ export const workspaceContent: Record<
     title: "Employer workspace",
     intro: "Manage your organisation's opportunities for young people.",
     planned: [
-      { title: "Verification", description: "Have your organisation verified by the YTP team so it can publish opportunities." },
       { title: "Job and internship postings", description: "Publish opportunities once your organisation is verified." },
       { title: "Applicants", description: "Review applications and shortlist candidates." },
     ],

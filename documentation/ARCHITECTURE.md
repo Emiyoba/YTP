@@ -207,6 +207,14 @@ verified address. Database guards keep an owner in every organisation and limit 
 organisations. Logos go through the document scanning pipeline and are served publicly only when
 clean. Non-members get 404. Account deletion hands ownership on.
 
+**Built in M3.2** (D-104): organisation verification. Owners upload evidence by kind (document
+purpose `organisation_evidence`, scanned like every upload) and submit with the representative and
+a declaration; staff holding `organisations.verify` (YTP Staff, YTP Administrator, Super
+Administrator) who are not members decide: verified (12 months), changes requested or rejected,
+with a reason. Database triggers allow only the defined status changes, fix decided requests and
+keep the history append-only. Evidence opens through signed, session-bound links for owners and
+reviewers only, and every reviewer opening is audited. A daily command expires old verifications.
+
 ## 5. Financial architecture — Planned (M4–M6)
 
 Two **separate** ledgers that link only by reference:

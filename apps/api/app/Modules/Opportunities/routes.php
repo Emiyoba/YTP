@@ -2,6 +2,8 @@
 
 use App\Modules\Opportunities\Http\Controllers\InvitationController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationController;
+use App\Modules\Opportunities\Http\Controllers\OrganisationReviewController;
+use App\Modules\Opportunities\Http\Controllers\VerificationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 Route::pattern('organisation', '[0-9a-fA-F-]{36}');
 Route::pattern('member', '[0-9a-fA-F-]{36}');
 Route::pattern('invitation', '[0-9a-fA-F-]{36}');
+Route::pattern('evidence', '[0-9a-fA-F-]{36}');
 
 Route::prefix('employer')->name('api.v1.employer.')
     ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.employer.access'])
@@ -20,6 +23,8 @@ Route::prefix('employer')->name('api.v1.employer.')
         Route::get('organisations', [OrganisationController::class, 'index'])->name('organisations.index');
         Route::get('organisations/{organisation}', [OrganisationController::class, 'show'])->name('organisations.show');
         Route::get('organisations/{organisation}/members', [OrganisationController::class, 'members'])->name('organisations.members');
+        // M3.2 verification: every member sees the status; owners manage evidence, submit and withdraw.
+        Route::get('organisations/{organisation}/verification', [VerificationController::class, 'show'])->name('organisations.verification');
         Route::middleware('throttle:employer-writes')->group(function () {
             Route::post('organisations', [OrganisationController::class, 'store'])->name('organisations.store');
             Route::patch('organisations/{organisation}', [OrganisationController::class, 'update'])->name('organisations.update');
@@ -30,8 +35,27 @@ Route::prefix('employer')->name('api.v1.employer.')
             Route::delete('organisations/{organisation}/invitations/{invitation}', [OrganisationController::class, 'revokeInvitation'])->name('organisations.invitations.revoke');
             Route::patch('organisations/{organisation}/members/{member}', [OrganisationController::class, 'changeRole'])->name('organisations.members.role');
             Route::delete('organisations/{organisation}/members/{member}', [OrganisationController::class, 'removeMember'])->name('organisations.members.remove');
+            Route::post('organisations/{organisation}/verification/evidence', [VerificationController::class, 'addEvidence'])->middleware('throttle:documents-upload')->name('organisations.evidence.store');
+            Route::delete('organisations/{organisation}/verification/evidence/{evidence}', [VerificationController::class, 'removeEvidence'])->name('organisations.evidence.destroy');
+            Route::post('organisations/{organisation}/verification/evidence/{evidence}/download', [VerificationController::class, 'downloadEvidence'])->name('organisations.evidence.download');
+            Route::post('organisations/{organisation}/verification', [VerificationController::class, 'submit'])->name('organisations.verification.submit');
+            Route::delete('organisations/{organisation}/verification', [VerificationController::class, 'withdraw'])->name('organisations.verification.withdraw');
         });
     });
+
+// M3.2: the verification queue for staff with `organisations.verify` (no registry access).
+Route::prefix('admin/organisations')->name('api.v1.admin.organisations.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.admin.access', 'can:organisations.verify', 'throttle:organisation-review'])
+    ->group(function () {
+        Route::get('/', [OrganisationReviewController::class, 'index'])->name('index');
+        Route::get('{organisation}', [OrganisationReviewController::class, 'show'])->name('show');
+        Route::post('{organisation}/evidence/{evidence}/access', [OrganisationReviewController::class, 'evidence'])->middleware('throttle:organisation-evidence')->name('evidence');
+        Route::post('{organisation}/verification/decision', [OrganisationReviewController::class, 'decide'])->name('decide');
+    });
+
+// M3.2: an evidence file, through a signed 5-minute link bound to the viewer's session (owners and reviewers).
+Route::get('organisation-evidence/{evidence}/content', [VerificationController::class, 'content'])
+    ->middleware(['auth:sanctum', 'active', 'verified', 'signed', 'throttle:organisation-evidence'])->name('api.v1.organisation-evidence.content');
 
 // Invitations addressed to the signed-in person (they may not have the Employer role yet).
 Route::middleware(['auth:sanctum', 'active', 'verified'])->name('api.v1.')->group(function () {

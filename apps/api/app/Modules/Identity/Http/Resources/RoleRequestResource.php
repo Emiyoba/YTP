@@ -3,6 +3,7 @@
 namespace App\Modules\Identity\Http\Resources;
 
 use App\Modules\Identity\Models\RoleRequest;
+use App\Modules\Opportunities\Models\OrganisationMember;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -31,6 +32,15 @@ class RoleRequestResource extends JsonResource
                 'email_verified' => $rr->user->hasVerifiedEmail(),
             ]),
             'reviewer' => $this->when($forAdmin && $rr->reviewed_by !== null, fn () => $rr->reviewer?->email),
+            // M3.2: reviewing an Employer request shows the person's organisations and their verification.
+            'organisations' => $this->when($forAdmin && $rr->role->slug === 'employer', fn () => OrganisationMember::with('organisation')
+                ->where('user_id', $rr->user_id)->orderBy('joined_at')->get()
+                ->map(fn (OrganisationMember $m) => [
+                    'id' => $m->organisation->id,
+                    'name' => $m->organisation->name,
+                    'role' => $m->role,
+                    'verification_status' => $m->organisation->verification_status,
+                ])->all()),
         ];
     }
 }

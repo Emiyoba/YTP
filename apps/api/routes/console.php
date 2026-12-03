@@ -22,3 +22,8 @@ Schedule::command('ytp:release-overdue-identity-notices')->everyFiveMinutes()->w
 Schedule::command('ytp:documents-requeue-stale')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('ytp:documents-purge-orphans')->dailyAt('03:15')->withoutOverlapping()->onOneServer();
 Schedule::command('ytp:documents-expire-failed')->dailyAt('03:30')->withoutOverlapping()->onOneServer();
+
+/*
+| M3.2 (D-104): organisation verifications last 12 months.
+*/
+Schedule::command('ytp:organisations-expire-verifications')->dailyAt('03:45')->withoutOverlapping()->onOneServer();

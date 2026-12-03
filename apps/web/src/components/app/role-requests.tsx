@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import type { RequestableRole, RoleRequest } from "@/lib/auth/types";
+import { ROLE_NAMES, VERIFICATION_LABELS } from "@/lib/organisations";
 
 type Message = { tone: "success" | "error"; text: string } | null;
 
@@ -145,6 +146,23 @@ export function RoleRequestReview({ request }: { request: RoleRequest }) {
         <Badge variant="outline">{statusLabel[request.status]}</Badge>
       </div>
       {request.message && <p className="mt-3 whitespace-pre-line text-sm">{request.message}</p>}
+      {request.organisations && (
+        <div className="mt-3 text-sm">
+          <p className="font-medium">Organisations</p>
+          {request.organisations.length === 0 ? (
+            <p className="text-muted-foreground">This person does not belong to any organisation yet.</p>
+          ) : (
+            <ul className="text-muted-foreground">
+              {request.organisations.map((o) => (
+                <li key={o.id}>
+                  {o.name} ({ROLE_NAMES[o.role]}): {VERIFICATION_LABELS[o.verification_status]}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-xs text-muted-foreground">Approving the role admits the person to the Employer workspace. It does not verify an organisation.</p>
+        </div>
+      )}
 
       {request.status === "pending" && (
         <form aria-label={`Review ${request.role.name} request from ${request.user?.full_name}`} onSubmit={onSubmit} className="mt-4 space-y-3">

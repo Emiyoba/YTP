@@ -26,6 +26,9 @@ use Illuminate\Support\Carbon;
  * @property ?string $contact_phone
  * @property ?string $logo_document_id
  * @property ?string $created_by
+ * @property string $verification_status
+ * @property ?Carbon $verified_at
+ * @property ?Carbon $verification_expires_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -41,7 +44,70 @@ class Organisation extends Model
     /** Organisations one person can belong to (also a database guard). */
     public const MAX_PER_USER = 3;
 
+    /** Verification statuses (M3.2). Suspension is set by moderation (M3.6). */
+    public const UNVERIFIED = 'unverified';
+
+    public const PENDING = 'pending';
+
+    public const VERIFIED = 'verified';
+
+    public const CHANGES_REQUESTED = 'changes_requested';
+
+    public const REJECTED = 'rejected';
+
+    public const EXPIRED = 'expired';
+
+    public const SUSPENDED = 'suspended';
+
+    public const STATUSES = [self::UNVERIFIED, self::PENDING, self::VERIFIED, self::CHANGES_REQUESTED, self::REJECTED, self::EXPIRED, self::SUSPENDED];
+
+    /** Statuses from which owners may submit a request. */
+    public const CAN_SUBMIT = [self::UNVERIFIED, self::CHANGES_REQUESTED, self::REJECTED, self::EXPIRED];
+
+    /** While under review, verified or suspended, the name, the type and the evidence are fixed. */
+    public const LOCKED = [self::PENDING, self::VERIFIED, self::SUSPENDED];
+
+    /** A verification lasts 12 months (M3_PLAN §M3.2). */
+    public const VERIFICATION_MONTHS = 12;
+
     protected $fillable = ['name', 'type', 'description', 'industry_id', 'province_id', 'town', 'website', 'contact_email', 'contact_phone'];
+
+    protected $attributes = ['verification_status' => self::UNVERIFIED];
+
+    protected function casts(): array
+    {
+        return ['verified_at' => 'datetime', 'verification_expires_at' => 'datetime'];
+    }
+
+    /** Verified and not past its expiry date. */
+    public function isVerified(): bool
+    {
+        return $this->verification_status === self::VERIFIED
+            && $this->verification_expires_at !== null && $this->verification_expires_at->isFuture();
+    }
+
+    public function isLocked(): bool
+    {
+        return in_array($this->verification_status, self::LOCKED, true);
+    }
+
+    /** @return HasMany<OrganisationEvidence, $this> */
+    public function evidence(): HasMany
+    {
+        return $this->hasMany(OrganisationEvidence::class);
+    }
+
+    /** @return HasMany<OrganisationVerificationRequest, $this> */
+    public function verificationRequests(): HasMany
+    {
+        return $this->hasMany(OrganisationVerificationRequest::class);
+    }
+
+    /** @return HasMany<OrganisationVerificationEvent, $this> */
+    public function verificationEvents(): HasMany
+    {
+        return $this->hasMany(OrganisationVerificationEvent::class);
+    }
 
     /** @return HasMany<OrganisationMember, $this> */
     public function members(): HasMany

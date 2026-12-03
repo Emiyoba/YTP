@@ -7,6 +7,7 @@ import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/
 import { OrganisationForm } from "@/components/employer/organisation-form";
 import { DeleteOrganisation, OrganisationLogo } from "@/components/employer/organisation-logo";
 import { OrganisationNav } from "@/components/employer/organisation-nav";
+import { VerificationBadge } from "@/components/employer/verification-badge";
 import { FormMessage } from "@/components/forms/form-parts";
 import { getOrganisation } from "@/lib/employer-data";
 import { typeLabel } from "@/lib/organisations";
@@ -56,6 +57,9 @@ async function Profile({ params }: { params: PageProps<"/app/employer/organisati
       />
       <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
         <OrganisationNav id={organisation.id} current="profile" />
+        <p>
+          <VerificationBadge verification={organisation.verification} />
+        </p>
         <OrganisationLogo organisation={organisation} canEdit={isOwner} />
         {isOwner ? (
           <OrganisationForm

@@ -69,6 +69,8 @@ export type RoleRequest = {
   created_at: string;
   user?: { id: string; full_name: string; email: string; email_verified: boolean };
   reviewer?: string | null;
+  /** M3.2: on Employer requests in the review queue. */
+  organisations?: { id: string; name: string; role: "owner" | "recruiter"; verification_status: VerificationStatus }[];
 };
 
 export type RequestableRole = { slug: string; name: string; description: string };
@@ -522,8 +524,64 @@ export type Organisation = {
   contact_email: string;
   contact_phone: string | null;
   logo: { status: "ready" | "checking" | "failed" | "rejected"; url: string | null } | null;
+  verification: { status: VerificationStatus; verified_at: string | null; expires_at: string | null };
   my_role: OrganisationRole;
   created_at: string;
+};
+
+/** M3.2 organisation verification. */
+export type VerificationStatus = "unverified" | "pending" | "verified" | "changes_requested" | "rejected" | "expired" | "suspended";
+export type EvidenceFileStatus = "clean" | "checking" | "failed" | "rejected" | "removed";
+export type VerificationHistoryEntry = { from: VerificationStatus; to: VerificationStatus; at: string; reason: string | null };
+export type VerificationOverview = {
+  status: VerificationStatus;
+  verified_at: string | null;
+  expires_at: string | null;
+  locked: boolean;
+  can_submit: boolean;
+  checklist: { kind: string; label: string; required: boolean; provided: boolean }[];
+  evidence: { id: string; kind: string; kind_label: string; name: string | null; size_bytes: number; status: EvidenceFileStatus; uploaded_at: string }[];
+  request: {
+    id: string;
+    status: "pending" | "verified" | "changes_requested" | "rejected" | "withdrawn";
+    representative_name: string | null;
+    representative_position: string | null;
+    submitted_at: string;
+    decided_at: string | null;
+    decision_reason: string | null;
+  } | null;
+  history: VerificationHistoryEntry[];
+  declaration: string;
+  max_files: number;
+};
+export type ReviewQueueItem = {
+  id: string;
+  name: string;
+  type: OrganisationType;
+  verification_status: VerificationStatus;
+  submitted_at: string | null;
+  owners_count: number;
+};
+export type OrganisationReview = {
+  organisation: Omit<Organisation, "my_role">;
+  owners: { name: string; email: string; joined_at: string }[];
+  members_count: number;
+  is_member: boolean;
+  checklist: { kind: string; label: string }[];
+  request: {
+    id: string;
+    status: "pending" | "verified" | "changes_requested" | "rejected" | "withdrawn";
+    representative_name: string;
+    representative_position: string;
+    declaration: string | null;
+    submitted_by: { name: string; email: string } | null;
+    submitted_at: string;
+    decided_at: string | null;
+    decision_reason: string | null;
+    reviewer: string | null;
+  } | null;
+  evidence: { id: string; kind: string; kind_label: string; name: string | null; status: EvidenceFileStatus }[];
+  history: (VerificationHistoryEntry & { actor: string | null })[];
 };
 export type OrganisationMemberEntry = { id: string; name: string; email: string; role: OrganisationRole; joined_at: string; is_me: boolean };
 export type OrganisationInvitationEntry = { id: string; email: string; role: OrganisationRole; invited_by: string | null; expires_at: string };

@@ -25,6 +25,11 @@ export default function AdminWorkspacePage() {
               title: "Role applications",
               description: "Approve or reject applications for Employer, Mentor and Training Partner roles.",
             },
+            hasPermission(user, "organisations.verify") && {
+              href: "/app/admin/organisations",
+              title: "Organisation verification",
+              description: "Review employer organisations' documents and decide whether to verify them.",
+            },
             hasPermission(user, "skills.catalogue.manage") && {
               href: "/app/admin/skills",
               title: "Skills catalogue",
@@ -75,7 +80,6 @@ export default function AdminWorkspacePage() {
               </section>
               <PlannedFeatures
                 items={[
-                  { title: "Organisation verification", description: "Review and verify employer organisations." },
                   { title: "Moderation queues", description: "Review job postings and marketplace listings." },
                   { title: "Reports and analytics", description: "Platform reporting based on real usage data." },
                 ]}

@@ -24,7 +24,7 @@ class RbacTest extends TestCase
         $this->assertSame(count(config('rbac.roles')), Role::count());
         $this->assertSame(count(config('rbac.permissions')), Permission::count());
         $this->assertEqualsCanonicalizing(
-            ['workspace.admin.access', 'users.view', 'audit.view'],
+            ['workspace.admin.access', 'users.view', 'audit.view', 'role_requests.review', 'organisations.verify'],
             Role::where('slug', 'iaz_staff')->first()->permissions->pluck('slug')->all(),
         );
     }

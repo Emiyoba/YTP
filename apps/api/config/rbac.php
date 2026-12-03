@@ -54,6 +54,8 @@ return [
         'talent.registry.view' => 'Search the talent registry and open profiles, with a recorded reason each time (D-098)',
         'talent.registry.documents.view' => 'Open clean supporting documents of young people from the registry, with a recorded reason each time (D-098)',
         'registry.audit.view' => 'View the registry access log, including which staff account made each access (D-098)',
+        // M3.2 (D-102 item D8, D-104): organisation verification. Gives no access to the talent registry or young people's documents.
+        'organisations.verify' => 'Review organisation evidence and decide verification (no access to the talent registry)',
     ],
 
     'roles' => [
@@ -104,12 +106,12 @@ return [
         ],
         'iaz_staff' => [
             'name' => 'YTP Staff',
-            'description' => 'YTP team member with read access to administration',
+            'description' => 'YTP team member: reads administration, verifies organisations and reviews role applications (D-102)',
             'workspace' => 'admin',
             'rank' => 50,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'audit.view'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'audit.view', 'role_requests.review', 'organisations.verify'],
         ],
         // D-071: catalogue maintenance only. No access to users, profiles, documents or CVs.
         // A staff-workspace role, so only a super administrator can assign or revoke it.
@@ -149,7 +151,7 @@ return [
             'rank' => 80,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'organisations.verify'],
         ],
         'super_admin' => [
             'name' => 'Super Administrator',
@@ -158,7 +160,7 @@ return [
             'rank' => 100,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify'],
         ],
     ],
 

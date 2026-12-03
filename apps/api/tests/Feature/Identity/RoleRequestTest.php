@@ -202,15 +202,24 @@ class RoleRequestTest extends IdentityTestCase
         $this->postJson("/api/v1/admin/role-requests/{$request->id}/approve")->assertJsonValidationErrors('request');
     }
 
-    public function test_only_iaz_admins_review_and_never_their_own_or_higher_ranked_requests(): void
+    public function test_only_reviewers_review_and_never_their_own_or_higher_ranked_requests(): void
     {
         $request = $this->requestFor($this->user('youth'), 'mentor');
 
-        foreach (['youth', 'employer', 'client', 'mentor', 'training_partner', 'iaz_staff'] as $role) {
+        foreach (['youth', 'employer', 'client', 'mentor', 'training_partner', 'iaz_catalogue_editor', 'registry_officer'] as $role) {
             $this->actingAs($this->user($role));
             $this->getJson('/api/v1/admin/role-requests')->assertForbidden();
             $this->postJson("/api/v1/admin/role-requests/{$request->id}/approve")->assertForbidden();
         }
+
+        // D-102 item D8: YTP Staff reviews role requests, but never their own or a peer's.
+        $staff = $this->user('iaz_staff');
+        $ownStaff = $this->requestFor($staff, 'mentor');
+        $peerStaff = $this->requestFor($this->user('iaz_staff'), 'mentor');
+        $this->actingAs($staff);
+        $this->getJson('/api/v1/admin/role-requests')->assertOk();
+        $this->postJson("/api/v1/admin/role-requests/{$ownStaff->id}/approve")->assertForbidden();
+        $this->postJson("/api/v1/admin/role-requests/{$peerStaff->id}/approve")->assertForbidden();
 
         // An admin's own request, and a peer admin's, cannot be approved by that admin.
         $admin = $this->user('iaz_admin');
@@ -220,7 +229,7 @@ class RoleRequestTest extends IdentityTestCase
         $this->postJson("/api/v1/admin/role-requests/{$own->id}/approve")->assertForbidden();
         $this->postJson("/api/v1/admin/role-requests/{$peer->id}/approve")->assertForbidden();
 
-        $this->assertSame(3, RoleRequest::where('status', RoleRequest::PENDING)->count());
+        $this->assertSame(5, RoleRequest::where('status', RoleRequest::PENDING)->count());
     }
 
     public function test_unknown_or_malformed_request_ids_return_404(): void

@@ -38,6 +38,7 @@ const organisation = (over: Partial<Organisation> = {}): Organisation => ({
   contact_email: "hiring@solar.example",
   contact_phone: null,
   logo: null,
+  verification: { status: "unverified", verified_at: null, expires_at: null },
   my_role: "owner",
   created_at: "2026-12-03T08:00:00Z",
   ...over,

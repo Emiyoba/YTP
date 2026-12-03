@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { PlannedFeatures, WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
 import { InvitationsPanel } from "@/components/employer/invitations-panel";
+import { VerificationBadge } from "@/components/employer/verification-badge";
 import { FormMessage } from "@/components/forms/form-parts";
 import { buttonVariants } from "@/components/ui/button";
 import { getMyInvitations, getOrganisations } from "@/lib/employer-data";
@@ -67,6 +68,9 @@ async function Organisations() {
                     {typeLabel(o.type)} · You are {o.my_role === "owner" ? "an owner" : "a recruiter"}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">{[o.town, o.province?.name].filter(Boolean).join(", ") || ROLE_NAMES[o.my_role]}</p>
+                  <div className="mt-2">
+                    <VerificationBadge verification={o.verification} />
+                  </div>
                 </Link>
               </li>
             ))}
