@@ -19,7 +19,7 @@ export default function TalentJobsPage() {
     <>
       <WorkspaceHeading title="Jobs & Internships" intro="Find jobs, internships and attachments from verified organisations, and keep a private list." />
       <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-        <form role="search" aria-label="Search opportunities" action="/opportunities" method="get" className="flex flex-wrap items-end gap-2 rounded-xl border bg-card p-5">
+        <form role="search" aria-label="Opportunity search" action="/opportunities" method="get" className="flex flex-wrap items-end gap-2 rounded-xl border bg-card p-5">
           <div className="min-w-0 flex-1 space-y-1.5">
             <label htmlFor="jobs-q" className="text-sm font-medium">
               Search opportunities

@@ -147,7 +147,7 @@ test.describe.serial("M3 Stage 4: discovery", () => {
     await page.goto(`/opportunities?q=${word}`);
     await page.getByRole("link", { name: new RegExp(title) }).click();
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page.getByText("Unpaid", { exact: true })).toBeVisible();
+    await expect(page.getByRole("article").getByRole("definition").filter({ hasText: /^Unpaid$/ })).toBeVisible();
     await expect(page.getByText(/Verified organisation since/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Log in" }).last()).toBeVisible();
     await expectNoSeriousA11yIssues(page, "Opportunity (visitor)");
@@ -168,7 +168,7 @@ test.describe.serial("M3 Stage 4: discovery", () => {
     const page = await signedIn(browser, youth, /\/app\/talent$/);
     await page.getByRole("link", { name: "Jobs & Internships" }).first().click();
     await expect(page.getByText("Nothing saved yet")).toBeVisible();
-    await page.getByLabel("Search opportunities").fill(word);
+    await page.getByRole("searchbox", { name: "Search opportunities" }).fill(word);
     await page.getByRole("button", { name: "Search" }).click();
     await page.getByRole("link", { name: new RegExp(title) }).click();
     await page.getByRole("button", { name: /^Save/ }).click();
@@ -176,11 +176,12 @@ test.describe.serial("M3 Stage 4: discovery", () => {
 
     await page.goto("/app/talent/jobs");
     const saved = page.getByRole("list", { name: "Saved opportunities" });
-    await expect(saved.getByText(title)).toBeVisible();
+    await expect(saved.getByRole("heading", { name: title })).toBeVisible();
     await expectNoSeriousA11yIssues(page, "Jobs & Internships (saved)");
     await page.setViewportSize(MOBILE);
     expect(await smallTargets(page), "Touch targets on Jobs & Internships").toEqual([]);
     await saved.getByRole("button", { name: /Saved/ }).click();
+    await expect(saved.getByRole("button", { name: /^Save / })).toHaveAttribute("aria-pressed", "false");
     await page.reload();
     await expect(page.getByText("Nothing saved yet")).toBeVisible();
     await page.context().close();
