@@ -3,6 +3,7 @@
 use App\Modules\Opportunities\Http\Controllers\ApplicationController;
 use App\Modules\Opportunities\Http\Controllers\ApplicationReviewController;
 use App\Modules\Opportunities\Http\Controllers\InvitationController;
+use App\Modules\Opportunities\Http\Controllers\ModerationController;
 use App\Modules\Opportunities\Http\Controllers\OpportunityController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationReviewController;
@@ -132,3 +133,26 @@ Route::prefix('employer/organisations/{organisation}/postings/{posting}/applicat
 // M3.5: an application's CV or document, through a signed 5-minute link bound to the viewer's session.
 Route::get('application-files/{application}/content', [ApplicationController::class, 'content'])
     ->middleware(['auth:sanctum', 'active', 'verified', 'signed', 'throttle:organisation-evidence'])->name('api.v1.application-files.content');
+
+// M3.6 (D-110): reporting and moderation.
+Route::pattern('moderationAction', '[0-9a-fA-F-]{36}');
+Route::post('opportunity-reports', [ModerationController::class, 'report'])
+    ->middleware(['auth:sanctum', 'active', 'verified', 'throttle:opportunity-reports'])->name('api.v1.opportunity-reports.store');
+
+Route::prefix('admin/opportunity-moderation')->name('api.v1.admin.opportunity-moderation.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.admin.access', 'can:opportunities.moderate', 'throttle:organisation-review'])
+    ->group(function () {
+        Route::get('reports', [ModerationController::class, 'queue'])->name('queue');
+        Route::get('target', [ModerationController::class, 'target'])->name('target');
+        Route::post('actions', [ModerationController::class, 'act'])->name('act');
+        Route::post('dismiss', [ModerationController::class, 'dismiss'])->name('dismiss');
+        Route::get('appeals', [ModerationController::class, 'appeals'])->name('appeals');
+        Route::post('appeals/{appeal}/decide', [ModerationController::class, 'decideAppeal'])->whereUuid('appeal')->name('appeals.decide');
+    });
+
+Route::prefix('employer/organisations/{organisation}/moderation')->name('api.v1.employer.moderation.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.employer.access'])
+    ->group(function () {
+        Route::get('/', [ModerationController::class, 'notices'])->name('index');
+        Route::post('{moderationAction}/appeal', [ModerationController::class, 'appeal'])->middleware('throttle:employer-writes')->name('appeal');
+    });

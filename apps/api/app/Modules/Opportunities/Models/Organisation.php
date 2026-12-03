@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string $verification_status
  * @property ?Carbon $verified_at
  * @property ?Carbon $verification_expires_at
+ * @property ?Carbon $suspended_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -76,7 +77,13 @@ class Organisation extends Model
 
     protected function casts(): array
     {
-        return ['verified_at' => 'datetime', 'verification_expires_at' => 'datetime'];
+        return ['verified_at' => 'datetime', 'verification_expires_at' => 'datetime', 'suspended_at' => 'datetime'];
+    }
+
+    /** Suspended by moderation (M3.6): hidden from the public, cannot publish or receive applications. */
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
     }
 
     /** Verified and not past its expiry date. */

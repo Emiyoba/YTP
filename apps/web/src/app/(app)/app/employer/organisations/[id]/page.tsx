@@ -60,6 +60,14 @@ async function Profile({ params }: { params: PageProps<"/app/employer/organisati
         <p>
           <VerificationBadge verification={organisation.verification} />
         </p>
+        {organisation.suspended && (
+          <FormMessage tone="error">
+            YTP has suspended this organisation. It is hidden from the public, cannot publish and receives no new applications.{" "}
+            <Link href={`/app/employer/organisations/${organisation.id}/notices`} className="underline underline-offset-2">
+              See the reason and ask for a review
+            </Link>
+          </FormMessage>
+        )}
         <OrganisationLogo organisation={organisation} canEdit={isOwner} />
         {isOwner ? (
           <OrganisationForm

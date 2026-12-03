@@ -44,6 +44,7 @@ class Postings
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly Organisations $organisations,
+        private readonly Moderation $moderation,
     ) {}
 
     /** The caller's membership and the posting, or 404 (the posting must belong to the organisation). */
@@ -97,6 +98,9 @@ class Postings
     {
         return DB::transaction(function () use ($user, $posting, $data) {
             $locked = Posting::whereKey($posting->id)->lockForUpdate()->firstOrFail();
+            if ($locked->moderation_status === Posting::REMOVED) {
+                abort(409, 'This posting was removed by YTP and cannot be changed. You can ask for a review of the decision.');
+            }
             if (in_array($locked->status, [Posting::CLOSED, Posting::ARCHIVED], true) || ($locked->status === Posting::PUBLISHED && ! $locked->isOpen())) {
                 abort(409, 'A closed posting cannot be changed.');
             }
@@ -123,6 +127,7 @@ class Postings
                 return $locked;
             }
             $this->audit->record('posting.updated', $user, $locked, metadata: ['posting_id' => $locked->id, 'fields' => $changed]);
+            $this->moderation->autoFlag($locked); // M3.6: flags only while published
 
             // After publication, changes to the core terms are recorded and shown (applicants are told from M3.5).
             if ($locked->status === Posting::PUBLISHED) {
@@ -153,6 +158,9 @@ class Postings
             if ($locked->status !== Posting::DRAFT) {
                 abort(409, 'Only a draft can be published.');
             }
+            if ($organisation->isSuspended()) {
+                abort(409, 'Your organisation is suspended by YTP and cannot publish. See the moderation notice for the reason and how to ask for a review.');
+            }
             if (! $organisation->isVerified()) {
                 abort(409, 'Only a verified organisation can publish. Your organisation can keep this posting as a draft until it is verified.');
             }
@@ -164,6 +172,8 @@ class Postings
                 'opens_on' => $locked->opens_on ?? now(SavePostingRequest::TIMEZONE)->startOfDay(),
             ])->save();
             $this->audit->record('posting.published', $user, $locked, metadata: ['posting_id' => $locked->id, 'organisation_id' => $locked->organisation_id]);
+            // M3.6: automatic flags (money requests, contact details in the title); the posting stays live.
+            $this->moderation->autoFlag($locked);
 
             return $locked;
         });

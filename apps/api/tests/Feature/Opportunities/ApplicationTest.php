@@ -10,6 +10,7 @@ use App\Modules\Identity\Services\AccountDeletionService;
 use App\Modules\Opportunities\Models\Application;
 use App\Modules\Opportunities\Models\ApplicationView;
 use App\Modules\Opportunities\Models\OrganisationMember;
+use App\Modules\Opportunities\Models\Posting;
 use App\Modules\Talent\Models\Province;
 use App\Modules\Talent\Models\TalentExperience;
 use Illuminate\Support\Carbon;
@@ -263,6 +264,17 @@ class ApplicationTest extends DocumentsTestCase
         $this->assertNull(Application::findOrFail($selected)->anonymised_at, 'Selected applicants are kept');
         $this->actingAs($this->owner)->getJson($this->employerUrl("/{$plain}"))->assertOk()->assertJsonPath('data.profile', null)->assertJsonPath('data.anonymised', true);
         $this->actingAs($user)->deleteJson("/api/v1/me/documents/{$doc}")->assertNoContent();
+        Carbon::setTestNow();
+    }
+
+    public function test_applying_works_just_after_midnight_in_lusaka_when_utc_is_still_the_day_before(): void
+    {
+        // 01:30 in Lusaka on 11 January is 23:30 UTC on 10 January: a posting opening "today" is open.
+        Carbon::setTestNow(Carbon::parse('2027-01-10 23:30:00', 'UTC'));
+        $posting = $this->publishPosting($this->owner, ['title' => 'Night shift guard']);
+        $this->assertSame('2027-01-11', Posting::findOrFail($posting)->opens_on->toDateString());
+        [$user, $cv] = $this->applicant();
+        $this->actingAs($user)->postJson('/api/v1/me/applications', ['posting_id' => $posting, 'cv_version_id' => $cv])->assertCreated();
         Carbon::setTestNow();
     }
 

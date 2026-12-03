@@ -234,6 +234,11 @@ moderation, because it is the most sensitive stage and depends on the new consen
   immediately. Moderation acts on reports and on automatic flags: a posting asking applicants for
   money, or contact details in the title.
 
+> **Implementation (2026-12-04):** M3.6 is built. How it implements this subsection, and where it is
+> more specific (for example, suspension kept separate from verification, automatic flags as open
+> reports, and the "YTP notices" page), is recorded in D-110 (proposed). Migration 900600 is applied
+> to `ytp_test`.
+
 ### M3.7 Employer talent discovery (consented profiles only)
 - **Precondition:** the new employer-discovery consent version is approved and live (§0 point 4).
 - **Who can search:** members of **verified** organisations only.

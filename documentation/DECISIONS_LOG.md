@@ -2272,3 +2272,75 @@ the four extras the owner chose. No database change.
       time after a stop for low memory. The M3.4 suite now checks the posting date, the countdown,
       the "New" label, the summary panel and Copy link.
     - **Databases:** no migration.
+
+### D-110 — M3.6 implementation record (reporting and moderation)
+**Date:** 2026-12-04 · **Status:** Proposed (implementation record, for product-owner acceptance)
+Records how stage M3.6 implements M3_PLAN §M3.6 and where it is more specific than the plan.
+1. **Data (migration 900600).**
+   - `postings.moderation_status`: visible, hidden (reversible) or removed.
+   - `organisations.suspended_at`: suspension.
+   - Tables `opportunity_reports`, `opportunity_moderation_actions` (append-only; a reversal is a
+     new action pointing to the one it reverses) and `opportunity_appeals` (one per action).
+   - The postings guard is replaced by the same one, also ignoring `moderation_status`, so
+     moderation can hide or remove a closed posting (closed postings stay public for 30 days).
+   - Database guards:
+     - no applications to a hidden or removed posting or a suspended organisation;
+     - a suspended organisation cannot publish;
+     - a removed posting comes back only through an appeal decision;
+     - an appeal is decided once, by someone other than the moderator who acted;
+     - one open report per person and target, and one open automatic flag per posting and reason.
+2. **Suspension is kept separate from verification.** The plan's status model listed "suspended"
+   as a verification status. Suspension is a separate field instead, so the verification history
+   is untouched and lifting a suspension restores exactly the previous state. The "suspended"
+   verification status stays reserved and unused.
+3. **Reporting.**
+   - **Who and what:** any signed-in person can report a public posting or a currently verified
+     organisation's page.
+   - **Reasons:** fraud, asks for money, misleading, unpaid work presented as paid,
+     discriminatory, or something else. "Something else" needs details; details are up to 1,000
+     characters.
+   - **Limits:** 10 reports an hour per person; a repeat while the first report is open adds
+     nothing.
+   - **Anonymity:** the organisation never sees reports or reporters. The reporter is kept only
+     for misuse checks (audit).
+4. **Automatic flags (proportionate, D-068).** Postings go live at once. On publishing and on
+   each edit of a published posting, the text is checked, and a match creates an open report
+   ("Automatic flag"). The posting stays live until a moderator acts. Two checks:
+   - wording that asks applicants for money ("registration fee", "pay … K500", "send … mobile
+     money" and similar);
+   - an email address or phone number in the title.
+5. **Moderation** (`opportunities.moderate`: YTP Administrator, Super Administrator).
+   - **The queue:** grouped by target (a posting, or an organisation as a whole). Each target
+     shows its reports, the posting's text and the actions so far.
+   - **Actions:** hide, remove or restore a posting; suspend an organisation or lift the
+     suspension. Each needs a reason (3 to 2,000 characters), which the organisation sees.
+   - **Reports:** a restricting action marks the target's open reports as actioned. A moderator
+     can also dismiss open reports.
+6. **The organisation's side.**
+   - A "YTP notices" page lists every action on the organisation and its postings, with the
+     reason, shown as by "YTP" (never the moderator).
+   - Affected posting and organisation pages show a notice linking to it.
+   - Owners ask for a review once per restricting action, while it still applies.
+   - A different moderator decides: overturning reverses the action; upholding keeps it.
+7. **Effects.**
+   - **Hidden or removed posting:** not public and takes no applications. A removed posting
+     cannot be edited.
+   - **Suspension:** hides the organisation's page and all its postings; no publishing and no new
+     applications. Members still see their workspace, and applicants still see their applications.
+8. **Audit:**
+   - `opportunity.reported`, `.flagged`;
+   - `.moderated` (action, target, reversal);
+   - `.reports_dismissed`;
+   - `.appealed`, `.appeal_decided`.
+9. **Web.**
+   - "Report this opportunity" and "Report this organisation" (folded away until opened) for
+     signed-in people.
+   - The staff queue: open reports, requests for review, actioned and dismissed, with a target
+     page.
+   - The organisation's "YTP notices" page and the notices on affected pages.
+10. **Not in M3.6:** emails about moderation actions (M3.8).
+11. **Fix found while testing M3.6 (from M3.5):** the apply check compared a posting's opening
+    date (a Lusaka calendar date, read as midnight UTC) with the UTC clock. Between 00:00 and
+    02:00 Lusaka time, a posting opening "today" was refused as not yet open. It now compares the
+    date with today in Lusaka, as public browsing already did. A regression test freezes the clock
+    at 01:30 Lusaka.

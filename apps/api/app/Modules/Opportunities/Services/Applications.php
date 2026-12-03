@@ -7,6 +7,7 @@ use App\Modules\Audit\AuditLogger;
 use App\Modules\Cvs\Models\CvVersion;
 use App\Modules\Cvs\Services\CvSnapshotBuilder;
 use App\Modules\Documents\Models\Document;
+use App\Modules\Opportunities\Http\Requests\SavePostingRequest;
 use App\Modules\Opportunities\Models\Application;
 use App\Modules\Opportunities\Models\ApplicationEvent;
 use App\Modules\Opportunities\Models\ApplicationNote;
@@ -51,7 +52,9 @@ class Applications
     public function prepare(User $applicant, string $postingId, array $input): array
     {
         $posting = Posting::with('organisation')->whereKey($postingId)->first();
-        if ($posting === null || ! $posting->isOpen() || $posting->opens_on?->isFuture()) {
+        // The opening date is a Lusaka calendar date: compare it with today in Lusaka, not with the UTC clock.
+        if ($posting === null || ! Moderation::acceptsApplications($posting)
+            || ($posting->opens_on !== null && $posting->opens_on->toDateString() > now(SavePostingRequest::TIMEZONE)->toDateString())) {
             abort(404, 'This opportunity is not open for applications.');
         }
         $cv = CvVersion::with(['cv', 'document'])->where('user_id', $applicant->id)->whereKey($input['cv_version_id'])->first();
@@ -98,8 +101,8 @@ class Applications
         try {
             return DB::transaction(function () use ($applicant, $prepared, $cv) {
                 $posting = Posting::whereKey($prepared['posting']->id)->sharedLock()->firstOrFail();
-                if (! $posting->isOpen()) {
-                    abort(409, 'This opportunity closed before your application was sent.');
+                if (! Moderation::acceptsApplications($posting)) {
+                    abort(409, 'This opportunity stopped accepting applications before yours was sent.');
                 }
                 if (Application::where('posting_id', $posting->id)->where('user_id', $applicant->id)->exists()) {
                     throw ValidationException::withMessages(['posting' => 'You have already applied for this opportunity.']);

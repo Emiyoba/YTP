@@ -525,6 +525,8 @@ export type Organisation = {
   contact_phone: string | null;
   logo: { status: "ready" | "checking" | "failed" | "rejected"; url: string | null } | null;
   verification: { status: VerificationStatus; verified_at: string | null; expires_at: string | null };
+  /** M3.6: suspended by YTP moderation. */
+  suspended?: boolean;
   my_role: OrganisationRole;
   created_at: string;
 };
@@ -606,6 +608,7 @@ export type PostingSummary = {
   published_at: string | null;
   created_by: string | null;
   can_manage: boolean;
+  moderation_status?: "visible" | "hidden" | "removed";
   updated_at: string;
 };
 export type Posting = PostingSummary & {
@@ -747,4 +750,58 @@ export type ApplicantReview = {
   history: { status: ApplicationStatus; by: string; actor: string | null; at: string }[];
   notes: { id: string; author: string | null; body: string; at: string }[];
   moves: ApplicationStatus[];
+};
+
+/** M3.6 reporting and moderation. */
+export type ModerationActionKind = "hide_posting" | "remove_posting" | "restore_posting" | "suspend_organisation" | "lift_suspension";
+export type ModerationAction = {
+  id: string;
+  action: ModerationActionKind;
+  label: string;
+  reason: string;
+  posting: { id: string; title: string } | null;
+  at: string;
+  reversed: boolean;
+  appeal: { status: "pending" | "upheld" | "overturned"; decision_reason: string | null } | null;
+  moderator: string | null;
+  can_appeal?: boolean;
+};
+export type ModerationQueueRow = {
+  organisation: { id: string; name: string | null; suspended: boolean };
+  posting: { id: string; title: string | null; moderation_status: string | null } | null;
+  reports: number;
+  automatic: boolean;
+  reasons: string[];
+  latest: string;
+};
+export type ModerationTarget = {
+  organisation: { id: string; name: string; verified: boolean; suspended: boolean; suspended_at: string | null };
+  posting: {
+    id: string;
+    title: string;
+    type: string;
+    status: string;
+    moderation_status: "visible" | "hidden" | "removed";
+    description: string | null;
+    responsibilities: string | null;
+    requirements: string | null;
+    is_paid: boolean | null;
+    pay_min: number | null;
+    pay_max: number | null;
+    pay_period: string | null;
+  } | null;
+  reports: { id: string; reason: string; reason_label: string; details: string | null; automatic: boolean; status: string; at: string }[];
+  actions: ModerationAction[];
+  available: ModerationActionKind[];
+};
+export type ModerationAppeal = {
+  id: string;
+  organisation: { id: string; name: string | null };
+  action: ModerationAction;
+  message: string;
+  status: "pending" | "upheld" | "overturned";
+  mine: boolean;
+  decided_by: string | null;
+  decision_reason: string | null;
+  at: string;
 };

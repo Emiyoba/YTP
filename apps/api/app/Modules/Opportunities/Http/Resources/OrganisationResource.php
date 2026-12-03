@@ -50,6 +50,8 @@ class OrganisationResource extends JsonResource
                 'verified_at' => $o->isVerified() ? $o->verified_at?->toIso8601ZuluString() : null,
                 'expires_at' => $o->verification_expires_at?->toIso8601ZuluString(),
             ],
+            // M3.6: suspended by YTP moderation (hidden from the public, cannot publish or receive applications).
+            'suspended' => $o->isSuspended(),
             'my_role' => $this->myRole,
             'created_at' => $o->created_at->toIso8601ZuluString(),
         ];

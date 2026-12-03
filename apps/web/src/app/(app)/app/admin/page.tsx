@@ -30,6 +30,11 @@ export default function AdminWorkspacePage() {
               title: "Organisation verification",
               description: "Review employer organisations' documents and decide whether to verify them.",
             },
+            hasPermission(user, "opportunities.moderate") && {
+              href: "/app/admin/opportunity-moderation",
+              title: "Opportunity moderation",
+              description: "Act on reports and automatic flags about postings and organisations, and decide requests for review.",
+            },
             hasPermission(user, "skills.catalogue.manage") && {
               href: "/app/admin/skills",
               title: "Skills catalogue",
@@ -80,7 +85,7 @@ export default function AdminWorkspacePage() {
               </section>
               <PlannedFeatures
                 items={[
-                  { title: "Moderation queues", description: "Review job postings and marketplace listings." },
+                  { title: "Marketplace moderation", description: "Review marketplace listings." },
                   { title: "Reports and analytics", description: "Platform reporting based on real usage data." },
                 ]}
               />

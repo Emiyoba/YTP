@@ -46,6 +46,7 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $closed_at
  * @property ?string $closed_reason
  * @property ?Carbon $archived_at
+ * @property string $moderation_status
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -62,6 +63,13 @@ class Posting extends Model
     public const ARCHIVED = 'archived';
 
     public const STATUSES = [self::DRAFT, self::PUBLISHED, self::CLOSED, self::ARCHIVED];
+
+    /** Moderation (M3.6): visible, hidden (reversible) or removed. */
+    public const VISIBLE = 'visible';
+
+    public const HIDDEN = 'hidden';
+
+    public const REMOVED = 'removed';
 
     public const TYPES = ['job', 'internship'];
 
@@ -93,7 +101,7 @@ class Posting extends Model
         'pay_min', 'pay_max', 'pay_period', 'duration_weeks', 'is_paid', 'supervisor_role', 'learning_objectives', 'counts_as_attachment',
     ];
 
-    protected $attributes = ['status' => self::DRAFT, 'questions' => '[]'];
+    protected $attributes = ['status' => self::DRAFT, 'questions' => '[]', 'moderation_status' => self::VISIBLE];
 
     protected function casts(): array
     {

@@ -60,6 +60,14 @@ export function PostingActions({ organisationId, posting, canPublish }: { organi
         </h2>
         <Badge variant={posting.status === "published" ? "default" : "outline"}>{POSTING_STATUS[posting.status]}</Badge>
       </div>
+      {posting.moderation_status && posting.moderation_status !== "visible" && (
+        <FormMessage tone="error">
+          {posting.moderation_status === "removed" ? "YTP removed this posting." : "YTP has hidden this posting."} It is not public and takes no applications.{" "}
+          <Link href={`/app/employer/organisations/${organisationId}/notices`} className="underline underline-offset-2">
+            See the reason and ask for a review
+          </Link>
+        </FormMessage>
+      )}
       <div role="status" aria-live="polite" aria-label="Posting status messages">
         {message && <FormMessage tone={message.tone}>{message.text}</FormMessage>}
       </div>

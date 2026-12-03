@@ -66,7 +66,7 @@ class OpportunityController extends Controller
     public function organisation(string $organisation): JsonResponse
     {
         $model = Organisation::with(['logo', 'province', 'industry'])->find($organisation);
-        abort_if($model === null || ! $model->isVerified(), 404);
+        abort_if($model === null || ! $model->isVerified() || $model->isSuspended(), 404);
         $open = $this->discovery->visible()->with(['organisation.logo', 'organisation.province', 'province'])
             ->where('postings.organisation_id', $model->id)->where('postings.status', Posting::PUBLISHED)->where('postings.closes_at', '>', now())
             ->orderByDesc('published_at')->limit(50)->get();

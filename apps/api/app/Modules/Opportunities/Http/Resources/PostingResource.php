@@ -39,6 +39,8 @@ class PostingResource extends JsonResource
             'published_at' => $p->published_at?->toIso8601ZuluString(),
             'created_by' => $p->creator?->full_name,
             'can_manage' => $this->canManage,
+            // M3.6: visible, hidden or removed by YTP moderation.
+            'moderation_status' => $p->moderation_status,
             'updated_at' => $p->updated_at->toIso8601ZuluString(),
         ];
         if ($this->summary) {

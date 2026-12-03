@@ -24,6 +24,8 @@ class OpportunitiesServiceProvider extends ServiceProvider
         RateLimiter::for('public-images', fn (Request $r) => Limit::perMinute(120)->by('public-images:'.$r->ip()));
         // M3.2: the staff verification queue, and evidence files opened by owners and reviewers.
         RateLimiter::for('organisation-review', fn (Request $r) => Limit::perMinute(60)->by('organisation-review:'.$r->user()?->id));
+        // M3.6: reports, per person.
+        RateLimiter::for('opportunity-reports', fn (Request $r) => Limit::perHour(10)->by('opportunity-reports:'.$r->user()?->id));
         // M3.5: sending applications.
         RateLimiter::for('applications', fn (Request $r) => Limit::perHour(20)->by('applications:'.$r->user()?->id));
         // M3.4: public browsing, per address.

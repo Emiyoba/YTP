@@ -34,6 +34,10 @@ class Discovery
             ->whereIn('postings.status', [Posting::PUBLISHED, Posting::CLOSED, Posting::ARCHIVED])
             ->whereNotNull('postings.published_at')
             ->where('postings.opens_on', '<=', $today)
+            // M3.6: hidden or removed postings and suspended organisations are not public.
+            ->where('postings.moderation_status', Posting::VISIBLE)
+            ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('organisations as visible_org')
+                ->whereColumn('visible_org.id', 'postings.organisation_id')->whereNull('visible_org.suspended_at'))
             ->where(fn (Builder $q) => $q
                 ->where(fn (Builder $open) => $open->where('postings.status', Posting::PUBLISHED)->where('postings.closes_at', '>', now()))
                 ->orWhere(DB::raw('COALESCE(postings.closed_at, postings.closes_at)'), '>=', $closedSince));

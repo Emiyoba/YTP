@@ -4,7 +4,9 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
 import { FormMessage } from "@/components/forms/form-parts";
+import { ReportForm } from "@/components/moderation/report-form";
 import { OpportunityCard } from "@/components/opportunities/opportunity-card";
+import { getSession } from "@/lib/auth/session";
 import { getPublicOrganisation } from "@/lib/opportunities";
 import { formatDay, typeLabel } from "@/lib/organisations";
 
@@ -14,7 +16,8 @@ export const metadata: Metadata = { title: "Organisation" };
 async function OrganisationView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const result = await getPublicOrganisation(id);
+  const [result, session] = await Promise.all([getPublicOrganisation(id), getSession()]);
+  const signedIn = session.status === "authenticated";
   if (result.status === "not_found") notFound();
   if (result.status !== "ok") {
     return (
@@ -73,6 +76,7 @@ async function OrganisationView({ params }: { params: Promise<{ id: string }> })
       <p className="text-xs text-muted-foreground">
         Verification confirms that the organisation is genuine. YTP does not vouch for individual postings.
       </p>
+      {signedIn && <ReportForm organisationId={o.id} what="this organisation" />}
     </article>
   );
 }

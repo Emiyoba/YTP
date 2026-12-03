@@ -8,6 +8,7 @@ import { ClosingCountdown } from "@/components/opportunities/closing-countdown";
 import { CopyLinkButton } from "@/components/opportunities/copy-link-button";
 import { OpportunityCard } from "@/components/opportunities/opportunity-card";
 import { OrganisationMark } from "@/components/opportunities/organisation-mark";
+import { ReportForm } from "@/components/moderation/report-form";
 import { SaveButton } from "@/components/opportunities/save-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -185,6 +186,7 @@ async function OpportunityView({ params }: { params: Promise<{ id: string }> }) 
             <CopyLinkButton path={`/opportunities/${o.id}`} title={o.title} />
           </div>
           <p className="text-xs text-muted-foreground">YTP never asks applicants for money, and nor may employers.</p>
+          {session.status === "authenticated" && <ReportForm postingId={o.id} what="this opportunity" />}
         </aside>
       </div>
 

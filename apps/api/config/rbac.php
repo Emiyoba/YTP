@@ -56,6 +56,8 @@ return [
         'registry.audit.view' => 'View the registry access log, including which staff account made each access (D-098)',
         // M3.2 (D-102 item D8, D-104): organisation verification. Gives no access to the talent registry or young people's documents.
         'organisations.verify' => 'Review organisation evidence and decide verification (no access to the talent registry)',
+        // M3.6 (D-110): opportunity moderation. YTP Administrator and Super Administrator.
+        'opportunities.moderate' => 'Review reports on opportunities, hide or remove postings, suspend organisations and decide appeals',
     ],
 
     'roles' => [
@@ -151,7 +153,7 @@ return [
             'rank' => 80,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'organisations.verify'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'organisations.verify', 'opportunities.moderate'],
         ],
         'super_admin' => [
             'name' => 'Super Administrator',
@@ -160,7 +162,7 @@ return [
             'rank' => 100,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify', 'opportunities.moderate'],
         ],
     ],
 
