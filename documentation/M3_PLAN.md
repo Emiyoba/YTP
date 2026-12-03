@@ -84,7 +84,7 @@ moderation, because it is the most sensitive stage and depends on the new consen
 > **Implementation (2026-12-03):** M3.1 is built and committed (`4680626`). How it implements this
 > subsection, and where it is more specific (for example, invitations accepted by the signed-in
 > address with no emailed token, and ownership handed on at account deletion), is recorded in D-103
-> (proposed). Migration 900100 is applied to `ytp_test`, `ytp_e2e` and, with approval (D-085), `ytp`.
+> (accepted 2026-12-03). Migration 900100 is applied to `ytp_test`, `ytp_e2e` and, with approval (D-085), `ytp`.
 
 ### M3.2 Organisation verification
 - **Status model:** `unverified`, then `pending`, then one of `verified`, `changes_requested` or

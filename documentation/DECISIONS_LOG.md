@@ -1768,7 +1768,7 @@ packages, and keeps D-030, D-040, D-062, D-068, D-077, D-083 and D-101.
    follow D-085.
 
 ### D-103 — M3.1 implementation record (organisations and membership)
-**Date:** 2026-12-03 · **Status:** Proposed (implementation record, for product-owner acceptance)
+**Date:** 2026-12-03 · **Status:** Accepted (product owner), 2026-12-03
 Records how stage M3.1 (`4680626` and test fixes) implements M3_PLAN §M3.1 and where it is more
 specific than the plan.
 1. **Data (migration 900100).**
