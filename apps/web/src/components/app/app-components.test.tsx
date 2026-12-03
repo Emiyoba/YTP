@@ -11,6 +11,9 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
   api: { put: (...a: unknown[]) => put(...a), post: (...a: unknown[]) => post(...a), patch: vi.fn(), get: vi.fn() },
 }));
 
+const goTo = vi.fn();
+vi.mock("@/lib/navigation", () => ({ goTo: (...a: unknown[]) => goTo(...a) }));
+
 const { ApiError } = await import("@/lib/api-client");
 const { WorkspaceSwitcher } = await import("./workspace-switcher");
 const { AdminUserActions } = await import("./admin-user-actions");
@@ -52,7 +55,7 @@ describe("WorkspaceSwitcher", () => {
     );
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "client" } });
 
-    await waitFor(() => expect(navigation.router.push).toHaveBeenCalledWith("/app/client"));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/app/client"));
     expect(put).toHaveBeenCalledWith("/me/workspace", { workspace: "client" });
   });
 

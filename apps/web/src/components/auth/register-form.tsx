@@ -1,11 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Field, FormMessage } from "@/components/forms/form-parts";
 import { Button } from "@/components/ui/button";
 import { ApiError, api, describeError } from "@/lib/api-client";
+import { goTo } from "@/lib/navigation";
 
 /** Granted immediately at registration (D-030). */
 export const accountTypes = [
@@ -21,7 +21,6 @@ export const approvalRoles = [
 ] as const;
 
 export function RegisterForm() {
-  const router = useRouter();
   const [error, setError] = useState<ApiError | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -42,8 +41,7 @@ export function RegisterForm() {
         account_types: form.getAll("account_types"),
         requested_roles: form.getAll("requested_roles"),
       });
-      router.replace("/verify-email");
-      router.refresh();
+      goTo("/verify-email"); // a full load: the person is now signed in
     } catch (e) {
       if (e instanceof ApiError && e.status === 422) setError(e);
       else setMessage(describeError(e));

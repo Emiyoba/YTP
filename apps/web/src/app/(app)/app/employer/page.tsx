@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { PlannedFeatures, WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
 import { InvitationsPanel } from "@/components/employer/invitations-panel";
 import { VerificationBadge } from "@/components/employer/verification-badge";
+import { OrganisationMark } from "@/components/opportunities/organisation-mark";
 import { FormMessage } from "@/components/forms/form-parts";
 import { buttonVariants } from "@/components/ui/button";
 import { getMyInvitations, getOrganisations } from "@/lib/employer-data";
@@ -63,7 +64,10 @@ async function Organisations() {
             {organisations.data.data.map((o) => (
               <li key={o.id}>
                 <Link href={`/app/employer/organisations/${o.id}`} className="block rounded-xl border bg-card p-5 transition-colors hover:border-primary">
-                  <h3 className="font-semibold break-words text-brand-navy">{o.name}</h3>
+                  <div className="flex items-center gap-3">
+                    <OrganisationMark organisation={{ name: o.name, logo_url: o.logo?.status === "ready" ? o.logo.url : null }} />
+                    <h3 className="font-semibold break-words text-brand-navy">{o.name}</h3>
+                  </div>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {typeLabel(o.type)} · You are {o.my_role === "owner" ? "an owner" : "a recruiter"}
                   </p>

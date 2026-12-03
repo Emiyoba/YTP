@@ -10,6 +10,9 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
   api: { post: (...args: unknown[]) => post(...args), put: vi.fn(), patch: vi.fn(), get: vi.fn() },
 }));
 
+const goTo = vi.fn();
+vi.mock("@/lib/navigation", () => ({ goTo: (...a: unknown[]) => goTo(...a) }));
+
 const { ApiError } = await import("@/lib/api-client");
 const { LoginForm } = await import("./login-form");
 const { RegisterForm, accountTypes, approvalRoles } = await import("./register-form");
@@ -26,6 +29,7 @@ function rejectWith(error: unknown) {
 describe("LoginForm", () => {
   beforeEach(() => {
     post.mockReset();
+    goTo.mockReset();
   });
 
   it("logs in and goes to the user's workspace", async () => {
@@ -36,7 +40,7 @@ describe("LoginForm", () => {
     fill("Password", "correct horse battery");
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
 
-    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/app/talent"));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/app/talent"));
     expect(post).toHaveBeenCalledWith("/auth/login", {
       email: "chanda@example.org",
       password: "correct horse battery",
@@ -50,21 +54,21 @@ describe("LoginForm", () => {
     navigation.search = "next=%2Fapp%2Faccount";
     const { unmount } = render(<LoginForm />);
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
-    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/app/account"));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/app/account"));
     unmount();
 
-    navigation.router.replace.mockReset();
+    goTo.mockReset();
     navigation.search = "next=https%3A%2F%2Fevil.example";
     render(<LoginForm />);
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
-    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/app/talent"));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/app/talent"));
   });
 
   it("sends unverified users to confirm their email", async () => {
     post.mockResolvedValue({ user: sessionUser({ email_verified: false }) });
     render(<LoginForm />);
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
-    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/verify-email"));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/verify-email"));
   });
 
   it("shows the API's error without navigating", async () => {
@@ -73,7 +77,7 @@ describe("LoginForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("These credentials do not match our records.");
-    expect(navigation.router.replace).not.toHaveBeenCalled();
+    expect(goTo).not.toHaveBeenCalled();
   });
 
   it("explains a suspension redirect", () => {
@@ -86,6 +90,7 @@ describe("LoginForm", () => {
 describe("RegisterForm", () => {
   beforeEach(() => {
     post.mockReset();
+    goTo.mockReset();
   });
 
   it("grants only Youth and Client immediately; Employer, Mentor, Training Partner are applications", () => {
@@ -113,7 +118,7 @@ describe("RegisterForm", () => {
     fireEvent.click(screen.getByLabelText(/^Mentor/));
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
-    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/verify-email"));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/verify-email"));
     expect(post.mock.calls[0][1]).toMatchObject({
       account_types: ["youth", "client"],
       requested_roles: ["mentor"],
@@ -135,7 +140,10 @@ describe("RegisterForm", () => {
 });
 
 describe("LogoutButton", () => {
-  beforeEach(() => post.mockReset());
+  beforeEach(() => {
+    post.mockReset();
+    goTo.mockReset();
+  });
 
   it("signs out, goes to the login page and is usable again if the page comes back", async () => {
     let finish: (value: unknown) => void = () => {};
@@ -148,7 +156,7 @@ describe("LogoutButton", () => {
     expect(screen.getByRole("button", { name: "Logging out…" })).toBeDisabled();
 
     finish({});
-    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/login"));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/login"));
     expect(post).toHaveBeenCalledWith("/auth/logout");
     // Next.js may restore this header after the next sign-in: it must not stay disabled.
     expect(await screen.findByRole("button", { name: "Log out" })).toBeEnabled();
@@ -158,7 +166,7 @@ describe("LogoutButton", () => {
     post.mockRejectedValueOnce(new Error("offline"));
     render(<LogoutButton />);
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
-    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/login"));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/login"));
     expect(await screen.findByRole("button", { name: "Log out" })).toBeEnabled();
   });
 });

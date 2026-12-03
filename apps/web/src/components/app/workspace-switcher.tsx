@@ -1,18 +1,18 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { api } from "@/lib/api-client";
 import { workspacePaths } from "@/lib/auth/routing";
 import type { SessionUser, WorkspaceSlug } from "@/lib/auth/types";
+import { goTo } from "@/lib/navigation";
 
 /**
  * Lists only the workspaces the API says this user may open. Switching is
  * remembered server-side (PUT /me/workspace), which also re-checks access.
  */
 export function WorkspaceSwitcher({ workspaces }: { workspaces: SessionUser["workspaces"] }) {
-  const router = useRouter();
   const pathname = usePathname() ?? "";
   const [pending, setPending] = useState(false);
 
@@ -28,7 +28,7 @@ export function WorkspaceSwitcher({ workspaces }: { workspaces: SessionUser["wor
     try {
       await api.put("/me/workspace", { workspace: slug });
     } finally {
-      router.push(workspacePaths[slug]);
+      goTo(workspacePaths[slug]); // a full load, so the header and pages show the new workspace
       setPending(false);
     }
   }

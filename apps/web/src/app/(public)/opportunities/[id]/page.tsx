@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
 import { FormMessage } from "@/components/forms/form-parts";
+import { OrganisationMark } from "@/components/opportunities/organisation-mark";
 import { SaveButton } from "@/components/opportunities/save-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -62,7 +63,10 @@ async function OpportunityView({ params }: { params: Promise<{ id: string }> }) 
           {o.status === "closed" ? <Badge variant="destructive">Closed: no longer accepting applications</Badge> : <Badge>Open</Badge>}
           {o.type === "internship" && o.is_paid === false && <Badge variant="outline">Unpaid</Badge>}
         </div>
-        <h1 className="text-2xl font-bold break-words text-brand-navy">{o.title}</h1>
+        <div className="flex items-center gap-4">
+          <OrganisationMark organisation={o.organisation} size="lg" />
+          <h1 className="text-2xl font-bold break-words text-brand-navy">{o.title}</h1>
+        </div>
         <p>
           {o.organisation.verified_at ? (
             <Link href={`/organisations/${o.organisation.id}`} className="text-primary underline underline-offset-2">

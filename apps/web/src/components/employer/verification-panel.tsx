@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import type { VerificationOverview } from "@/lib/auth/types";
 import { FILE_STATUS, VERIFICATION_LABELS, formatDay } from "@/lib/organisations";
+import { useRefreshWhile } from "@/lib/hooks/use-refresh-while";
 import { uploadFile } from "@/lib/upload";
 
 type Message = { tone: "success" | "error" | "info"; text: string } | null;
@@ -58,6 +59,8 @@ export function VerificationPanel({
   const base = `/employer/organisations/${organisationId}/verification`;
   const missing = overview.checklist.filter((c) => c.required && !c.provided);
   const canEdit = isOwner && !overview.locked;
+  // Files are checked in a few seconds: refresh until no file is still being checked.
+  useRefreshWhile(overview.evidence.some((e) => e.status === "checking"));
 
   async function run(action: () => Promise<unknown>, success: string, field?: string) {
     setBusy(true);

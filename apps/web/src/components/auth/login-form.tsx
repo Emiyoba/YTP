@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Field, FormMessage } from "@/components/forms/form-parts";
@@ -9,9 +9,9 @@ import { Button } from "@/components/ui/button";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import { homeFor, safeNext } from "@/lib/auth/routing";
 import type { SessionUser } from "@/lib/auth/types";
+import { goTo } from "@/lib/navigation";
 
 export function LoginForm() {
-  const router = useRouter();
   const params = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -34,8 +34,8 @@ export function LoginForm() {
         password: form.get("password"),
         remember: form.get("remember") === "on",
       });
-      router.replace(user.email_verified ? (safeNext(params.get("next")) ?? homeFor(user)) : "/verify-email");
-      router.refresh();
+      // A full load, so no page kept from before signing in comes back stale.
+      goTo(user.email_verified ? (safeNext(params.get("next")) ?? homeFor(user)) : "/verify-email");
     } catch (e) {
       setError(e instanceof ApiError && e.field("email") ? e.field("email")! : describeError(e));
       setPending(false);

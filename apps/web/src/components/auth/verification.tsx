@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { FormMessage } from "@/components/forms/form-parts";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ApiError, api, describeError } from "@/lib/api-client";
+import { goTo } from "@/lib/navigation";
 
 /** Posts the signed link parameters to the API once, then reports the result. */
 export function VerifyEmailConfirm() {
@@ -43,9 +43,10 @@ export function VerifyEmailConfirm() {
     <div className="space-y-4">
       <FormMessage tone={state === "failed" ? "error" : state === "done" ? "success" : "info"}>{message}</FormMessage>
       {state !== "pending" && (
-        <Link href="/app" className={buttonVariants({ size: "lg", className: "h-10 w-full" })}>
+        // A full load (a plain link): the confirmed state must not meet pages kept from before.
+        <a href="/app" className={buttonVariants({ size: "lg", className: "h-10 w-full" })}>
           Continue
-        </Link>
+        </a>
       )}
     </div>
   );
@@ -78,7 +79,6 @@ export function ResendVerificationButton() {
 }
 
 export function LogoutButton({ variant = "ghost", className }: { variant?: "ghost" | "outline"; className?: string }) {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
 
   async function logout() {
@@ -88,10 +88,9 @@ export function LogoutButton({ variant = "ghost", className }: { variant?: "ghos
     } catch {
       // Already signed out or unreachable: either way, leave the app.
     }
-    router.replace("/login");
-    router.refresh();
-    // Next.js keeps left pages hidden with their state (cacheComponents), so this header can come
-    // back after the next sign-in in the same tab: it must not come back disabled.
+    // A full load: nothing kept from the signed-in session may come back (see lib/navigation).
+    goTo("/login");
+    // In case the page is ever restored from the browser's back-forward cache.
     setPending(false);
   }
 

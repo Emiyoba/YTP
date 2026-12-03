@@ -9,10 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import type { Organisation } from "@/lib/auth/types";
+import { useRefreshWhile } from "@/lib/hooks/use-refresh-while";
 import { uploadFile } from "@/lib/upload";
 
 const LOGO_STATUS: Record<string, string> = {
-  checking: "Your logo is being checked for security. It appears once the check is finished.",
+  checking: "Your logo is being checked for security. It appears here automatically in a few seconds.",
   failed: "Your logo could not be checked. Please upload it again.",
   rejected: "Your logo failed the security check and was not used.",
 };
@@ -24,6 +25,8 @@ export function OrganisationLogo({ organisation, canEdit }: { organisation: Orga
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "success" | "info"; text: string } | null>(null);
   const logo = organisation.logo;
+  // The security check takes a few seconds: show the logo as soon as it is ready.
+  useRefreshWhile(logo?.status === "checking");
 
   async function upload(file: File) {
     if (!/\.(png|jpe?g)$/i.test(file.name) || file.size > 2 * 1024 * 1024) {

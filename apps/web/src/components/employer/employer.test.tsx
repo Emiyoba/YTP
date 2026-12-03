@@ -157,7 +157,7 @@ describe("Logo and deletion (M3.1)", () => {
     fireEvent.change(screen.getByLabelText("Choose a logo image"), { target: { files: [new File(["png"], "logo.png", { type: "image/png" })] } });
     await waitFor(() => expect(uploadFile).toHaveBeenCalledWith("/employer/organisations/o1/logo", expect.any(File)));
     rerender(<OrganisationLogo organisation={organisation({ logo: { status: "checking", url: null } })} canEdit />);
-    expect(screen.getByText(/It appears once the check is finished/)).toBeInTheDocument();
+    expect(screen.getByText(/It appears here automatically in a few seconds/)).toBeInTheDocument();
   });
 
   it("deletes the organisation only after its name is typed", async () => {

@@ -111,9 +111,12 @@ test.describe.serial("M3 Stage 1: organisations", () => {
     await page.waitForLoadState("networkidle");
     await page.getByLabel("Choose a logo image").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: PNG });
     await expect(page.getByText("Logo uploaded. It is being checked for security.")).toBeVisible();
+    // No reload: the page refreshes itself while the logo is being checked.
+    await expect(page.getByRole("img", { name: `${orgName} logo` })).toBeVisible({ timeout: CHECK_TIMEOUT });
+    // The image really loads: its address must be one the browser can reach (not an internal host).
     await expect(async () => {
-      await page.reload();
-      await expect(page.getByRole("img", { name: `${orgName} logo` })).toBeVisible({ timeout: 2_000 });
+      const loaded = await page.getByRole("img", { name: `${orgName} logo` }).evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0);
+      expect(loaded).toBe(true);
     }).toPass({ timeout: CHECK_TIMEOUT, intervals: [3_000] });
     await expectNoSeriousA11yIssues(page, "Organisation profile (owner)");
     await page.setViewportSize(MOBILE);
