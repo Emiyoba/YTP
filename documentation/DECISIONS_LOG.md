@@ -1919,7 +1919,7 @@ Records how stage M3.2 implements M3_PLAN §M3.2 and where it is more specific t
     - the schema is identical to the tested `ytp_e2e`.
 
 ### D-105 — M3.3 implementation record (job and internship postings)
-**Date:** 2026-12-03 · **Status:** Proposed (implementation record, for product-owner acceptance)
+**Date:** 2026-12-03 · **Status:** Accepted (product owner), 2026-12-03
 Records how stage M3.3 implements M3_PLAN §M3.3 and where it is more specific than the plan.
 1. **Data (migration 900300).** Tables `postings`, `posting_skills` (catalogue skill or the
    employer's own wording, no duplicates) and `posting_revisions` (append-only record of term
