@@ -2262,3 +2262,13 @@ the four extras the owner chose. No database change.
 10. **Not included (recommended against, 2026-12-03):** showing how many people applied (it can
     discourage applicants and reveals an organisation's process), and matching against the young
     person's skills (better placed with talent discovery, M3.7).
+11. **Evidence:**
+    - **API:** 763 tests passed on `ytp_test`, with identity and fingerprints saved and unchanged.
+      One short debugging run of the discovery tests had no identity capture around it; the runs
+      before and after it did.
+    - Pint is clean.
+    - **Web:** lint, typecheck, 264 tests and the production build pass.
+    - **Browser, on `ytp_e2e`:** the full regression passes 100 of 100, in five groups run one at a
+      time after a stop for low memory. The M3.4 suite now checks the posting date, the countdown,
+      the "New" label, the summary panel and Copy link.
+    - **Databases:** no migration.
