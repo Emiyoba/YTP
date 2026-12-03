@@ -169,7 +169,7 @@ test.describe.serial("M3 Stage 5: applications", () => {
     expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
     await page.getByRole("button", { name: "Shortlist" }).click();
     await expect(page.getByText("Status: Shortlisted.")).toBeVisible();
-    await page.getByLabel(/Add a note/).fill("Good practical experience.");
+    await page.getByRole("textbox", { name: /Add a note/ }).fill("Good practical experience.");
     await page.getByRole("button", { name: "Add note" }).click();
     await expect(page.getByText("Good practical experience.")).toBeVisible();
     await expectNoSeriousA11yIssues(page, "Application (organisation)");

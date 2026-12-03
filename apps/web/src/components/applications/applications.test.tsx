@@ -182,7 +182,7 @@ describe("ApplicantReviewPanel (M3.5)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Shortlist" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith(`${base}/status`, { status: "shortlisted" }));
 
-    const form = screen.getByRole("form", { name: "Add a note" });
+    const form = screen.getByRole("form", { name: "New internal note" });
     fireEvent.change(within(form).getByRole("textbox"), { target: { value: "Strong candidate" } });
     fireEvent.submit(form);
     await waitFor(() => expect(api.post).toHaveBeenCalledWith(`${base}/notes`, { body: "Strong candidate" }));
@@ -192,6 +192,6 @@ describe("ApplicantReviewPanel (M3.5)", () => {
     render(<ApplicantReviewPanel base={base} application={review({ anonymised: true, profile: null, cv: null, documents: [], cover_note: null, answers: [], moves: [] })} />);
     expect(screen.getByText(/anonymised under the retention rule/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Open CV/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("form", { name: "Add a note" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("form", { name: "New internal note" })).not.toBeInTheDocument();
   });
 });

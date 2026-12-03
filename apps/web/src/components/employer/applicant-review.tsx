@@ -152,7 +152,7 @@ export function ApplicantReviewPanel({ base, application: a, open = (url) => win
                 ))}
               </ul>
             )}
-            <form aria-label="Add a note" onSubmit={onNote} className="space-y-2">
+            <form aria-label="New internal note" onSubmit={onNote} className="space-y-2">
               <Label htmlFor="note">Add a note (only your organisation sees it)</Label>
               <textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} rows={3} className="w-full rounded-md border bg-background p-2" />
               <Button type="submit" variant="outline" className="min-h-11" disabled={busy || note.trim() === ""}>
