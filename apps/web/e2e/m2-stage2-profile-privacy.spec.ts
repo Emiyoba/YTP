@@ -89,7 +89,7 @@ test.describe.serial("M2 Stage 2: personal profile, privacy and consent", () => 
     await expect(page.getByText("Private", { exact: true })).toBeVisible();
   });
 
-  test("privacy: recorded consent is distinct from actual employer visibility; withdrawal is recorded", async ({ page }) => {
+  test("privacy: agreement makes the profile findable by verified employers; withdrawal is recorded", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await login(page, youth.email, youth.password);
     await expect(page).toHaveURL(/\/app\/talent$/);
@@ -105,11 +105,11 @@ test.describe.serial("M2 Stage 2: personal profile, privacy and consent", () => 
     await record.click();
     await expect(page.getByText("Your agreement has been recorded.")).toBeVisible();
     await expect(page.getByText("Agreed to employer discovery").first()).toBeVisible();
-    await expect(page.getByText("Nothing.")).toBeVisible(); // employers still see nothing in M2
+    await expect(page.getByText("Your profile.", { exact: true })).toBeVisible(); // M3.7: verified employers can now find it
     await page.screenshot({ path: path.join(EVIDENCE, "3-privacy-agreed.png"), fullPage: true });
 
     await page.getByRole("button", { name: "Withdraw and make my profile private" }).click();
-    await expect(page.getByText(/Your profile is private/)).toBeVisible();
+    await expect(page.getByText("Your profile is private. Your withdrawal has been recorded.")).toBeVisible();
     const history = page.getByRole("region", { name: "Your consent history" });
     await expect(history.getByRole("listitem")).toHaveCount(2);
     await expect(history.getByRole("listitem").first()).toContainText("Withdrew agreement");
@@ -119,7 +119,7 @@ test.describe.serial("M2 Stage 2: personal profile, privacy and consent", () => 
     const state = await (await page.request.get("http://localhost:8000/api/v1/me/privacy", {
       headers: { Accept: "application/json", Referer: "http://localhost:3000/" },
     })).json();
-    expect(state).toMatchObject({ visibility: "private", employer_discovery_active: false, consent: { granted: false } });
+    expect(state).toMatchObject({ visibility: "private", employer_discovery_active: true, findable: false, consent: { granted: false } });
   });
 
   test("mobile: profile pages work in the drawer layout without horizontal scrolling", async ({ page }) => {
