@@ -132,7 +132,7 @@ test.describe.serial("M3 Stage 7: talent discovery", () => {
     const page = await signedIn(browser, youth, /\/app\/talent$/);
     await page.setViewportSize(MOBILE);
     await page.goto("/app/talent/profile/privacy");
-    await expect(page.getByText(/Your profile is private/)).toBeVisible();
+    await expect(page.getByText(/^Nothing. Your profile is private.$/)).toBeVisible();
     await expect(page.getByText("Statement version 2")).toBeVisible();
     await page.getByRole("checkbox", { name: /I have read this statement/ }).check();
     await page.getByRole("button", { name: "Record my agreement" }).click();
