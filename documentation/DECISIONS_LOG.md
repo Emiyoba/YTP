@@ -2344,6 +2344,31 @@ Records how stage M3.6 implements M3_PLAN §M3.6 and where it is more specific t
     02:00 Lusaka time, a posting opening "today" was refused as not yet open. It now compares the
     date with today in Lusaka, as public browsing already did. A regression test freezes the clock
     at 01:30 Lusaka.
+12. **Tests.**
+    - API: 771 passed (5,699 assertions); Pint clean. `ytp` and `ytp_e2e` were unchanged by the run
+      (fingerprints and test-database identity checked before and after).
+    - Web: lint and typecheck clean; 271 unit tests passed.
+    - Browser: the M3.6 suite passes 4 of 4. The full regression passes 104 of 104, run in four
+      groups (35, 29, 16 and 24) on `ytp_e2e`.
+    - **Test fixes, not product defects:**
+      - the review-request form had the same accessible name as its box, which broke the test's
+        field lookup and repeated for screen readers. It is now "Review request: …" (`f3b44d3`);
+      - the M3.6 browser suite reused user labels from the Checkpoint 4.3 suite, so its sign-up
+        clashed with existing accounts. It now uses its own labels (`0894cd6`). An earlier
+        rate-limit retry, built on a wrong diagnosis, was removed in the same commit.
+13. **Data** (under the standing approval D-111, with every D-085 safeguard):
+    - `ytp_e2e`: backup `ytp_e2e-before-900600-20261203T224800Z.dump`, SHA-256
+      `9d9bd4ce…8c197cc8`, verified with `pg_restore --list`. Then migration 900600 and the role sync
+      (`RbacSeeder`) were applied by the isolated browser-test run.
+    - `ytp`, on 2026-12-04, after a read-only inspection (only 900600 pending, connected to `ytp`):
+      - backup `ytp-before-900600-20261204T044413Z.dump`, SHA-256 `42044eaa…3cfb61`, verified
+        with `pg_restore --list` (dbname `ytp`, 514 entries);
+      - only `2026_12_03_900600_opportunity_moderation.php` applied, then `RbacSeeder`;
+      - users unchanged (3); organisations, postings and applications unchanged (both postings
+        `visible`, no organisation suspended);
+      - one new audit entry, `rbac.synced`: `opportunities.moderate` added and granted to YTP
+        Administrator and Super Administrator (2 new grants);
+      - the schema and the role grants are identical to the tested `ytp_e2e`.
 
 ### D-111 — Standing approval for the rest of M3 (product owner, 2026-12-04)
 **Date:** 2026-12-04 · **Status:** Accepted (product owner's instruction)
