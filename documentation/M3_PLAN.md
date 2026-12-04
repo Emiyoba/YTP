@@ -258,6 +258,12 @@ moderation, because it is the most sensitive stage and depends on the new consen
   person ("Acme Ltd viewed your profile on …"), as for registry access (D-091). The
   organisation's name is shown, never the recruiter's.
 
+> **Implementation (2026-12-04):** M3.7 is built. How it implements this subsection, and where it is
+> more specific (consent version 2, fail-closed search on restricted wording, recruiters inviting
+> only to their own postings, reported invitations in the M3.6 queue), is recorded in D-112
+> (proposed). Migration 900700 is applied to `ytp_test`. The version 2 consent text is flagged for
+> the product owner's review.
+
 ### M3.8 Notifications, security and completion
 - **Email notifications** (through the existing mail setup):
   - application received (to the applicant) and new application (to the organisation, as a

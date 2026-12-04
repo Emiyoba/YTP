@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property bool $automatic
  * @property string $organisation_id
  * @property ?string $posting_id
+ * @property ?string $invitation_id
  * @property string $reason
  * @property ?string $details
  * @property string $status
@@ -51,6 +52,12 @@ class OpportunityReport extends Model
     public function posting(): BelongsTo
     {
         return $this->belongsTo(Posting::class);
+    }
+
+    /** M3.7: the invitation a young person reported. @return BelongsTo<TalentInvitation, $this> */
+    public function invitation(): BelongsTo
+    {
+        return $this->belongsTo(TalentInvitation::class);
     }
 
     /** @return BelongsTo<Organisation, $this> */

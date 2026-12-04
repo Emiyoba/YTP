@@ -106,6 +106,12 @@ export function ModerationTargetPanel({ target: t }: { target: ModerationTarget 
                   · {formatDay(r.at)} · {r.status}
                 </span>
                 {r.details && <p className="whitespace-pre-line text-muted-foreground">{r.details}</p>}
+                {r.invitation && (
+                  <div className="mt-1 rounded-md bg-secondary p-2 text-xs">
+                    <p className="font-medium">Reported invitation to apply: {r.invitation.posting_title ?? "a removed posting"}</p>
+                    {r.invitation.message ? <p className="whitespace-pre-line">{r.invitation.message}</p> : <p>No message was sent.</p>}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

@@ -6,6 +6,7 @@ import { WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-s
 import { FormMessage } from "@/components/forms/form-parts";
 import { OpportunityCard } from "@/components/opportunities/opportunity-card";
 import { SaveButton } from "@/components/opportunities/save-button";
+import { TalentInvitations } from "@/components/talent/talent-invitations";
 import { buttonVariants } from "@/components/ui/button";
 import { adminGet } from "@/lib/auth/admin-data";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +14,7 @@ import { APPLICATION_STATUS } from "@/lib/applications";
 import type { MyApplicationSummary, OpportunitySummary, SavedOpportunityEntry } from "@/lib/auth/types";
 import { formatDay } from "@/lib/organisations";
 import { requireUser } from "@/lib/auth/session";
+import { getMyTalentInvitations } from "@/lib/talent-data";
 
 export const metadata: Metadata = { title: "Jobs & Internships" };
 
@@ -37,6 +39,7 @@ export default function TalentJobsPage() {
           </Link>
         </form>
         <Suspense fallback={<WorkspaceLoading />}>
+          <Invitations />
           <MyApplications />
           <Saved />
         </Suspense>
@@ -113,5 +116,16 @@ async function MyApplications() {
         </ul>
       )}
     </section>
+  );
+}
+
+async function Invitations() {
+  await requireUser({ next: "/app/talent/jobs" });
+  const result = await getMyTalentInvitations();
+  if (result.status !== "ok") return <FormMessage tone="error">Your invitations could not be loaded. Try again shortly.</FormMessage>;
+  return (
+    <div className="mb-6">
+      <TalentInvitations initial={result.data.data} />
+    </div>
   );
 }

@@ -95,7 +95,7 @@ class ModerationController extends Controller
         $posting = ! empty($data['posting_id']) ? Posting::with(['province', 'skills.skill', 'revisions'])->where('organisation_id', $organisation->id)->whereKey($data['posting_id'])->first() : null;
         abort_if(! empty($data['posting_id']) && $posting === null, 404);
 
-        $reports = OpportunityReport::where('organisation_id', $organisation->id)
+        $reports = OpportunityReport::with('invitation.posting:id,title')->where('organisation_id', $organisation->id)
             ->when($posting, fn ($q) => $q->where('posting_id', $posting->id), fn ($q) => $q->whereNull('posting_id'))
             ->latest('created_at')->orderByDesc('id')->limit(100)->get();
         $actions = OpportunityModerationAction::with(['moderator', 'appeal.decider', 'posting'])->where('organisation_id', $organisation->id)
@@ -116,6 +116,11 @@ class ModerationController extends Controller
             'reports' => $reports->map(fn (OpportunityReport $r) => [
                 'id' => $r->id, 'reason' => $r->reason, 'reason_label' => OpportunityReport::REASONS[$r->reason], 'details' => $r->details,
                 'automatic' => $r->automatic, 'status' => $r->status, 'at' => $r->created_at->toIso8601ZuluString(),
+                // M3.7: a reported invitation (what the organisation sent; never who received it).
+                'invitation' => $r->invitation ? [
+                    'posting_title' => $r->invitation->posting?->title, 'message' => $r->invitation->message,
+                    'sent_at' => $r->invitation->created_at->toIso8601ZuluString(),
+                ] : null,
             ])->all(),
             'actions' => $actions->map(fn (OpportunityModerationAction $a) => $this->presentAction($a, true))->all(),
             'available' => $this->availableActions($organisation, $posting),

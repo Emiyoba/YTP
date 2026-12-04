@@ -2398,3 +2398,74 @@ How it is applied:
    this approval. The new employer-discovery consent text (M3_PLAN §0 point 4, D7) is drafted as
    the plan says, and is flagged in the report for review (ideally legal) before it is relied on in
    production.
+
+### D-112 — M3.7 implementation record (employer talent discovery, consented profiles only)
+**Date:** 2026-12-04 · **Status:** Proposed (implementation record; acceptance in the final M3 report, D-111)
+Records how stage M3.7 implements M3_PLAN §M3.7 and where it is more specific than the plan.
+1. **New consent version (M3_PLAN §0 point 4, item D7).**
+   - `employer_discovery` version 2: "Let verified employers on YTP find my profile". It names
+     people working for organisations that YTP has verified, invitations to apply, and the record
+     of profile openings. It lists what is shown and what is never shared (email, CVs, documents,
+     referees and consent records).
+   - Agreements to version 1 do not carry over: a profile is findable only while the latest
+     consent record grants the **current** version. People who agreed to version 1 see, on their
+     Privacy page, that the statement has changed, and can agree again or make the profile private.
+   - **Flagged for the product owner (and ideally legal review)** before it is relied on in
+     production (D-111 item 5). The text is in `apps/api/config/privacy.php`.
+2. **Who can be found** (`PrivacyService::findable()`): the profile is discoverable, the account is
+   active, not suspended and has a confirmed email, and the latest consent record grants the
+   current version. It is checked on every search, opening and invitation, so withdrawal takes
+   effect at once.
+3. **Who can search:** members (owners and recruiters) of a verified organisation that is not
+   suspended. Non-members get 404; members of unverified, expired or suspended organisations get 403.
+4. **Search:**
+   - free text matches catalogue skill names and aliases, and custom skill wording. Filters:
+     catalogue skill, province, availability and education level. 20 results a page, most
+     recently updated first;
+   - results show name, stage, headline, place, availability and up to five top skills through the
+     moderation filter, labelled "Self-declared. Employers make their own assessment.";
+   - **fail closed:** custom wording with an active restriction never matches a search, even if it
+     has an exception, so a search cannot reveal hidden wording. The architecture test lists
+     `TalentDiscovery` as an explicit exception for this matching only, with `TalentDiscoveryTest`
+     as the behavioural proof; entries are shown only through `visibleToOthers()`.
+5. **Opening a profile** (`POST …/talent/{profile}/open`):
+   - shows the same content as an application's profile snapshot, plus career interests and
+     preferred industries, with no email, CVs, documents, referees or consent records;
+   - each opening is recorded in `talent_profile_views` (append-only). The young person sees the
+     organisation's name and the date on the Privacy page, never the member who opened it.
+6. **Invitations to apply:**
+   - to one of the organisation's open, published and visible postings. Owners can use any of them;
+     recruiters only the postings they created (as for applications);
+   - an optional plain-text message (up to 1,000 characters). One invitation per posting and
+     person; 20 per organisation in any 24 hours, counted under a lock on the organisation;
+   - the young person sees them on Jobs & Internships, opens the opportunity to apply in the normal
+     way, declines, or reports the invitation. Applying to the posting marks the invitation
+     "applied". Nothing is shared with the organisation unless the person applies;
+   - a reported invitation is a report about the organisation that carries the invitation
+     (`opportunity_reports.invitation_id`). Moderators see the posting title and the message, never
+     who received it, and act through the M3.6 actions (for example, suspension).
+7. **Data (migration 900700):**
+   - `talent_profile_views`, append-only (a deleted viewer account is cleared to empty);
+   - `talent_invitations`, with database guards: only for an open, published, visible posting of
+     the same organisation, from a verified organisation that is not suspended; a new invitation
+     starts as sent; content never changes; once answered it does not change; one per posting and
+     person;
+   - `opportunity_reports.invitation_id`, with a check that an invitation report has no posting.
+8. **Audit:** `talent.invited` and `talent.invitation_declined`. An invitation report uses
+   `opportunity.reported` with the invitation id. Profile openings are recorded in their own table
+   instead of the audit log.
+9. **Web:**
+   - Employer workspace: a "Find talent" tab (search, profile, invitation form with the number
+     left today);
+   - Talent workspace: Privacy shows what employers can see now, asks again when the statement
+     has changed, and lists the organisations that viewed the profile. Jobs & Internships lists
+     invitations;
+   - the staff moderation target shows a reported invitation.
+10. **Rate limits:** search and openings 60 a minute per person; invitations use the employer write
+    limit; reports of invitations use the M3.6 report limit (10 an hour).
+11. **Not in M3.7:**
+    - emails about invitations (M3.8);
+    - the personal data download (M2) does not yet include applications (M3.5), invitations or
+      profile openings, though all three are visible in the workspace. To be considered in M3.8;
+    - an organisation-wide list of sent invitations. Each profile shows the invitations sent to
+      that person.

@@ -8,6 +8,7 @@ use App\Modules\Opportunities\Http\Controllers\OpportunityController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationReviewController;
 use App\Modules\Opportunities\Http\Controllers\PostingController;
+use App\Modules\Opportunities\Http\Controllers\TalentDiscoveryController;
 use App\Modules\Opportunities\Http\Controllers\VerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -156,3 +157,25 @@ Route::prefix('employer/organisations/{organisation}/moderation')->name('api.v1.
         Route::get('/', [ModerationController::class, 'notices'])->name('index');
         Route::post('{moderationAction}/appeal', [ModerationController::class, 'appeal'])->middleware('throttle:employer-writes')->name('appeal');
     });
+
+// M3.7 (D-112): employer talent discovery, consented profiles only. Members of a verified organisation
+// that is not suspended search, open profiles (POST: each opening is recorded) and invite.
+Route::pattern('talentProfile', '[0-9a-fA-F-]{36}');
+Route::pattern('talentInvitation', '[0-9a-fA-F-]{36}');
+Route::prefix('employer/organisations/{organisation}/talent')->name('api.v1.employer.talent.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.employer.access'])
+    ->group(function () {
+        Route::get('/', [TalentDiscoveryController::class, 'search'])->middleware('throttle:talent-search')->name('search');
+        Route::post('{talentProfile}/open', [TalentDiscoveryController::class, 'open'])->middleware('throttle:talent-search')->name('open');
+        Route::post('{talentProfile}/invitations', [TalentDiscoveryController::class, 'invite'])->middleware('throttle:employer-writes')->name('invite');
+    });
+
+// M3.7: a young person's invitations to apply, and the organisations that opened their profile.
+Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.manage'])->name('api.v1.me.')->group(function () {
+    Route::get('me/talent-invitations', [TalentDiscoveryController::class, 'invitations'])->name('talent-invitations.index');
+    Route::post('me/talent-invitations/{talentInvitation}/decline', [TalentDiscoveryController::class, 'decline'])
+        ->middleware('throttle:talent-profile')->name('talent-invitations.decline');
+    Route::post('me/talent-invitations/{talentInvitation}/report', [TalentDiscoveryController::class, 'report'])
+        ->middleware('throttle:opportunity-reports')->name('talent-invitations.report');
+    Route::get('me/profile-views', [TalentDiscoveryController::class, 'views'])->name('profile-views');
+});

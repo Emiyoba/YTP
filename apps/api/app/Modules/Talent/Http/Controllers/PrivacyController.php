@@ -70,8 +70,9 @@ class PrivacyController extends Controller
         return [
             'has_profile' => $profile !== null,
             'visibility' => $profile?->visibility ?? TalentProfile::PRIVATE,
-            // What employers can actually see today: nothing (employer discovery opens in M3).
-            'employer_discovery_active' => false,
+            // Employer discovery is open (M3.7): a discoverable profile with the current consent can be found.
+            'employer_discovery_active' => true,
+            'findable' => $profile !== null && PrivacyService::findable()->whereKey($profile->id)->exists(),
             'consent' => [
                 'purpose' => PrivacyService::PURPOSE,
                 'granted' => $consent !== null,

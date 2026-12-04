@@ -1,6 +1,6 @@
 /** Server-side reads for the Employer workspace (M3, D-102). Server Components only. */
 import { adminGet } from "@/lib/auth/admin-data";
-import type { ApplicantListEntry, ApplicantReview, MembersResponse, MyOrganisationInvitation, Organisation, Posting, PostingSummary, VerificationOverview } from "@/lib/auth/types";
+import type { ApplicantListEntry, ApplicantReview, MembersResponse, MyOrganisationInvitation, Organisation, Posting, PostingSummary, TalentSearchResult, VerificationOverview } from "@/lib/auth/types";
 
 export const getOrganisations = () => adminGet<{ data: Organisation[]; limit: number }>("/employer/organisations");
 
@@ -29,3 +29,5 @@ export const getApplicant = (id: string, postingId: string, applicationId: strin
   adminGet<{ data: ApplicantReview }>(
     `/employer/organisations/${encodeURIComponent(id)}/postings/${encodeURIComponent(postingId)}/applications/${encodeURIComponent(applicationId)}`,
   );
+export const searchTalent = (id: string, qs: string) =>
+  adminGet<TalentSearchResult>(`/employer/organisations/${encodeURIComponent(id)}/talent${qs}`);

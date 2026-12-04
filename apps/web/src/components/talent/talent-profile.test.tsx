@@ -110,9 +110,10 @@ describe("PersonalProfileForm", () => {
 const privacy = (overrides: Partial<PrivacyState> = {}): PrivacyState => ({
   has_profile: true,
   visibility: "private",
-  employer_discovery_active: false,
+  employer_discovery_active: true,
+  findable: false,
   consent: { purpose: "employer_discovery", granted: false, granted_at: null, policy_version: null, current_policy_accepted: false },
-  policy: { version: "1", title: "Let verified employers find my profile", text: "Paragraph one.\n\nParagraph two." },
+  policy: { version: "2", title: "Let verified employers on YTP find my profile", text: "Paragraph one.\n\nParagraph two." },
   ...overrides,
 });
 
@@ -121,12 +122,33 @@ describe("PrivacySettings", () => {
     put.mockReset();
   });
 
-  it("separates the recorded choice from what employers can actually see", () => {
-    render(<PrivacySettings state={privacy({ visibility: "discoverable", consent: { ...privacy().consent, granted: true, granted_at: "2026-11-28T10:00:00Z" } })} history={[]} />);
+  it("says what employers can see: the profile when findable, nothing otherwise", () => {
+    const agreed = { ...privacy().consent, granted: true, granted_at: "2026-12-04T10:00:00Z", policy_version: "2", current_policy_accepted: true };
+    const { unmount } = render(<PrivacySettings state={privacy({ visibility: "discoverable", findable: true, consent: agreed })} history={[]} />);
     expect(screen.getByText("Agreed to employer discovery")).toBeInTheDocument();
-    expect(screen.getByText("Nothing.")).toBeInTheDocument();
-    expect(screen.getByText(/Employer search is not available yet/)).toBeInTheDocument();
+    expect(screen.getByText("Your profile.")).toBeInTheDocument();
+    expect(screen.getByText(/People working for verified organisations on YTP can find and open it/)).toBeInTheDocument();
     expect(screen.getByText(/Never shared by this choice/)).toBeInTheDocument();
+    unmount();
+
+    render(<PrivacySettings state={privacy()} history={[]} />);
+    expect(screen.getByText("Nothing.")).toBeInTheDocument();
+    expect(screen.getByText(/Your profile is private/)).toBeInTheDocument();
+  });
+
+  it("asks again when the agreement was to an older statement version", async () => {
+    put.mockResolvedValue({});
+    const old = { ...privacy().consent, granted: true, granted_at: "2026-11-28T10:00:00Z", policy_version: "1", current_policy_accepted: false };
+    render(<PrivacySettings state={privacy({ visibility: "discoverable", consent: old })} history={[]} />);
+    expect(screen.getByText(/The statement has changed since you agreed/)).toBeInTheDocument();
+    expect(screen.getByText(/You agreed to statement version 1/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: /I have read this statement/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Record my agreement" }));
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith("/me/privacy", { visibility: "discoverable", consent: { policy_version: "2", agreed: true } }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Make my profile private instead" }));
+    await waitFor(() => expect(put).toHaveBeenLastCalledWith("/me/privacy", { visibility: "private", consent: undefined }));
   });
 
   it("only records agreement after the statement is explicitly accepted", async () => {
@@ -139,13 +161,13 @@ describe("PrivacySettings", () => {
     fireEvent.click(button);
 
     await waitFor(() =>
-      expect(put).toHaveBeenCalledWith("/me/privacy", { visibility: "discoverable", consent: { policy_version: "1", agreed: true } }),
+      expect(put).toHaveBeenCalledWith("/me/privacy", { visibility: "discoverable", consent: { policy_version: "2", agreed: true } }),
     );
   });
 
   it("withdraws back to private", async () => {
     put.mockResolvedValue({});
-    render(<PrivacySettings state={privacy({ visibility: "discoverable", consent: { ...privacy().consent, granted: true } })} history={[]} />);
+    render(<PrivacySettings state={privacy({ visibility: "discoverable", findable: true, consent: { ...privacy().consent, granted: true, policy_version: "2", current_policy_accepted: true } })} history={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Withdraw and make my profile private" }));
     await waitFor(() => expect(put).toHaveBeenCalledWith("/me/privacy", { visibility: "private", consent: undefined }));
   });

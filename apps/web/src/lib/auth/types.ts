@@ -108,6 +108,8 @@ export type PrivacyState = {
   has_profile: boolean;
   visibility: "private" | "discoverable";
   employer_discovery_active: boolean;
+  /** M3.7: members of verified organisations can find the profile now (current consent version). */
+  findable: boolean;
   consent: {
     purpose: string;
     granted: boolean;
@@ -790,7 +792,9 @@ export type ModerationTarget = {
     pay_max: number | null;
     pay_period: string | null;
   } | null;
-  reports: { id: string; reason: string; reason_label: string; details: string | null; automatic: boolean; status: string; at: string }[];
+  reports: { id: string; reason: string; reason_label: string; details: string | null; automatic: boolean; status: string; at: string;
+    /** M3.7: a reported invitation to apply (what the organisation sent). */
+    invitation?: { posting_title: string | null; message: string | null; sent_at: string } | null }[];
   actions: ModerationAction[];
   available: ModerationActionKind[];
 };
@@ -805,3 +809,49 @@ export type ModerationAppeal = {
   decision_reason: string | null;
   at: string;
 };
+
+/* M3.7 employer talent discovery (consented profiles only). */
+export type TalentCard = {
+  id: string;
+  name: string | null;
+  category: string | null;
+  headline: string | null;
+  province: string | null;
+  town: string | null;
+  availability: string | null;
+  top_skills: string[];
+  self_declared: boolean;
+};
+export type TalentSearchResult = { data: TalentCard[]; meta: { current_page: number; last_page: number; total: number } };
+export type TalentProfileOpened = {
+  profile: {
+    id: string;
+    name: string;
+    self_declared: boolean;
+    category: string | null;
+    headline: string | null;
+    bio: string | null;
+    province: string | null;
+    town: string | null;
+    availability: string | null;
+    availability_note: string | null;
+    open_to: string[];
+    career_interests: string[];
+    industries: string[];
+  };
+  sections: Record<string, Record<string, unknown>[]>;
+  invitations: { id: string; posting_id: string; posting_title: string | null; status: TalentInvitationStatus; created_at: string }[];
+  postings: { id: string; title: string; type: string }[];
+  invitations_left_today: number;
+};
+export type TalentInvitationStatus = "sent" | "declined" | "applied";
+export type MyTalentInvitation = {
+  id: string;
+  status: TalentInvitationStatus;
+  message: string | null;
+  created_at: string;
+  responded_at: string | null;
+  organisation: { id: string; name: string | null };
+  posting: { id: string; title: string; type: string; closes_at: string | null; accepting_applications: boolean } | null;
+};
+export type MyProfileView = { id: string; organisation: string | null; viewed_at: string };

@@ -25,13 +25,21 @@ function Item({ item }: { item: Record<string, unknown> }) {
  * The profile sent with an application (M3.5): as other people see it, fixed at sending, and
  * self-declared (D-068).
  */
-export function ProfileSnapshotView({ snapshot, showContact = true }: { snapshot: ProfileSnapshot; showContact?: boolean }) {
+export function ProfileSnapshotView({
+  snapshot,
+  showContact = true,
+  notice = "Profile information is self-declared by the applicant. Make your own assessment.",
+}: {
+  snapshot: Pick<ProfileSnapshot, "name" | "profile" | "sections"> & { email?: string };
+  showContact?: boolean;
+  notice?: string;
+}) {
   const p = snapshot.profile;
   const sections = Object.entries(snapshot.sections).filter(([, items]) => items.length > 0);
   return (
     <div className="space-y-3 text-sm">
       <p className="rounded-md bg-secondary p-2 text-xs">
-        Profile information is self-declared by the applicant. Make your own assessment.
+        {notice}
       </p>
       <div>
         <p className="font-semibold">{snapshot.name}</p>

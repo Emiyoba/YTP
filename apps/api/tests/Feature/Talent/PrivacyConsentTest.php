@@ -21,14 +21,16 @@ class PrivacyConsentTest extends TalentTestCase
         $this->getJson('/api/v1/me/privacy')->assertOk()
             ->assertJsonPath('visibility', 'private')
             ->assertJsonPath('consent.granted', false)
-            ->assertJsonPath('employer_discovery_active', false)
-            ->assertJsonPath('policy.version', '1');
+            ->assertJsonPath('employer_discovery_active', true)
+            ->assertJsonPath('findable', false)
+            ->assertJsonPath('policy.version', '2');
 
         $this->grantConsent()->assertOk()
             ->assertJsonPath('visibility', 'discoverable')
             ->assertJsonPath('consent.granted', true)
             ->assertJsonPath('consent.current_policy_accepted', true)
-            ->assertJsonPath('employer_discovery_active', false); // inactive in M2
+            ->assertJsonPath('employer_discovery_active', true)
+            ->assertJsonPath('findable', true); // M3.7: members of verified organisations can find it
     }
 
     public function test_discoverable_requires_explicit_agreement_to_the_current_policy(): void
@@ -37,7 +39,7 @@ class PrivacyConsentTest extends TalentTestCase
 
         $this->putJson('/api/v1/me/privacy', ['visibility' => 'discoverable'])
             ->assertJsonValidationErrors('consent.agreed');
-        $this->putJson('/api/v1/me/privacy', ['visibility' => 'discoverable', 'consent' => ['policy_version' => '1', 'agreed' => false]])
+        $this->putJson('/api/v1/me/privacy', ['visibility' => 'discoverable', 'consent' => ['policy_version' => '2', 'agreed' => false]])
             ->assertJsonValidationErrors('consent.agreed');
         $this->putJson('/api/v1/me/privacy', ['visibility' => 'discoverable', 'consent' => ['policy_version' => '0', 'agreed' => true]])
             ->assertJsonValidationErrors('consent.policy_version');
@@ -62,7 +64,7 @@ class PrivacyConsentTest extends TalentTestCase
         $this->grantConsent()->assertOk(); // already granted: no duplicate
 
         $record = ConsentRecord::sole();
-        $this->assertSame([$user->id, 'employer_discovery', 'granted', '1', 'web'], [
+        $this->assertSame([$user->id, 'employer_discovery', 'granted', '2', 'web'], [
             $record->user_id, $record->purpose, $record->action, $record->policy_version, $record->channel,
         ]);
         $this->assertSame(hash('sha256', config('privacy.policies.employer_discovery.text')), $record->policy_text_sha256);

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Talent\Models\ConsentRecord;
 use App\Modules\Talent\Models\TalentProfile;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -14,8 +15,9 @@ use Illuminate\Validation\ValidationException;
  * current consent record for employer_discovery; going private records a
  * withdrawal. Both happen in one transaction.
  *
- * Employer discovery is inactive in M2: "discoverable" records the user's
- * choice for when employer search opens (M3). No endpoint exposes profiles.
+ * Employer discovery (M3.7): a profile can be found and opened by members of verified
+ * organisations only while it is discoverable AND the latest consent record is a grant of the
+ * CURRENT policy version (findable()). Consents to an older version do not carry over.
  */
 class PrivacyService
 {
@@ -45,6 +47,29 @@ class PrivacyService
     }
 
     /**
+     * Profiles that members of verified organisations may find and open (M3.7): discoverable, the
+     * account active, and the latest employer_discovery record a grant of the current version.
+     * Withdrawal (or a newer policy version) removes a profile at once: this is checked on every query.
+     *
+     * @return Builder<TalentProfile>
+     */
+    public static function findable(): Builder
+    {
+        $version = self::policy()['version'];
+
+        return TalentProfile::query()
+            ->where('talent_profiles.visibility', TalentProfile::DISCOVERABLE)
+            ->whereExists(fn ($u) => $u->selectRaw('1')->from('users')->whereColumn('users.id', 'talent_profiles.user_id')
+                ->where('users.status', 'active')->whereNull('users.suspended_at')->whereNotNull('users.email_verified_at'))
+            ->whereExists(fn ($c) => $c->selectRaw('1')->from('consent_records as c')
+                ->whereColumn('c.user_id', 'talent_profiles.user_id')
+                ->where('c.purpose', self::PURPOSE)->where('c.action', ConsentRecord::GRANTED)->where('c.policy_version', $version)
+                ->whereNotExists(fn ($n) => $n->selectRaw('1')->from('consent_records as n')
+                    ->whereColumn('n.user_id', 'c.user_id')->whereColumn('n.purpose', 'c.purpose')
+                    ->whereRaw('(n.created_at, n.id) > (c.created_at, c.id)')));
+    }
+
+    /**
      * @param  array{policy_version?: ?string, agreed?: ?bool}  $consent
      */
     public function setVisibility(User $user, string $visibility, array $consent = [], string $channel = 'web'): TalentProfile
@@ -65,7 +90,7 @@ class PrivacyService
                 if (($consent['policy_version'] ?? null) !== $policy['version']) {
                     throw ValidationException::withMessages(['consent.policy_version' => 'The statement has changed. Please read the current version and agree again.']);
                 }
-                if (! $this->currentConsent($user)) {
+                if ($this->currentConsent($user)?->policy_version !== $policy['version']) {
                     $this->record($user, ConsentRecord::GRANTED, $policy, $channel);
                 }
             } elseif ($this->currentConsent($user)) {

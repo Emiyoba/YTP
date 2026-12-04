@@ -36,10 +36,11 @@ class Moderation
     public function __construct(private readonly AuditLogger $audit) {}
 
     /**
-     * A signed-in person reports a public posting or a verified organisation. A repeat while the
-     * first report is open adds nothing.
+     * A signed-in person reports a public posting or a verified organisation, or (M3.7) an invitation
+     * they received, which is reported as its organisation with the invitation attached. A repeat
+     * while the first report about the same target is open adds nothing.
      */
-    public function report(User $reporter, ?Posting $posting, Organisation $organisation, string $reason, ?string $details): OpportunityReport
+    public function report(User $reporter, ?Posting $posting, Organisation $organisation, string $reason, ?string $details, ?string $invitationId = null): OpportunityReport
     {
         $duplicate = OpportunityReport::where('reporter_id', $reporter->id)->where('organisation_id', $organisation->id)->where('status', 'open')
             ->when($posting, fn ($q) => $q->where('posting_id', $posting->id), fn ($q) => $q->whereNull('posting_id'))->exists();
@@ -50,7 +51,7 @@ class Moderation
             // Its own savepoint: a simultaneous duplicate fails here without breaking any outer transaction.
             $report = DB::transaction(fn () => OpportunityReport::create([
                 'reporter_id' => $reporter->id, 'automatic' => false, 'organisation_id' => $organisation->id,
-                'posting_id' => $posting?->id, 'reason' => $reason, 'details' => $details,
+                'posting_id' => $posting?->id, 'invitation_id' => $invitationId, 'reason' => $reason, 'details' => $details,
             ]));
         } catch (QueryException $e) {
             if (str_contains($e->getMessage(), 'opportunity_reports_open_person_unique')) {
@@ -60,7 +61,7 @@ class Moderation
         }
         // The reporter is recorded for misuse checks; organisations never see who reported.
         $this->audit->record('opportunity.reported', $reporter, $report, metadata: [
-            'report_id' => $report->id, 'organisation_id' => $organisation->id, 'posting_id' => $posting?->id, 'reason' => $reason,
+            'report_id' => $report->id, 'organisation_id' => $organisation->id, 'posting_id' => $posting?->id, 'invitation_id' => $invitationId, 'reason' => $reason,
         ]);
 
         return $report;

@@ -127,6 +127,8 @@ class Applications
                     ]);
                 }
                 $this->event($application, null, Application::SUBMITTED, 'applicant', $applicant);
+                // M3.7: applying answers an invitation to this posting.
+                TalentDiscovery::markApplied($applicant, $posting->id);
                 $this->audit->record('application.submitted', $applicant, $application, metadata: [
                     'application_id' => $application->id, 'posting_id' => $posting->id, 'documents' => count($prepared['documents']),
                 ]);

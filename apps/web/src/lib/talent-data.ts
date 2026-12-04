@@ -14,7 +14,9 @@ import type {
   LinkRecord,
   OwnerAppealsResponse,
   PrivacyState,
+  MyProfileView,
   MyRegistryAccess,
+  MyTalentInvitation,
   ProjectRecord,
   RefereeRecord,
   ReferenceOption,
@@ -71,3 +73,9 @@ export const getReferees = () => adminGet<{ data: RefereeRecord[]; limit: number
 /** M2 Stage 8.3: who has accessed my profile or documents (role, time, reason; D-091, D-098). */
 export const getMyRegistryAccess = () =>
   adminGet<{ data: MyRegistryAccess[]; meta: { current_page: number; last_page: number; total: number } }>("/me/registry-access");
+
+/* M3.7: organisations that opened the profile, and invitations to apply. */
+export const getMyProfileViews = () =>
+  adminGet<{ data: MyProfileView[]; meta: { current_page: number; last_page: number; total: number } }>("/me/profile-views");
+
+export const getMyTalentInvitations = () => adminGet<{ data: MyTalentInvitation[] }>("/me/talent-invitations");

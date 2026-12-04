@@ -30,6 +30,8 @@ class OpportunitiesServiceProvider extends ServiceProvider
         RateLimiter::for('applications', fn (Request $r) => Limit::perHour(20)->by('applications:'.$r->user()?->id));
         // M3.4: public browsing, per address.
         RateLimiter::for('public-opportunities', fn (Request $r) => Limit::perMinute(60)->by('public-opportunities:'.$r->ip()));
+        // M3.7: talent search and profile openings, per person.
+        RateLimiter::for('talent-search', fn (Request $r) => Limit::perMinute(60)->by('talent-search:'.$r->user()?->id));
         RateLimiter::for('organisation-evidence', fn (Request $r) => Limit::perMinute(30)->by('organisation-evidence:'.$r->user()?->id));
     }
 }

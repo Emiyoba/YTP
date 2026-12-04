@@ -234,6 +234,24 @@ forward, keep sent files from being deleted, and keep the history and file-view 
 Organisations open files through signed, session-bound links; each opening is shown to the
 applicant. A daily command anonymises applications 12 months after closing, except selected ones.
 
+**Built in M3.6** (D-110): reporting and moderation. Signed-in people report postings and
+organisations (anonymous to the organisation); automatic flags catch money requests and contact
+details in titles, without pre-approval. Moderators (`opportunities.moderate`) hide, remove or
+restore postings and suspend organisations, each with a reason shown to the organisation in its
+"YTP notices". Suspension is a separate field, so verification history is untouched. Actions are
+append-only; an appeal is decided once by a different moderator. Database triggers refuse
+applications to hidden or removed postings and to suspended organisations.
+
+**Built in M3.7** (D-112): employer talent discovery, consented profiles only. A profile can be
+found only while it is discoverable and the latest consent record grants the current statement
+version (`PrivacyService::findable()`), checked on every query, so withdrawal is immediate. Members
+of verified, unsuspended organisations search by skill wording, province, availability and
+education level. Profiles show third-party content through `visibleToOthers()`, labelled
+self-declared, with no contact details. Each opening is recorded (append-only) and shown to the
+young person by organisation name. Contact goes through invitations to apply to open postings: one
+per posting and person, 20 a day per organisation, guarded by database triggers, and reportable into
+the M3.6 queue.
+
 ## 5. Financial architecture — Planned (M4–M6)
 
 Two **separate** ledgers that link only by reference:

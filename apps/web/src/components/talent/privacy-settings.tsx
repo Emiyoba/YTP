@@ -23,6 +23,8 @@ export function PrivacySettings({ state, history }: { state: PrivacyState; histo
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const discoverable = state.visibility === "discoverable";
+  // M3.7: an agreement to an older statement version no longer counts; ask again.
+  const outdated = discoverable && !state.consent.current_policy_accepted;
 
   async function change(visibility: "private" | "discoverable") {
     setPending(true);
@@ -65,11 +67,22 @@ export function PrivacySettings({ state, history }: { state: PrivacyState; histo
           </dd>
           <dt className="text-muted-foreground">What employers can see today</dt>
           <dd>
-            <strong>Nothing.</strong> Employer search is not available yet. It starts when Jobs and Internships opens
-            {discoverable ? ", and your recorded choice will apply then." : "."}
+            {state.findable ? (
+              <>
+                <strong>Your profile.</strong> People working for verified organisations on YTP can find and open it, and invite you to apply. You see each organisation that opens it below.
+              </>
+            ) : outdated ? (
+              <>
+                <strong>Nothing.</strong> The statement has changed since you agreed. Employers cannot find you until you agree to the current version below.
+              </>
+            ) : (
+              <>
+                <strong>Nothing.</strong> Your profile is private.
+              </>
+            )}
           </dd>
-          <dt className="text-muted-foreground">Your CVs and documents</dt>
-          <dd>Never shared by this choice. Each document can only be shared separately, by you.</dd>
+          <dt className="text-muted-foreground">Your CVs, documents and referees</dt>
+          <dd>Never shared by this choice. They are shared with an organisation only if you apply to one of its opportunities.</dd>
         </dl>
         {!state.has_profile && (
           <p className="mt-4 text-sm">
@@ -93,7 +106,7 @@ export function PrivacySettings({ state, history }: { state: PrivacyState; histo
           ))}
         </div>
 
-        {discoverable ? (
+        {discoverable && !outdated ? (
           <div className="mt-5 space-y-2">
             <p className="text-sm">You agreed on {state.consent.granted_at ? formatDate(state.consent.granted_at) : "an earlier date"}.</p>
             <Button type="button" variant="outline" disabled={pending} onClick={() => change("private")}>
@@ -102,6 +115,11 @@ export function PrivacySettings({ state, history }: { state: PrivacyState; histo
           </div>
         ) : (
           <div className="mt-5 space-y-3">
+            {outdated && (
+              <FormMessage tone="error">
+                You agreed to statement version {state.consent.policy_version ?? "an earlier version"}. That agreement no longer applies: read the current version and agree again if you want employers to find you.
+              </FormMessage>
+            )}
             <label className="flex items-start gap-3 text-sm">
               <input
                 type="checkbox"
@@ -110,11 +128,18 @@ export function PrivacySettings({ state, history }: { state: PrivacyState; histo
                 disabled={!state.has_profile}
                 className="mt-0.5 size-4 accent-primary"
               />
-              I have read this statement and I agree that verified employers may find my profile once employer search opens.
+              I have read this statement and I agree that people working for verified organisations on YTP may find and open my profile and invite me to apply.
             </label>
-            <Button type="button" disabled={!agreed || pending || !state.has_profile} onClick={() => change("discoverable")}>
-              Record my agreement
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" disabled={!agreed || pending || !state.has_profile} onClick={() => change("discoverable")}>
+                Record my agreement
+              </Button>
+              {outdated && (
+                <Button type="button" variant="outline" disabled={pending} onClick={() => change("private")}>
+                  Make my profile private instead
+                </Button>
+              )}
+            </div>
           </div>
         )}
       </section>

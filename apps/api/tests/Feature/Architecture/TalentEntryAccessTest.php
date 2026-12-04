@@ -6,6 +6,7 @@ use App\Modules\Talent\Http\Controllers\OwnerAppealController;
 use App\Modules\Talent\Http\Controllers\TalentLanguageController;
 use App\Modules\Talent\Http\Controllers\TalentSkillController;
 use Illuminate\Support\Facades\Route;
+use Tests\Feature\Opportunities\TalentDiscoveryTest;
 use Tests\Feature\Registry\DataExportTest;
 use Tests\Feature\Talent\CatalogueReviewTest;
 use Tests\Feature\Talent\Moderation\AppealsModerationApiTest;
@@ -44,6 +45,10 @@ class TalentEntryAccessTest extends TestCase
         'app/Modules/Talent/Moderation/Services/ModerationAppeals.php' => ['Reads one entry by id to check eligibility and the exact wording; returns appeal snapshots only, never profile content.', AppealsModerationApiTest::class],
         'app/Modules/Talent/Moderation/Console/RekeyModerationExceptions.php' => ['Maintenance command: verifies wording against stored HMACs; outputs counts and ids only.', RekeyAndKeyHealthTest::class],
         'app/Modules/Talent/Moderation/Services/TalentContentVisibility.php' => ['The mandatory filter itself.', VisibilityAndLifecycleTest::class],
+        // M3.7 (D-112): entries are SHOWN only through CvSnapshotBuilder (visibleToOthers()). The SQL
+        // search MATCH is stricter than the filter: custom wording with an active restriction never
+        // matches, even with an exception, so a search cannot reveal hidden wording.
+        'app/Modules/Opportunities/Services/TalentDiscovery.php' => ['Search matching only (fail closed on restricted wording); entries are shown through visibleToOthers().', TalentDiscoveryTest::class],
     ];
 
     /** Owner-scoped controllers: every route they serve must be a me/* route. */
