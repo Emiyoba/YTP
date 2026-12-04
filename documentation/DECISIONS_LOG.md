@@ -2469,3 +2469,31 @@ Records how stage M3.7 implements M3_PLAN §M3.7 and where it is more specific t
       profile openings, though all three are visible in the workspace. To be considered in M3.8;
     - an organisation-wide list of sent invitations. Each profile shows the invitations sent to
       that person.
+12. **Tests.**
+    - API: 780 passed (5,868 assertions); Pint clean. `ytp` and `ytp_e2e` were unchanged by the
+      runs (fingerprints and test-database identity checked before and after).
+    - Web: lint, typecheck and production build clean; 280 unit tests passed.
+    - Browser: the M3.7 suite passes 4 of 4 (agreement on Privacy, search, opening and invitation
+      with axe and 44 px targets at 390 px, the young person's view of openings and invitations,
+      and withdrawal). The full regression passes 108 of 108, run in four groups (39, 29, 16 and 24)
+      on `ytp_e2e`.
+    - **Test changes, not product defects:**
+      - the M2 privacy journey expected employers to see nothing after agreement; with M3.7 an
+        agreed profile is findable, so it now expects that (`09f78b9`);
+      - an M3.7 locator matched the page introduction as well as the status line (`26eb9d2`);
+      - the architecture test (Checkpoint 4.3) lists `TalentDiscovery` as an explicit exception
+        for search matching only (item 4);
+      - in the first group run, one M3.6 step timed out waiting for the queue link. It passed when
+        the M3.6 suite ran alone and in the full group rerun, and was not reproduced.
+13. **Data** (under the standing approval D-111, with every D-085 safeguard):
+    - `ytp_e2e`: backup `ytp_e2e-before-m37-20261204T045524Z.dump`, SHA-256 `cc1d2ba6…`, verified
+      with `pg_restore --list`. Then migration 900700 was applied by the isolated browser-test run.
+    - `ytp`, on 2026-12-04, after a read-only inspection (only 900700 pending, connected to `ytp`):
+      - backup `ytp-before-900700-20261204T125927Z.dump`, SHA-256 `ec16c6f7…ccf1f34`, verified
+        with `pg_restore --list` (dbname `ytp`, 550 entries);
+      - only `2026_12_04_900700_talent_discovery.php` applied; no role sync was needed;
+      - users, organisations, postings, applications, reports, consent records and audit entries
+        unchanged;
+      - the schema is identical to the tested `ytp_e2e`;
+      - all existing consent records on `ytp` are for version 1, so no profile there is findable
+        until its owner agrees to version 2 (item 1).

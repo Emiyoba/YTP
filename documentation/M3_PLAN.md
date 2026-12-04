@@ -261,7 +261,7 @@ moderation, because it is the most sensitive stage and depends on the new consen
 > **Implementation (2026-12-04):** M3.7 is built. How it implements this subsection, and where it is
 > more specific (consent version 2, fail-closed search on restricted wording, recruiters inviting
 > only to their own postings, reported invitations in the M3.6 queue), is recorded in D-112
-> (proposed). Migration 900700 is applied to `ytp_test`. The version 2 consent text is flagged for
+> (proposed). Migration 900700 is applied to `ytp_test`, `ytp_e2e` and `ytp` (2026-12-04). The version 2 consent text is flagged for
 > the product owner's review.
 
 ### M3.8 Notifications, security and completion
