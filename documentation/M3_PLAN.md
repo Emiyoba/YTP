@@ -290,7 +290,8 @@ moderation, because it is the most sensitive stage and depends on the new consen
 > more specific (one notice type by email and in a per-workspace list, a daily 07:00 round with
 > once-only reminders, approval notes kept internal, the Notifications panel replacing the
 > overview's "Application activity" placeholder, and the route-table-driven security suite), is
-> recorded in D-113 (proposed). Migration 900800 adds the `notifications` table.
+> recorded in D-113 (proposed). Migration 900800 (the `notifications` table) is applied to `ytp_test`,
+> `ytp_e2e` and `ytp` (2026-12-07).
 
 ## 2. Roles and permissions (proposed)
 

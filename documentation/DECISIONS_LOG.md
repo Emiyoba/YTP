@@ -2568,3 +2568,41 @@ Records how stage M3.8 implements M3_PLAN §M3.8 and where it is more specific t
    - there is no setting to turn notification emails off; every notice is about the person's own
      activity or organisation;
    - notices are in English only, like the rest of YTP.
+10. **Defects found and fixed while testing M3.8.**
+    - **Duplicate digests (product defect, `060b56e`).** The browser regression ran the daily round
+      twice in a row and the owner received the digest twice: the list entry that marks a reminder
+      as sent was written by the queue worker after the second round had already checked for it.
+      List entries are now written at once after commit (sync connection); emails stay queued.
+      `NotificationTest` reproduces it with a queue no worker reads, and fails without the fix.
+    - **Approval notes (caught in review before any run).** The first draft put the reason in every
+      verification notice; a "verified" notice now carries none (item 3).
+    - **Accessibility (`bef52e0`).** "Mark as read" buttons had the name "Mark as read : <title>";
+      they now carry `aria-label` "Mark as read: <title>", which starts with the visible text.
+    - **Test fixes, not product defects:** the M3.8 email check passed a full link to a helper that
+      expects a prefix (`13cd366`); `RestrictionsApiTest` (M2) ordered audit entries by
+      `created_at` alone, which is the same for every entry inside a test transaction, so it now
+      orders by `id` as well (UUIDv7, time-ordered); the M2 Stage 1 browser test now expects the
+      Notifications panel in place of the "Application activity" placeholder.
+    - **Not reproduced:** in the first group-4 run, one M3.4 step ("a young person saves the
+      opportunity") found the opportunity page could not be loaded. It passed in the group rerun.
+11. **Tests** (final code `060b56e`).
+    - API: 788 passed (6,218 assertions); Pint clean. `ytp` and `ytp_e2e` were unchanged by every
+      run (fingerprints and test-database identity checked before and after).
+    - Web: lint, typecheck and production build clean; 286 unit tests passed.
+    - Browser: the M3.8 suite passes 4 of 4 (verification notice by email and in the Employer list,
+      without the internal note; application notice by email and in the Talent list; status update
+      and opening a notice; one digest after two rounds), with axe and 44 px targets at 390 px. The
+      full regression passes 112 of 112 in four groups (43, 29, 16 and 24) on `ytp_e2e`.
+12. **Data** (under the standing approval D-111, with every D-085 safeguard):
+    - `ytp_e2e`: backup `ytp_e2e-before-m38-20261206T205633Z.dump`, SHA-256 `07310405…63cc`,
+      verified with `pg_restore --list` (dbname `ytp_e2e`, 573 entries). Then migration 900800 was
+      applied by the isolated browser-test run.
+    - `ytp`, after a read-only inspection (only 900800 pending, connected to `ytp`, the dry run
+      creating one new table and its indexes):
+      - backup `ytp-before-900800-20261206T230911Z.dump`, SHA-256 `03a63675…a0a1`, verified with
+        `pg_restore --list` (dbname `ytp`, 573 entries);
+      - only `2026_12_04_900800_notifications.php` applied (batch 19); nothing else pending;
+      - users, organisations, postings, applications, invitations, consent records and audit
+        entries unchanged;
+      - the `notifications` table is identical to the tested `ytp_e2e`.
+    - Documentation backup before committing: `docs-before-m38-commit-20261206T205647Z.tar.gz`.
