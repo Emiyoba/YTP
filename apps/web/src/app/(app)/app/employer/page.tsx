@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { NotificationsOverview } from "@/components/app/notifications-page";
 import { PlannedFeatures, WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
 import { InvitationsPanel } from "@/components/employer/invitations-panel";
 import { VerificationBadge } from "@/components/employer/verification-badge";
@@ -38,6 +39,7 @@ async function Organisations() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 pt-10 sm:px-6">
+      <NotificationsOverview workspace="employer" />
       {invitations.status === "ok" && <InvitationsPanel initial={invitations.data.data} canAccept={invitations.data.can_accept} />}
       <section aria-labelledby="orgs-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

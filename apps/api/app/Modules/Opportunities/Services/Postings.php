@@ -45,6 +45,7 @@ class Postings
         private readonly AuditLogger $audit,
         private readonly Organisations $organisations,
         private readonly Moderation $moderation,
+        private readonly OpportunityNotifier $notifier,
     ) {}
 
     /** The caller's membership and the posting, or 404 (the posting must belong to the organisation). */
@@ -234,6 +235,7 @@ class Postings
                 }
                 $locked->forceFill(['status' => Posting::CLOSED, 'closed_at' => now(), 'closed_reason' => 'deadline'])->save();
                 $this->audit->record('posting.closed', null, $locked, metadata: ['posting_id' => $locked->id, 'reason' => 'deadline']);
+                $this->notifier->postingClosed($locked);
 
                 return 1;
             });

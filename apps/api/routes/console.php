@@ -37,3 +37,9 @@ Schedule::command('ytp:postings-close-past')->everyFiveMinutes()->withoutOverlap
 | M3.5 (D-107): applications are anonymised 12 months after their posting closed, unless selected.
 */
 Schedule::command('ytp:applications-anonymise')->dailyAt('04:00')->withoutOverlapping()->onOneServer();
+
+/*
+| M3.8 (D-113): the daily notices to organisations (new-application digests, postings closing soon,
+| verifications expiring soon), each reminder sent once.
+*/
+Schedule::command('ytp:opportunity-reminders')->dailyAt('07:00')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();

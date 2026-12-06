@@ -252,6 +252,18 @@ young person by organisation name. Contact goes through invitations to apply to 
 per posting and person, 20 a day per organisation, guarded by database triggers, and reportable into
 the M3.6 queue.
 
+**Built in M3.8** (D-113): notifications and the M3 security suite. One Laravel notification class
+(`OpportunityNotice`), queued after commit, goes by email and into the `notifications` table
+(migration 900800). Each row names its workspace (talent or employer), so each workspace shows its
+own list (`me/notifications?workspace=`); only the recipient can read or mark it. `OpportunityNotifier`
+decides who is told: applicants (sent, status changes, invitations) and owners plus a posting's
+creator (verification, daily digests, closing, moderation). A daily command
+(`ytp:opportunity-reminders`) sends digests and once-only reminders, de-duplicated by a key in the
+row. Notices never name staff or reporters, approval notes stay internal, and rows go with the
+account. `M3SecurityTest` reads the M3 routes from the route table and checks each for signed-out
+and wrong-permission callers, cross-organisation 404s, and the duplicate, last-owner and closing-time
+races.
+
 ## 5. Financial architecture — Planned (M4–M6)
 
 Two **separate** ledgers that link only by reference:

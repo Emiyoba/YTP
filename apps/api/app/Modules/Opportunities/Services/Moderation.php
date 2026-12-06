@@ -33,7 +33,10 @@ class Moderation
 
     private const PHONE = '/(\+?\d[\d\s().-]{7,}\d)/';
 
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly OpportunityNotifier $notifier,
+    ) {}
 
     /**
      * A signed-in person reports a public posting or a verified organisation, or (M3.7) an invitation
@@ -134,6 +137,7 @@ class Moderation
             $this->audit->record('opportunity.moderated', $moderator, $record, metadata: [
                 'action_id' => $record->id, 'action' => $action, 'organisation_id' => $org->id, 'posting_id' => $target?->id,
             ]);
+            $this->notifier->moderationAction($record);
 
             return $record;
         });
@@ -189,6 +193,7 @@ class Moderation
                 $this->reverse($moderator, $locked->action, 'Appeal overturned: '.$reason);
             }
             $this->audit->record('opportunity.appeal_decided', $moderator, $locked, metadata: ['appeal_id' => $locked->id, 'decision' => $decision]);
+            $this->notifier->appealDecided($locked);
 
             return $locked;
         });

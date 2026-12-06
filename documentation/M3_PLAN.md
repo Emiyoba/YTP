@@ -286,6 +286,12 @@ moderation, because it is the most sensitive stage and depends on the new consen
 - **Documentation:** a new `EMPLOYER_OPERATIONS.md` covering the verification checklist,
   moderation and reports. ARCHITECTURE and the decision log are updated at each stage.
 
+> **Implementation (2026-12-06):** M3.8 is built. How it implements this subsection, and where it is
+> more specific (one notice type by email and in a per-workspace list, a daily 07:00 round with
+> once-only reminders, approval notes kept internal, the Notifications panel replacing the
+> overview's "Application activity" placeholder, and the route-table-driven security suite), is
+> recorded in D-113 (proposed). Migration 900800 adds the `notifications` table.
+
 ## 2. Roles and permissions (proposed)
 
 | Who | How they get it | Can |

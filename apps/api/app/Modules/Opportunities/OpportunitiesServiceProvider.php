@@ -5,6 +5,7 @@ namespace App\Modules\Opportunities;
 use App\Modules\Opportunities\Console\AnonymiseApplications;
 use App\Modules\Opportunities\Console\ClosePastPostings;
 use App\Modules\Opportunities\Console\ExpireOrganisationVerifications;
+use App\Modules\Opportunities\Console\SendOpportunityReminders;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -16,7 +17,7 @@ class OpportunitiesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpireOrganisationVerifications::class, ClosePastPostings::class, AnonymiseApplications::class]);
+            $this->commands([ExpireOrganisationVerifications::class, ClosePastPostings::class, AnonymiseApplications::class, SendOpportunityReminders::class]);
         }
 
         RateLimiter::for('employer-writes', fn (Request $r) => Limit::perMinute(30)->by('employer-writes:'.$r->user()?->id));
@@ -32,6 +33,8 @@ class OpportunitiesServiceProvider extends ServiceProvider
         RateLimiter::for('public-opportunities', fn (Request $r) => Limit::perMinute(60)->by('public-opportunities:'.$r->ip()));
         // M3.7: talent search and profile openings, per person.
         RateLimiter::for('talent-search', fn (Request $r) => Limit::perMinute(60)->by('talent-search:'.$r->user()?->id));
+        // M3.8: the notification lists, per person.
+        RateLimiter::for('notifications', fn (Request $r) => Limit::perMinute(60)->by('notifications:'.$r->user()?->id));
         RateLimiter::for('organisation-evidence', fn (Request $r) => Limit::perMinute(30)->by('organisation-evidence:'.$r->user()?->id));
     }
 }

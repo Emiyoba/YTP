@@ -4,6 +4,7 @@ use App\Modules\Opportunities\Http\Controllers\ApplicationController;
 use App\Modules\Opportunities\Http\Controllers\ApplicationReviewController;
 use App\Modules\Opportunities\Http\Controllers\InvitationController;
 use App\Modules\Opportunities\Http\Controllers\ModerationController;
+use App\Modules\Opportunities\Http\Controllers\NotificationController;
 use App\Modules\Opportunities\Http\Controllers\OpportunityController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationReviewController;
@@ -178,4 +179,13 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
     Route::post('me/talent-invitations/{talentInvitation}/report', [TalentDiscoveryController::class, 'report'])
         ->middleware('throttle:opportunity-reports')->name('talent-invitations.report');
     Route::get('me/profile-views', [TalentDiscoveryController::class, 'views'])->name('profile-views');
+});
+
+// M3.8 (D-113): the signed-in person's own notifications, one list per workspace.
+Route::middleware(['auth:sanctum', 'active', 'verified'])->name('api.v1.me.notifications.')->group(function () {
+    Route::get('me/notifications', [NotificationController::class, 'index'])->middleware('throttle:notifications')->name('index');
+    Route::middleware('throttle:notifications')->group(function () {
+        Route::post('me/notifications/read-all', [NotificationController::class, 'readAll'])->name('read-all');
+        Route::post('me/notifications/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('read');
+    });
 });

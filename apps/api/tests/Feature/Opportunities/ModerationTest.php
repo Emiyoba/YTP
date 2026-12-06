@@ -130,6 +130,10 @@ class ModerationTest extends DocumentsTestCase
         $this->actingAs($mod)->postJson(self::MOD.'/actions', ['organisation_id' => $this->org, 'posting_id' => $posting, 'action' => 'restore_posting', 'reason' => 'The organisation corrected the pay.'])->assertCreated();
         $this->getJson("/api/v1/opportunities/{$posting}", ['Accept' => 'application/json'])->assertOk();
         $this->assertSame(2, AuditLog::where('action', 'opportunity.moderated')->count());
+        // M3.8: the owner is told of each action, never who took it.
+        $notices = $this->actingAs($this->owner)->getJson('/api/v1/me/notifications?workspace=employer')->assertOk()->json('data');
+        $this->assertEqualsCanonicalizing(['YTP has restored your posting "Solar technician".', 'YTP has hidden your posting "Solar technician".'], array_column($notices, 'body'));
+        $this->assertStringNotContainsString($mod->first_name, json_encode($notices));
     }
 
     public function test_a_removed_posting_cannot_be_edited_or_restored_except_by_an_appeal_decided_by_another_moderator(): void

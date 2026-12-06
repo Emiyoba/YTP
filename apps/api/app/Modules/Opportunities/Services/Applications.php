@@ -40,6 +40,7 @@ class Applications
         private readonly CvSnapshotBuilder $sections,
         private readonly Postings $postings,
         private readonly Organisations $organisations,
+        private readonly OpportunityNotifier $notifier,
     ) {}
 
     /**
@@ -129,6 +130,8 @@ class Applications
                 $this->event($application, null, Application::SUBMITTED, 'applicant', $applicant);
                 // M3.7: applying answers an invitation to this posting.
                 TalentDiscovery::markApplied($applicant, $posting->id);
+                // M3.8: email and notification to the applicant, after commit.
+                $this->notifier->applicationReceived($application);
                 $this->audit->record('application.submitted', $applicant, $application, metadata: [
                     'application_id' => $application->id, 'posting_id' => $posting->id, 'documents' => count($prepared['documents']),
                 ]);
@@ -191,6 +194,7 @@ class Applications
             $locked->save();
             $this->event($locked, $from, $to, 'organisation', $actor);
             $this->audit->record('application.status_changed', $actor, $locked, metadata: ['application_id' => $locked->id, 'from' => $from, 'to' => $to]);
+            $this->notifier->applicationStatusChanged($locked, $to);
 
             return $locked;
         });

@@ -119,7 +119,7 @@ class RestrictionsApiTest extends ModerationTestCase
 
         $this->assertEquals($before, DB::table('talent_skills')->orderBy('id')->get()->toArray());
         $this->assertNotNull($entry->fresh());
-        $actions = AuditLog::where('action', 'like', 'moderation.%')->orderBy('created_at')->pluck('action')->all();
+        $actions = AuditLog::where('action', 'like', 'moderation.%')->orderBy('created_at')->orderBy('id')->pluck('action')->all();
         $this->assertSame(['moderation.term_restricted', 'moderation.reason_corrected', 'moderation.term_lifted'], $actions);
         foreach (AuditLog::where('action', 'like', 'moderation.%')->get() as $log) {
             $json = json_encode($log->toArray());

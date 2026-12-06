@@ -855,3 +855,22 @@ export type MyTalentInvitation = {
   posting: { id: string; title: string; type: string; closes_at: string | null; accepting_applications: boolean } | null;
 };
 export type MyProfileView = { id: string; organisation: string | null; viewed_at: string };
+
+/** M3.8 (D-113): one entry in the signed-in person's notification list for a workspace. */
+export type NotificationEntry = {
+  id: string;
+  kind: string | null;
+  title: string;
+  body: string;
+  link: string | null;
+  read: boolean;
+  created_at: string;
+};
+
+export type NotificationWorkspace = "talent" | "employer";
+
+export type NotificationsResponse = {
+  data: NotificationEntry[];
+  unread: number;
+  meta: { current_page: number; last_page: number; total: number };
+};

@@ -43,6 +43,7 @@ class TalentDiscovery
         private readonly Organisations $organisations,
         private readonly CvSnapshotBuilder $sections,
         private readonly Moderation $moderation,
+        private readonly OpportunityNotifier $notifier,
     ) {}
 
     /** The caller's membership of an organisation that may use talent search: 404 for non-members, 403 otherwise. */
@@ -178,6 +179,7 @@ class TalentDiscovery
                 $this->audit->record('talent.invited', $inviter, $invitation, metadata: [
                     'invitation_id' => $invitation->id, 'organisation_id' => $organisationId, 'posting_id' => $postingId,
                 ]);
+                $this->notifier->invitationSent($invitation);
 
                 return $invitation;
             });

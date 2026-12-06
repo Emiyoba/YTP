@@ -2497,3 +2497,74 @@ Records how stage M3.7 implements M3_PLAN §M3.7 and where it is more specific t
       - the schema is identical to the tested `ytp_e2e`;
       - all existing consent records on `ytp` are for version 1, so no profile there is findable
         until its owner agrees to version 2 (item 1).
+### D-113 — M3.8 implementation record (notifications, security suite and completion)
+**Date:** 2026-12-06 · **Status:** Proposed (implementation record; acceptance in the final M3 report, D-111)
+Records how stage M3.8 implements M3_PLAN §M3.8 and where it is more specific than the plan.
+1. **Data (migration 900800).** Laravel's `notifications` table (UUID id, type, the person, `data`
+   as JSONB, read time). Each row's data holds the workspace (`talent` or `employer`), a title, a
+   short text, a link inside YTP and, for reminders, a key that stops repeats. Two indexes: by
+   person, workspace and read state; and by person and key. Rows are deleted with the account
+   (`AccountDeletionService`; the table is polymorphic, so there is no foreign key).
+2. **One notice, two channels (item D6).** `OpportunityNotice` is queued and sent only after the
+   change that caused it is committed, by email (existing mail setup) and into the person's list.
+   The email repeats the text and links into YTP; nothing more is shown without signing in.
+   Suspended or deleted accounts are not notified.
+3. **Who is told what** (`OpportunityNotifier`):
+
+   | Event | Recipient | Workspace |
+   |---|---|---|
+   | Application sent | applicant | Talent |
+   | Status moved to under review, shortlisted, selected or unsuccessful | applicant | Talent |
+   | Invitation to apply (M3.7) | young person | Talent |
+   | Verification decided | owners | Employer |
+   | New applications, one digest per posting for the previous 24 hours | owners and the posting's creator | Employer |
+   | Posting closes within 3 days (once) | owners and the posting's creator | Employer |
+   | Posting closed at its closing date (the five-minute sweep) | owners and the posting's creator | Employer |
+   | Moderation action, and the decision on a request for review | owners | Employer |
+   | Verification expires within 30 days (once per period) | owners | Employer |
+
+   - The organisation is told about new applications only in the daily digest, not one by one.
+   - A recruiter hears only about postings they created; other recruiters are not told.
+   - Notices never name a reviewer or moderator, and never reveal who reported something.
+   - **Approval notes stay internal (D-104 item 4):** a "verified" notice carries no reason. The
+     reason is included for changes requested and rejection, and for moderation actions and review
+     decisions, which the organisation already sees (D-110 item 5).
+4. **Scheduler.** `ytp:opportunity-reminders`, daily at 07:00 Lusaka time, sends the digests and
+   the closing-soon and verification-expiring reminders. Each carries a key (posting or
+   organisation and date), so a second run sends nothing again. The plan's other scheduler items
+   were built earlier: closing postings (D-105), expiring verifications (D-104) and anonymising
+   applications (D-107).
+5. **API.** `GET me/notifications?workspace=` (20 a page, newest first, with the unread count),
+   `POST me/notifications/{id}/read` and `POST me/notifications/read-all` (per workspace). Signed-in,
+   active, verified accounts; 60 requests a minute per person. Another person's notification
+   answers 404.
+6. **Web.**
+   - A Notifications page in each workspace (`/app/talent/notifications`,
+     `/app/employer/notifications`): unread count, "Mark as read", "Mark all as read", pages of 20.
+     Opening a notice marks it read. Only links inside `/app/` are followed.
+   - A Notifications panel on each workspace's overview (unread count, latest three, link to the
+     list). In the Talent overview it replaces the "Application activity" placeholder, which
+     promised exactly this. The approved Talent sidebar (D-031) is **unchanged**.
+7. **Security suite (`M3SecurityTest`).**
+   - **Permissions:** the M3 routes are read from the route table (69 today), so new routes are
+     covered automatically. Each refuses signed-out callers (401) and people without its
+     permission (403; 404 is accepted only where an id in the path is not real).
+   - **Ownership:** every organisation-scoped employer route, asked with another organisation's
+     ids, answers 404, as does another organisation's posting under one's own organisation, and
+     another person's application. `POST …/postings` validates the body before the lookup, so an
+     empty body gets 422; the suite checks that this answer is identical to the one for a
+     non-existent organisation, so nothing is revealed.
+   - **Races:** a duplicate application is refused and one is kept; two owners demoting each other
+     leave one owner; an application one second before the closing time is accepted and one at the
+     closing time is refused. Truly simultaneous requests are stopped by the database (unique keys,
+     row locks and the guards tested in the `*DatabaseGuardTest` classes); the suite replays each
+     race in order rather than in parallel.
+8. **Documentation.** `EMPLOYER_OPERATIONS.md` (roles, the verification checklist and how to check
+   a request, postings, reports, moderation, requests for review, notices, scheduled commands,
+   audit); ARCHITECTURE; this entry.
+9. **Flagged for the product owner, not built (outside the plan):**
+   - the personal data download (M2) does not yet include applications, invitations, profile
+     openings or notifications (D-112 item 11);
+   - there is no setting to turn notification emails off; every notice is about the person's own
+     activity or organisation;
+   - notices are in English only, like the rest of YTP.

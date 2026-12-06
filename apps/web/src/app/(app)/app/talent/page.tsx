@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { ComingSoonPanel } from "@/components/app/coming-soon";
+import { NotificationsOverview } from "@/components/app/notifications-page";
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
 import { ProfileCompletion } from "@/components/talent/profile-completion";
 import { ReviewIndicator } from "@/components/talent/review-indicator";
@@ -30,9 +31,9 @@ export default function TalentOverviewPage() {
               <ComingSoonPanel title="Latest jobs and internships">
                 Opportunities reviewed by the YTP team will be listed here.
               </ComingSoonPanel>
-              <ComingSoonPanel title="Application activity">
-                Updates on the opportunities you apply for will appear here.
-              </ComingSoonPanel>
+              <Suspense fallback={null}>
+                <NotificationsOverview workspace="talent" />
+              </Suspense>
               <ComingSoonPanel title="Career and learning recommendations">
                 Suggestions for courses and next steps will appear here.
               </ComingSoonPanel>

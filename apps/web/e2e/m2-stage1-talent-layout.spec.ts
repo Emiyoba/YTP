@@ -62,11 +62,12 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     await login(page, youth.email, youth.password);
     await expect(page.getByText(/Welcome, Layoutyouth\./)).toBeVisible();
     const main = page.getByRole("main");
-    // Profile completion became live in Stage 2 (see the m2-stage2 spec); the others stay Coming soon.
+    // Profile completion became live in Stage 2 (see the m2-stage2 spec); Application activity became the
+    // Notifications panel in M3.8; the others stay Coming soon.
+    await expect(main.getByRole("region", { name: "Notifications" })).toContainText("No notifications yet");
     await expect(main.getByRole("region", { name: "Profile completion" })).toContainText("not a rating of you");
     const comingSoon = [
       "Latest jobs and internships",
-      "Application activity",
       "Career and learning recommendations",
       "Announcements and programmes",
     ];

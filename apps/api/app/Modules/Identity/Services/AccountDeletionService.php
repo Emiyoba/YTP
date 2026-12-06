@@ -132,6 +132,9 @@ class AccountDeletionService
                 'applications_deleted' => Application::where('user_id', $userId)->count(),
             ]);
 
+            // M3.8: the person's notifications (no foreign key: Laravel's polymorphic table).
+            DB::table('notifications')->where('notifiable_type', User::class)->where('notifiable_id', $userId)->delete();
+
             // Authorise exactly this one deletion, then withdraw the authorisation.
             DB::selectOne("SELECT set_config('ytp.account_deletion', ?, true)", [(string) $userId]);
             User::whereKey($userId)->delete();

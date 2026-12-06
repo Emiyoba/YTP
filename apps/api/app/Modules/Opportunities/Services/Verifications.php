@@ -29,6 +29,7 @@ class Verifications
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly DocumentService $documents,
+        private readonly OpportunityNotifier $notifier,
     ) {}
 
     /** Stores an evidence file (scanned before it can be submitted or opened). */
@@ -163,6 +164,7 @@ class Verifications
             $this->audit->record('organisation.verification_decided', $reviewer, $locked, metadata: [
                 'organisation_id' => $locked->id, 'request_id' => $request->id, 'decision' => $decision,
             ]);
+            $this->notifier->verificationDecided($locked, $decision, $reason);
 
             return $locked;
         });

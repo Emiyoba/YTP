@@ -228,6 +228,9 @@ class TalentDiscoveryTest extends DocumentsTestCase
             ->assertCreated()->assertJsonPath('data.invitations_left_today', TalentInvitation::DAILY_LIMIT - 1);
         $this->actingAsFresh($this->owner)->postJson($this->url("/{$profile}/invitations"), ['posting_id' => $posting])->assertJsonValidationErrors('posting_id');
         $this->assertSame('We liked your profile.', TalentInvitation::sole()->message, 'Control characters are removed (plain text)');
+        // M3.8: the young person is told, in the talent workspace only.
+        $notices = $this->actingAsFresh($person)->getJson('/api/v1/me/notifications?workspace=talent')->assertOk()->json('data');
+        $this->assertSame([['talent_invitation', 'Copperbelt Solar Ltd invites you to apply', '/app/talent/jobs']], array_map(fn ($n) => [$n['kind'], $n['title'], $n['link']], $notices));
 
         // Recruiters invite only to postings they created.
         $recruiter = $this->recruiter();
