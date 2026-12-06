@@ -41,6 +41,17 @@ class OpportunityNotice extends Notification implements ShouldQueue
         return ['mail', 'database'];
     }
 
+    /**
+     * The list entry is written at once (after commit), so the "already sent" check for reminders
+     * sees it even if the daily round runs again straight away; the email stays queued.
+     *
+     * @return array<string, string>
+     */
+    public function viaConnections(): array
+    {
+        return ['database' => 'sync'];
+    }
+
     public function toMail(object $notifiable): MailMessage
     {
         $mail = (new MailMessage)->subject($this->subject);

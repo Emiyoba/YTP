@@ -177,6 +177,20 @@ class NotificationTest extends DocumentsTestCase
         $this->assertSame(['digests' => 0, 'closing' => 0, 'expiring' => 0], app(OpportunityNotifier::class)->dailyRound());
     }
 
+    public function test_a_second_round_before_the_queue_runs_sends_nothing_again(): void
+    {
+        // Found in the browser regression: two rounds in a row sent the digest twice, because the
+        // list entry was written by the queue worker after the second round had checked for it.
+        $this->travelTo(now('Africa/Lusaka')->setTime(7, 0));
+        $this->applied();
+        // A queue no worker reads during the test: emails wait in it, list entries must not.
+        config(['queue.default' => 'database']);
+        $this->sweep();
+        $this->sweep();
+        $this->assertSame(['new_applications'], array_column($this->list($this->owner, 'employer'), 'kind'));
+        $this->assertSame(1, DB::table('jobs')->count(), 'One email waits for the worker');
+    }
+
     public function test_closing_verification_and_inactive_people(): void
     {
         $this->travel(31)->days();
