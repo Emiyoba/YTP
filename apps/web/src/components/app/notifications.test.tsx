@@ -61,7 +61,7 @@ describe("NotificationList (M3.8)", () => {
     expect(within(list).queryByRole("link", { name: "Invited" })).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("1 unread notification");
 
-    fireEvent.click(screen.getByRole("button", { name: /Mark as read/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark as read: Update on your application for Solar technician" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("No unread notifications"));
     expect(api.post).toHaveBeenCalledWith("/me/notifications/n1/read");
     expect(screen.queryByText("New")).toBeNull();

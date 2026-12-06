@@ -111,8 +111,8 @@ export function NotificationList({
                   <p className="text-xs text-muted-foreground">{when.format(new Date(n.created_at))}</p>
                 </div>
                 {!n.read && (
-                  <Button type="button" variant="ghost" className="min-h-11 shrink-0 self-start" onClick={() => markRead(n.id)}>
-                    Mark as read<span className="sr-only">: {n.title}</span>
+                  <Button type="button" variant="ghost" className="min-h-11 shrink-0 self-start" aria-label={`Mark as read: ${n.title}`} onClick={() => markRead(n.id)}>
+                    Mark as read
                   </Button>
                 )}
               </li>
