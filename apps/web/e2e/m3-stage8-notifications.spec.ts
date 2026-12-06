@@ -138,7 +138,7 @@ test.describe.serial("M3 Stage 8: notifications", () => {
   });
 
   test("the owner is told the organisation is verified, without the internal note", async ({ browser }) => {
-    const link = await linkFromEmail(owner.email, new RegExp(`${orgName} is verified`), `/app/employer/organisations/${orgId}/verification`);
+    const link = await linkFromEmail(owner.email, new RegExp(`${orgName} is verified`), "/app/employer/organisations/");
     expect(link).toContain(`/app/employer/organisations/${orgId}/verification`);
     const page = await signedIn(browser, owner, /\/app\//);
     await untilShown(page, "/app/employer", () => expect(page.getByRole("region", { name: "Notifications" })).toContainText(`${orgName} is verified`, { timeout: 2_000 }));
