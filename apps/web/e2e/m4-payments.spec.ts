@@ -128,8 +128,8 @@ test.describe.serial("M4: credits and payments", () => {
     await page.screenshot({ path: path.join(EVIDENCE, "1-payment-successful.png"), fullPage: true });
 
     await expectBalance(page, 50);
-    await expect(page.getByRole("cell", { name: "Purchase" })).toBeVisible();
-    await expect(page.getByRole("cell", { name: "+50" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Purchase", exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "+50", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: /Test pack: 50 credits/ })).toBeVisible();
 
     await page.setViewportSize(MOBILE);
@@ -179,7 +179,7 @@ test.describe.serial("M4: credits and payments", () => {
 
     const youthPage = await signedIn(browser, youth, /\/app\/talent$/);
     await expectBalance(youthPage, 0);
-    await expect(youthPage.getByRole("cell", { name: "Reversal" })).toBeVisible();
+    await expect(youthPage.getByRole("cell", { name: "Reversal", exact: true })).toBeVisible();
     await expect(youthPage.getByRole("cell", { name: "−50" })).toBeVisible();
     await youthPage.context().close();
   });
@@ -224,7 +224,7 @@ test.describe.serial("M4: credits and payments", () => {
 
     const youthPage = await signedIn(browser, youth, /\/app\/talent$/);
     await expectBalance(youthPage, 10);
-    await expect(youthPage.getByRole("cell", { name: "Award" })).toBeVisible();
+    await expect(youthPage.getByRole("cell", { name: "Award", exact: true })).toBeVisible();
     await youthPage.context().close();
   });
 });
