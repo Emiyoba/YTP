@@ -2921,3 +2921,14 @@ Records how stage M4.5 implements M4_PLAN §M4.5 (F5, F7, F14) and where it is m
    off inside the test transaction, clearing and resolving findings, database guards). Full API
    suite 897 passed (7,013 assertions); Pint clean; `ytp` and `ytp_e2e` unchanged (evidence
    `m45-full-*`). No web change in M4.5.
+9. **Data** (under D-116, with every D-085 safeguard; same procedure as the M3.6 role change):
+   read-only inspection (connected to `ytp`, only `400400` pending, roles and permissions saved
+   before: 11 roles, 21 permissions); backup `ytp-before-400400-20261207T125456Z.dump`, SHA-256
+   `a1b936bf…d0e9`, verified (dbname `ytp`, 668 entries); only
+   `2026_12_07_400400_finance_requests_and_reconciliation.php` applied (batch 23), then the role
+   sync alone (`RbacSeeder`). Differences: the migration row; three new, empty tables; the role
+   `finance_officer` with its eight permissions; seven new permissions, also given to
+   `super_admin`; and the one `rbac.synced` audit entry the sync writes, listing exactly those
+   additions. Users and role assignments unchanged; nobody holds the new role. Roles and permissions
+   identical to the tested `ytp_test`; columns, constraints, triggers and indexes of the three new
+   tables identical too. `ytp_e2e` receives it with the browser-test run.
