@@ -2627,3 +2627,18 @@ Records how stage M3.8 implements M3_PLAN §M3.8 and where it is more specific t
    - the earlier open items (D-027 retention; D-093 item 4 and D-097 item 4) still apply.
 5. **The standing approval D-111 has ended.** Nothing beyond M3 starts, and no change is made to
    `ytp`, until the product owner approves it (D-085 gates apply again).
+
+### D-115 — M4 plan (Payments and Credits core)
+**Date:** 2026-12-07 · **Status:** Proposed (for product-owner review)
+1. **Plan:** `M4_PLAN.md`, built from the roadmap's M4 scope (payment adapter interface,
+   FakeGateway, payments ledger, credits ledger) and the product owner's proposed outline
+   (2026-12-07). Seven stages, M4.1 to M4.7, each accepted before the next.
+2. **Kept, not reopened:** D-012 (minor units, separate ledgers, idempotent transactions,
+   server-side verification), D-013 (no live gateway), free essential youth services, D-090 (no
+   new infrastructure).
+3. **Decisions needed** (M4_PLAN §5, F1 to F14). The product owner's request for prices in kwacha
+   for people in Zambia and in US dollars elsewhere is item F2 (recommended: billing country
+   confirmed at checkout, prefilled but not enforced by location; fixed prices per currency).
+4. **A read-only readiness inspection** found no existing payment, credit or currency code and no
+   country on accounts or organisations (M4_PLAN §1).
+5. **Nothing is built** until the plan and section 5 are accepted.
