@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Credits\CreditsServiceProvider;
 use App\Modules\Cvs\CvsServiceProvider;
 use App\Modules\Documents\DocumentsServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
@@ -18,4 +19,5 @@ return [
     RegistryServiceProvider::class,
     OpportunitiesServiceProvider::class,
     PaymentsServiceProvider::class,
+    CreditsServiceProvider::class,
 ];

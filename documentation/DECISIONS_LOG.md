@@ -2773,3 +2773,43 @@ Records how stage M4.2 implements M4_PLAN §M4.2 and where it is more specific t
    - the audit log had grown from 1,340 to 1,349 since M3.8: sign-ins, sign-outs and one protected
      audit view on 2026-12-07 between 08:48 and 09:15 UTC (the product owner's own use);
    - `ytp_e2e` receives 400100 with the isolated browser-test run (M4.6/M4.7).
+
+### D-119 — M4.3 implementation record (credits ledger and balance service)
+**Date:** 2026-12-07 · **Status:** Proposed (implementation record; acceptance in the final M4 report, D-116)
+Records how stage M4.3 implements M4_PLAN §M4.3 (F1, F4, F6) and where it is more specific.
+1. **Migration** `2026_12_07_400200_create_credits.php` (module `app/Modules/Credits`):
+   - `credit_accounts`: one per person (created on first use) and four platform accounts created
+     by the migration: `credits_sold`, `credits_awarded`, `credits_used`, `adjustments`;
+   - `credit_journals`: type (purchase, award, use, refund, reversal, adjustment), reason (3–500
+     characters), source type and id, idempotency key (unique), the journal it reverses (unique:
+     reversed once; a reversal cannot be reversed), actor;
+   - `credit_entries`: signed, non-zero amounts and the balance after each entry.
+2. **The database owns balances.** Writing an entry locks the account row, applies the amount,
+   refuses a person's balance below zero ("Not enough credits.") and stores the balance after.
+   Any other change to a balance is refused. At commit, every journal must have at least two
+   lines that add up to zero (deferred constraint triggers; the service checks them immediately
+   after each journal). A source (a payment) can issue a purchase only once (partial unique index).
+   Nothing is updated or deleted; deleting an account clears the person's link and keeps the
+   ledger (F13). Platform account balances are the mirror image (credits sold, awarded and used).
+3. **Service** `CreditLedger`: `purchase`, `award`, `use`, `refundUse` (spent credits given back
+   when a service was not delivered), `adjust`, `reverse`, `balance`, `accountFor`. Accounts are
+   locked in id order (no circular waits). The same idempotency key returns the same journal; the
+   same key or payment for something else is refused (`CreditConflict`); too few credits gives
+   `InsufficientCredits`, and a failed spend leaves nothing behind.
+   - `reverse(..., upToBalance: true)` implements F5's provider reversal: it takes back only the
+     credits still left, reports the **shortfall** (for staff, M4.5) and never goes below zero; with
+     nothing left it writes nothing. A full reversal that would go below zero is refused.
+4. **API:** `GET me/credits` (balance, a statement of what credits are and are not, and the
+   history, 20 to a page), own account only, behind the F10 switch. No route can change a
+   balance (tested by reading the route table).
+5. **Concurrency:** the row lock and the database's below-zero refusal serialise spends; tests here
+   are sequential and bypass attempts. Genuine two-connection tests are in M4.7, as the plan
+   lists; the M2 harness the plan mentions was never built (D-081 item 12 gap).
+6. **Found during development:** a self-referencing foreign key must be added after the table's
+   primary key; the zero-sum check caught a test that left an empty journal behind.
+7. **Tests:** 17 new tests (the plan's 100 → 140 example with the books balancing, below-zero
+   refusals, idempotency and purchase-once, reversal once, F5 partial reversal and shortfall,
+   given-back credits, account deletion; database guards bypassing the service; the read-only
+   API). Full API suite 861 passed (6,682 assertions); Pint clean; `ytp` and `ytp_e2e` unchanged
+   (evidence `m43-full2-*`). A first full run was stopped by Claude Code for low memory on the
+   computer (not a test failure) and was rerun at the owner's request. No web change in M4.3.

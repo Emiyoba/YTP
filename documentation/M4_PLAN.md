@@ -142,6 +142,10 @@ The phase numbers in brackets show where each part of the outline went.
 
 ### M4.3 Credits ledger and balance service
 
+> **Implementation (2026-12-07):** M4.3 is built (migration `400200`, module `Credits`). The
+> database itself applies each entry, refuses a person's balance below zero and checks that every
+> journal adds up to zero. Genuine two-connection tests come in M4.7. Details in D-119.
+
 - **Credits** belong to one YTP account, are not cash, cannot be withdrawn or transferred, and do
   not expire in M4 (F1, F4).
 - **Ledger (recommended design, F6): double-entry, append-only.**
