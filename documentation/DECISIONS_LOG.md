@@ -2820,3 +2820,47 @@ Records how stage M4.3 implements M4_PLAN §M4.3 (F1, F4, F6) and where it is mo
    unchanged; the only differences are the migration row, the three new tables and the four empty
    platform accounts the migration creates; columns, constraints and triggers identical to the
    tested `ytp_test`. `ytp_e2e` receives it with the browser-test run.
+
+### D-120 — M4.4 implementation record (packages, prices, buying credits, outbox, refunds)
+**Date:** 2026-12-07 · **Status:** Proposed (implementation record; acceptance in the final M4 report, D-116)
+Records how stage M4.4 implements M4_PLAN §M4.4 (F2, F3, F5, F7) and where it is more specific.
+1. **Migration** `2026_12_07_400300_credit_packages_outbox_refunds.php`:
+   - `credit_packages` (code, name, credits > 0, active) and `credit_package_prices` (one fixed
+     price per currency, ZMW or USD, never converted). A price is never edited or deleted: setting
+     a new one ends the old one, and at most one is current per package and currency. Each payment
+     keeps the price id it was charged, so history always shows the price paid;
+   - `payment_outbox`: one row per successful payment, written in the same transaction as the
+     success; only a successful payment can enter; a processed row never changes; never deleted;
+   - `payment_refunds`: error refunds and provider reversals, with forward-only statuses, a note of
+     at least 10 characters, the requester and the decider (never the same person), the amount (never
+     more than what is left of the payment) and what was taken back from the credits, recorded once;
+   - five new payment event types (fulfilled, refund requested, decided, settled, provider reversal).
+2. **Currency (F2):** Zambia pays in kwacha, everywhere else in US dollars. The person chooses the
+   billing country at checkout; YTP only suggests it, from a Zambian province on the profile or,
+   only when `PAYMENTS_TRUST_COUNTRY_HEADER` is on (hosting sets the header and strips the browser's
+   copy), the request's country header. No location is stored. `GET credits/packages` lists the
+   packages with prices in the chosen currency, the currency rule and the non-refundable statement.
+3. **Buying (F3):** `POST me/credits/purchases` (package, country, an "I understand credits are
+   non-refundable" confirmation, idempotency key) reads the price from the database, never from the
+   request, and starts the payment with the package, credits, price id and billing country. The test
+   gateway's `scenario` is accepted only when the gateway is `fake`. `ytp:credit-packages-test`
+   creates two test packages (local and testing only); no real prices are set in M4 (F3).
+4. **Fulfilment:** the payments module hands a successful payment to the fulfiller for its purpose
+   (`payments.fulfillers`), through the outbox: a queued job straight after commit and a sweep every
+   minute (`ytp:payments-fulfil`). The credits fulfiller issues the credits once (the ledger's
+   purchase-once rule and idempotency key); a failed delivery is kept with its error and retried.
+5. **Refunds (F5, F7):** `PaymentRefunds` — `request` (double charge, not delivered or unauthorised
+   only; the whole payment; one open or completed refund per payment), `decide` (someone other
+   than the requester; an approval is sent to the provider at once), `applyCallback` (provider
+   refund callbacks, once each), `recordProviderReversal` (a chargeback, recorded as done). When a
+   refund or reversal succeeds, the credits from the payment are taken back as far as the balance
+   allows and the shortfall is recorded (for staff and reconciliation, M4.5). A failed refund keeps
+   the credits and the payment can be refunded again. Staff screens and permissions are M4.5.
+6. **Not done here, as planned:** finance screens, the Finance Officer role and reconciliation
+   (M4.5); web screens (M4.6); two-connection concurrency tests (M4.7). The test gateway has no
+   checkout page: a real provider's redirect will be added with that provider (D-013).
+7. **Tests:** 20 new tests (currency rule and suggestion, purchase and delivery once, failed and
+   flagged payments deliver nothing, failed delivery retried by the sweep, validation, price
+   versioning, refunds with two people, shortfall, provider reversal, failed refund, refund callback,
+   database guards). Full API suite 881 passed (6,837 assertions); Pint clean; `ytp` and `ytp_e2e`
+   unchanged (evidence `m44-full-*`). No web change in M4.4.

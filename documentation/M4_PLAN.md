@@ -170,6 +170,11 @@ The phase numbers in brackets show where each part of the outline went.
 
 ### M4.4 Credit packages, prices, currency, payment to credits, refunds
 
+> **Implementation (2026-12-07):** M4.4 is built (migration `400300`). Prices are fixed per
+> currency and versioned; the billing country is chosen at checkout and only suggested; credits are
+> issued once through an outbox; error refunds need two people; reversals record any shortfall.
+> Finance screens are M4.5. Details in D-120.
+
 - **Credit packages:** for example "50 credits". Each package has one fixed price per currency
   (ZMW and USD, F2). Prices are set by authorised staff, versioned, and never converted
   automatically from an exchange rate, so Zambian prices stay round kwacha amounts. A payment

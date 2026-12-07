@@ -3,6 +3,7 @@
 namespace App\Modules\Payments\Services;
 
 use App\Models\User;
+use App\Modules\Payments\Fulfilment\PaymentFulfilment;
 use App\Modules\Payments\Gateway\GatewayEvent;
 use App\Modules\Payments\Gateway\GatewayException;
 use App\Modules\Payments\Gateway\InvalidWebhook;
@@ -119,8 +120,11 @@ class PaymentLedger
     public function handleCallback(Request $request): string
     {
         $event = $this->gateway->parseWebhook($request);
-        if ($event->type !== GatewayEvent::PAYMENT || $event->payment === null) {
-            return 'refund';
+        if ($event->type === GatewayEvent::REFUND && $event->refund !== null) {
+            return app(PaymentRefunds::class)->applyCallback($event);
+        }
+        if ($event->payment === null) {
+            return 'unknown';
         }
         $payment = Payment::where('provider', $this->gateway->name())->where('provider_reference', $event->providerReference)->first();
         if ($payment === null) {
@@ -213,6 +217,8 @@ class PaymentLedger
             return 'flagged';
         }
         $this->move($payment, PaymentStatus::Succeeded, null, []);
+        // M4.4: in the same transaction, so a success is always followed by its fulfilment.
+        PaymentFulfilment::enqueue($payment);
 
         return 'applied';
     }

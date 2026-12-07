@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Credits;
 
+use App\Modules\Credits\Http\Controllers\CreditPurchaseController;
 use App\Modules\Credits\Services\CreditLedger;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -40,7 +41,10 @@ class CreditApiTest extends IdentityTestCase
     {
         $writes = collect(Route::getRoutes()->getRoutes())
             ->filter(fn ($r) => str_contains($r->uri(), 'credit') && array_diff($r->methods(), ['GET', 'HEAD']) !== []);
-        $this->assertSame([], $writes->map(fn ($r) => $r->uri())->values()->all());
+        // M4.4: the only write is starting a purchase, which creates a payment; credits are issued
+        // only after the provider confirms it (outbox), never by a request.
+        $this->assertSame(['api/v1/me/credits/purchases'], $writes->map(fn ($r) => $r->uri())->values()->all());
+        $this->assertSame(CreditPurchaseController::class.'@store', $writes->first()->getActionName());
 
         $this->getJson('/api/v1/me/credits')->assertUnauthorized();
         config(['payments.user_features' => false]);

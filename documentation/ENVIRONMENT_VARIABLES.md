@@ -78,6 +78,8 @@ When the web app runs in Docker, `docker-compose.yml` sets these instead.
 | `PAYMENT_GATEWAY` | unset (defaults to `fake` when `APP_ENV` is `local` or `testing`) | No | M4 (D-115). `fake` is the test gateway; the API refuses to start with it in any other environment (F8). Empty elsewhere: payments unavailable. No live provider until approved (D-013) |
 | `PAYMENT_FAKE_SECRET` | unset | **Yes** | Signs test-gateway callbacks (32+ characters); when unset, derived from `APP_KEY` |
 | `PAYMENTS_USER_FEATURES` | unset (off; on in API tests) | No | F10 (D-115): the person's payment and wallet routes and screens. Off on the development database and in production until a live gateway exists; on in the isolated browser-test run |
+| `PAYMENTS_TRUST_COUNTRY_HEADER` | unset (off) | No | F2 (D-120): use the request's country header only to suggest a billing country at checkout. Turn on only where the hosting sets the header and removes any copy sent by the browser. Nothing is stored |
+| `PAYMENTS_COUNTRY_HEADER` | `CF-IPCountry` | No | F2 (D-120): the name of that header |
 
 ### Injected by `docker-compose.yml` (from the root `.env`; do not set in `apps/api/.env`)
 

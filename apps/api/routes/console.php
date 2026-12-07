@@ -48,3 +48,9 @@ Schedule::command('ytp:opportunity-reminders')->dailyAt('07:00')->timezone('Afri
 | M4.2 (D-118): pending payments past their expiry time are verified once more, then expired (F12).
 */
 Schedule::command('ytp:expire-payments')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
+/*
+| M4.4 (D-120): successful payments whose delivery did not happen straight away (the queued job
+| failed or never ran) are delivered by this sweep. Delivery is idempotent.
+*/
+Schedule::command('ytp:payments-fulfil')->everyMinute()->withoutOverlapping()->onOneServer();

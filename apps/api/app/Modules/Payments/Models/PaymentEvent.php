@@ -40,6 +40,16 @@ class PaymentEvent extends Model
 
     public const FLAGGED = 'flagged';
 
+    public const FULFILLED = 'fulfilled';
+
+    public const REFUND_REQUESTED = 'refund_requested';
+
+    public const REFUND_DECIDED = 'refund_decided';
+
+    public const REFUND_SETTLED = 'refund_settled';
+
+    public const PROVIDER_REVERSAL = 'provider_reversal';
+
     /** A provider message that arrived after the payment was final: recorded, changes nothing. */
     public const IGNORED = 'ignored';
 

@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Credits\Services\CreditPurchaseFulfiller;
+
 /*
  * M4 Payments and Credits core (M4_PLAN, D-115). No live payment provider is connected until it is
  * separately approved (D-013). The FakeGateway runs only in the local and testing environments
@@ -18,6 +20,18 @@ return [
 
     // A pending payment is verified one last time and then expired after this many minutes (F12).
     'pending_expiry_minutes' => 30,
+
+    // M4.4 (D-120): what delivers each payment purpose once it succeeds (and takes it back after a
+    // refund). The payments module never depends on what was bought.
+    'fulfillers' => [
+        'credit_purchase' => CreditPurchaseFulfiller::class,
+    ],
+
+    // F2: the request's country header (for example CF-IPCountry) may be used to suggest a billing
+    // country only when the hosting sets it and strips any copy sent by the browser. Off by default.
+    // The person always confirms the country at checkout; no location is stored.
+    'trust_country_header' => (bool) env('PAYMENTS_TRUST_COUNTRY_HEADER', false),
+    'country_header' => env('PAYMENTS_COUNTRY_HEADER', 'CF-IPCountry'),
 
     'fake' => [
         // Signs the FakeGateway's callbacks. When empty, a key derived from APP_KEY is used.

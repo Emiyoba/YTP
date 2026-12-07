@@ -3,6 +3,7 @@
 namespace App\Modules\Payments;
 
 use App\Modules\Payments\Console\ExpirePendingPayments;
+use App\Modules\Payments\Console\FulfilPayments;
 use App\Modules\Payments\Gateway\PaymentGateway;
 use App\Modules\Payments\Gateway\PaymentsUnavailable;
 use App\Modules\Payments\Gateways\Fake\FakeGateway;
@@ -31,7 +32,7 @@ class PaymentsServiceProvider extends ServiceProvider
         self::assertSafeConfiguration($this->app->environment(), config('payments.gateway'));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpirePendingPayments::class]);
+            $this->commands([ExpirePendingPayments::class, FulfilPayments::class]);
         }
 
         RateLimiter::for('payments-read', fn (Request $r) => Limit::perMinute(60)->by('payments-read:'.$r->user()?->id));
