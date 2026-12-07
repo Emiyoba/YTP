@@ -264,6 +264,23 @@ account. `M3SecurityTest` reads the M3 routes from the route table and checks ea
 and wrong-permission callers, cross-organisation 404s, and the duplicate, last-owner and closing-time
 races.
 
+**Built in M3.9** (D-128, `M3_9_PLAN.md`): job alerts, advertising again, interviews and search
+listing. Saved searches (`saved_searches`, migration 900910) keep the public search's filters; a
+daily command (`ytp:job-alerts`) reuses `Discovery::search`, records each posting alerted to a
+person once (`job_alert_deliveries`, unique per person and posting) and sends one `JobAlertNotice`
+per person per day (keyed by day). The email part is skipped when the person turned it off
+(`job_alert_preferences`); every email carries a token link to a public one-button unsubscribe page.
+Limits (10 searches, 5 with alerts) hold in a trigger under a lock on the person. Postings can be
+copied (new draft), extended (a terms change) and reopened once (migration 900920 replaces
+`postings_guard()` to allow exactly one move from closed back to published for a posting closed by
+hand within 30 days, still visible, of a verified organisation, changing only the closing fields).
+Interviews (`interviews`, migration 900930) belong to an application: proposed only while it is
+shortlisted, never changed (a new time is a new row, the old one "replaced"), one open per
+application (partial unique index), statuses forward-only in a trigger, cancelled automatically
+when the application is decided or withdrawn, and deleted with it or on anonymisation. The web app
+adds `JobPosting` JSON-LD to open public opportunities, and `sitemap.xml` and `robots.txt` (from
+`NEXT_PUBLIC_SITE_URL` and a public `sitemap-entries` API list of ids and dates).
+
 ## 5. Financial architecture — In progress (M4, `M4_PLAN.md`); M5–M6 planned
 
 **Built in M4.1 to M4.7** (D-117 to D-123; module `app/Modules/Payments`): money as `Money` (whole minor units,

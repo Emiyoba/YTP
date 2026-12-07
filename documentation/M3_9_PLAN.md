@@ -1,6 +1,6 @@
 # M3.9 Plan: Job Alerts, Reposting, Interviews and Search Listing
 
-**Status:** Accepted with every recommended choice (D-128, 2026-12-07). The product owner asked for the
+**Status:** Accepted with every recommended choice (D-128, 2026-12-07); built and tested (D-129, 2026-12-08), awaiting acceptance; `ytp` migrations pending the D-085 gates. The product owner asked for the
 plan to be written, the recommended choices approved, the stage built and committed following the rules,
 and one report at the end. Migrations reach `ytp_test` and `ytp_e2e` with the test runs; **`ytp` only after
 the D-085 gates**, which need an approval naming the files (not given yet).

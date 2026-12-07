@@ -85,6 +85,23 @@ for individual postings.
   The posting stays live until a moderator acts (proportionate moderation, D-068).
 - A posting closes at the end of its closing date (Lusaka time). The command
   `ytp:postings-close-past` runs every five minutes; closed postings stay public for 30 days.
+- **Advertising again (M3.9.2, D-128).** Owners, and the person who created a posting, can:
+  - **copy** any posting into a new draft (content, skills and questions; dates cleared). A posting
+    removed by YTP cannot be copied. Copies count towards the 50 open postings limit;
+  - **extend** an open posting's closing date (later, at most 180 days ahead), recorded as a terms
+    change;
+  - **reopen** a posting they **closed early by hand**, **once**, **within 30 days** of closing, with a
+    new closing date, while the organisation is verified and not suspended and the posting is not
+    hidden or removed. A posting closed at its deadline is extended before it closes, or copied.
+    Reopening keeps the original publication date (so job alerts are not sent again) and is recorded
+    as a terms change. The database guard allows nothing else.
+- **Interviews (M3.9.3, D-128 J6).** For a **shortlisted** application, the members who may see it
+  propose a time (Lusaka), a length (15 to 240 minutes) and in person (a place), video (an https
+  link) or phone (the organisation calls). The applicant accepts or asks for another time with a
+  message; the organisation proposes again (the old proposal is kept as "replaced") or cancels with
+  a reason. One open interview per application; deciding or withdrawing the application cancels it
+  automatically. The place, link and notes are seen only by the applicant and those members; staff
+  do not see them. No calendar files in this stage (J7).
 
 ## 4. Reports
 
@@ -144,9 +161,30 @@ reported something.
 | Posting closed at its closing date | owners and the posting's creator |
 | Moderation action, and the decision on a request for review | the organisation's owners |
 | Verification expires within 30 days (once per period) | the organisation's owners |
+| Interview proposed or a new time proposed; interview cancelled by the organisation (M3.9.3) | the applicant |
+| Interview accepted or another time asked; interview cancelled because the applicant withdrew | owners and the posting's creator |
+| Job alert: new opportunities matching saved searches with alerts on (M3.9.1, one a day) | the young person |
 
 The daily notices are sent by `ytp:opportunity-reminders` at 07:00 Lusaka time; reminders are never
 repeated. Suspended or deleted accounts are not notified; notifications are deleted with the account.
+
+### Job alerts (M3.9.1, D-128 J1 to J4)
+
+- A young person saves a search on the public Opportunities page (at most 10) and turns alerts on
+  for up to 5. Alerts are off until turned on.
+- `ytp:job-alerts` runs at 07:30 Lusaka time. For each person it finds open opportunities published
+  since alerts were turned on that match their searches (the same rules as the public list, so hidden
+  or removed postings and suspended organisations are never included), leaves out any they already
+  saved, applied for or were alerted about, and sends **one notice a day** listing them.
+- Alerts always go into the person's Talent notifications. They also go by email unless the person
+  turned job alert emails off, in Jobs & Internships → Job alerts, or with the **Stop job alert
+  emails** link at the end of every alert email (no sign-in; the page has one button, so mail
+  scanners that open links change nothing).
+- Support questions: "I get no alerts": check that alerts are on for the search and that new matching
+  opportunities were published since; "too many emails": turn emails off or turn alerts off for some
+  searches. Saved searches are included in the person's data download and go with the account.
+- Email delivery uses the platform's mail settings (Mailpit in development). Real delivery needs an
+  email provider, a launch decision.
 
 ## 7. Scheduled commands
 
@@ -156,6 +194,7 @@ repeated. Suspended or deleted accounts are not notified; notifications are dele
 | `ytp:postings-close-past` | every 5 minutes | closes postings past their closing date (and tells the organisation) |
 | `ytp:applications-anonymise` | daily 04:00 | anonymises applications 12 months after their posting closed, unless selected |
 | `ytp:opportunity-reminders` | daily 07:00 Lusaka | new-application digests, closing-soon and verification-expiring reminders |
+| `ytp:job-alerts` | daily 07:30 Lusaka | one job alert per person with new matches from their saved searches (M3.9.1) |
 
 The scheduler container runs `php artisan schedule:work`; mail and notifications go through the
 queue worker. If notices stop arriving, check that both containers are healthy and that the mail
@@ -165,5 +204,8 @@ settings are correct.
 
 Staff actions are in the audit log (Administration → Audit log), including
 `organisation.verification_decided`, `organisation.evidence_viewed`, `opportunity.moderated`,
-`opportunity.reports_dismissed` and `opportunity.appeal_decided`. Field names and identifiers only;
+`opportunity.reports_dismissed` and `opportunity.appeal_decided`. M3.9 adds `posting.copied`,
+`posting.reopened`, `interview.proposed`, `interview.rescheduled`, `interview.accepted`,
+`interview.change_requested`, `interview.cancelled` and the `job_alerts.*` entries (search saved or
+deleted, alerts on or off, email on or off with how it was changed). Field names and identifiers only;
 reasons are kept in the verification history and the moderation records, not in the audit log.

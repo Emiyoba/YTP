@@ -3146,3 +3146,32 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    backup) with the test runs.
 3. **Not covered:** applying the M3.9 migrations to `ytp`. The instruction does not name migration files,
    so the D-085 gates apply (inspection, backup approval, approval naming the files) after the report.
+
+### D-129 — M3.9 built: job alerts, advertising again, interviews and search listing (2026-12-08)
+**Date:** 2026-12-08 · **Status:** Built and tested; awaiting the product owner's acceptance
+1. **Built under D-128** (`M3_9_PLAN.md`, choices J1 to J8 at the recommended options):
+   - M3.9.1 saved searches (10 per person, 5 with alerts, alerts off until turned on), the daily
+     `ytp:job-alerts` round at 07:30 Lusaka (one notice per person per day, each posting once, never
+     one already saved or applied for, same rules as the public list), email unless turned off, a
+     one-click unsubscribe page in every email, saved searches in the personal data download;
+   - M3.9.2 copy into a new draft, extend an open posting, reopen a posting closed early by hand once
+     within 30 days (new `postings_guard()`; publication date kept, so no repeat alerts);
+   - M3.9.3 interviews for shortlisted applications (in person, video or phone; accept or ask for
+     another time; propose again or cancel; cancelled automatically on decision or withdrawal);
+   - M3.9.4 `JobPosting` JSON-LD on open public opportunities, `sitemap.xml`, `robots.txt`, a public
+     `sitemap-entries` list and the `NEXT_PUBLIC_SITE_URL` setting.
+2. **Migrations:** `2026_12_07_900910_saved_searches_job_alerts`, `2026_12_07_900920_posting_reopen`,
+   `2026_12_07_900930_interviews`. Applied to `ytp_test` (test runs) and `ytp_e2e` (after backup
+   `ytp_e2e-before-m39-e2e`). **Not applied to `ytp`**: the D-085 gates (inspection, backup approval,
+   approval naming the files) are pending.
+3. **Results:** API 944 tests passed (19 new: `JobAlertTest`, `PostingRepostTest`, `InterviewTest`,
+   `M39DatabaseGuardTest`; the M3 security suite covers the new routes), Pint clean, `ytp` identity
+   and fingerprint unchanged before and after; web 311 unit tests passed (new `job-alerts.test.ts`,
+   `m39.test.tsx`), lint and typecheck clean; browser `m3-9-alerts-interviews.spec.ts` 5 passed; full
+   regression 122 passed. The first regression found two test problems, both fixed: the M3.4 discovery
+   test clicked the new "Save this search" button (now waits for the opportunity page), and the M3.6
+   report test passed on static help text before the report was sent (now waits for the success
+   message).
+4. **Known limits:** email delivery needs a real provider at launch; the unsubscribe link opens a page
+   with one button (no automatic List-Unsubscribe-Post); no calendar files or interview reminders (J7);
+   the sitemap needs the live domain in `NEXT_PUBLIC_SITE_URL` and submitting to Google Search Console.

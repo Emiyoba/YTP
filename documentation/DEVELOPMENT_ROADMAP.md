@@ -8,7 +8,7 @@ Monetised modules are built only after the payment and credit ledgers (M4).
 | M0 | Project foundation | Monorepo, web app, Docker services, Laravel API skeleton, docs | **Done** (11bff85, 185ffa2) |
 | M1 | Identity, RBAC, audit | Registration, email verification, Sanctum auth, roles, policies, audit log | **Done** (11134a7) |
 | M2 | Talent Registry | Profiles, skills taxonomy, education, private document uploads | **Done**: Stages 1 to 8 accepted (D-087, D-093, D-097, D-100; plan `M2_PLAN.md`) |
-| M3 | Jobs and Internships | Employer organisations, verification, postings, applications, moderation | **Done**: M3.1 to M3.8 accepted (D-103 to D-110, D-112, D-113); M3 accepted (D-114); plan `M3_PLAN.md` |
+| M3 | Jobs and Internships | Employer organisations, verification, postings, applications, moderation | **Done**: M3.1 to M3.8 accepted (D-103 to D-110, D-112, D-113); M3 accepted (D-114); plan `M3_PLAN.md`. M3.9 job alerts, advertising again, interviews and search listing built (plan `M3_9_PLAN.md`, D-128, D-129); awaiting acceptance |
 | M4 | Payments and Credits core | Payment adapter interface, FakeGateway, payments ledger, credits ledger | **Done**: M4.1 to M4.7 accepted (D-117 to D-123); M4 accepted (D-126); plan `M4_PLAN.md`. M4.8 packages and prices screen (plan `M4_8_PLAN.md`, D-124) accepted (D-125); `400500` on `ytp` (D-127) |
 | M5 | Subscriptions | Plans, entitlements service | Not started |
 | M6 | Skills Marketplace | Listings, orders, completion, configurable commission (default 10%) | Not started |

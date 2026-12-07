@@ -49,6 +49,7 @@ When the web app runs in Docker, `docker-compose.yml` sets these instead.
 |---|---|---|---|---|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000/api/v1` | No | In use (`src/lib/api.ts`) | Browser API base URL; inlined at build time |
 | `API_INTERNAL_URL` | `http://nginx/api/v1` (Docker) | No | In use (`src/lib/api.ts`) | Server-side API base URL; falls back to `NEXT_PUBLIC_API_URL` |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Yes, in production | In use (`src/lib/job-alerts.ts`) | Public site address for the sitemap, robots file and Google job-listing data (M3.9.4); set to the live domain |
 | `NEXT_TELEMETRY_DISABLED` | `1` | No | In use (Next.js CLI) | Opt out of Next.js telemetry |
 
 ## API `apps/api/.env`: template `apps/api/.env.example`
