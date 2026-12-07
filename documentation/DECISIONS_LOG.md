@@ -3046,3 +3046,72 @@ Records how stage M4.7 implements M4_PLAN §M4.7 and where it is more specific. 
    section 4, the stage is built and tested on `ytp_test` and `ytp_e2e` (after a backup), and work stops
    **before** migration `400500` is applied to `ytp`, which needs the D-085 staged gates (inspection,
    backup approval, approval naming the file).
+
+### D-125 — M4.8 implementation record (packages and prices screen)
+**Date:** 2026-12-07 · **Status:** Proposed (implementation record; for the owner's acceptance)
+Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, and where it is more specific.
+1. **Migration `400500`** (`credit_price_requests`):
+   - kinds `new_package` (code, name, credits, both prices, put on sale yes/no) and `change` (package plus
+     at least one of name, kwacha price, dollar price, back on sale; never code or credits);
+   - each change records the current price ids it was made against (`base_zmw_price_id`,
+     `base_usd_price_id`); approval records the prices it created (`new_zmw_price_id`, `new_usd_price_id`);
+   - database guards: amounts 1 to 10,000,000 minor units, only the two shapes above, two different
+     people (except cancelling), requested → decided once, nothing asked ever changes, never deleted, an
+     approved request always points at what it created; clearing a deleted account is allowed;
+   - a new guard on `credit_packages`: code and credits never change (P3) and packages are never deleted;
+     name and on-sale may change.
+2. **Permission** `credits.prices.manage` (Finance Officer and Super Administrator, RBAC sync).
+   Deciding uses `finance.approve` (P1). Seeing packages needs `credits.prices.manage` or
+   `credits.view_all`, checked by the controller before anything else.
+3. **API** (`admin/finance`): `GET packages` (all packages, current prices, price per credit, history with
+   who approved each price, open requests, the limits); `POST price-requests`; `POST price-requests/{id}/cancel`;
+   `POST price-requests/{id}/{approve|reject}`; `POST packages/{id}/withdraw`. `GET requests` also lists
+   open price requests with old → new amounts.
+4. **Service** `PriceRequests`: approval locks the request, then the package, then compares the current
+   prices with the request's; any difference refuses it as stale (no lost updates). Prices are set only
+   through `CreditPrices::set()`, with the approver as `set_by` (P6: at once). A new package is created
+   off sale unless asked (P5). Withdrawal is one person with a note (P2); back on sale is a change request.
+   More specific than the plan: a change that equals the current value is dropped, so "nothing would
+   change" is refused; a code already used by a package or an open request is refused.
+5. **Limits (P4)** in `config/payments.php` `price_limits`: K1.00 to K100,000.00, US$0.50 to US$5,000.00.
+6. **Audit:** `finance.price_change_requested`, `…_approved`, `…_rejected`, `…_cancelled`,
+   `finance.package_withdrawn`, with old and new name, amounts and on-sale.
+7. **Web** (YTP Administration → Finance → Packages and prices): package table with prices per credit and
+   on-sale state; package page with price history, "Propose a change" (old → new preview and a warning
+   when a price moves by more than half), and "Take off sale now" (note plus a confirmation tick); a
+   "New package" form; price requests in "Requests to approve". Shared change: the `Field` component
+   takes an optional input height (default unchanged), used for 44 px inputs on the new forms. The
+   finance note form's destructive button uses darker text (axe colour contrast).
+8. **Tests:** `PriceRequestTest` (11), `PriceRequestDatabaseGuardTest` (2), a concurrency test (two
+   approvals of different requests for one package at once: one wins, the other is refused as stale),
+   the M4 security suite now covering the new routes, web unit tests (`finance.test.ts`), and a browser
+   test (`m4-8-prices.spec.ts`).
+
+9. **Test fix outside M4.8, found by the regression:** the M2 moderation browser test ("redaction needs
+   two people") looked for its case on the first page of granted reviews (25 a page, oldest first). Earlier
+   runs have left 27 granted reviews in `ytp_e2e`, so its case moved to page 2 and the test timed out. The
+   test now opens the last page (read from the API), as it already did for redaction requests. No
+   application change.
+10. **Test results:** full API suite 925 passed (7,386 assertions), Pint clean (evidence `m48-full-*`;
+    `ytp_test` identity identical before and after; `ytp` and `ytp_e2e` unchanged). Web: 296 unit tests
+    passed, lint and type check clean. Browser tests on `ytp_e2e` (backups
+    `ytp_e2e-before-m48-e2e-20261207T175322Z.dump`, SHA-256 `fc4ae61f…c701b`, and
+    `ytp_e2e-before-m48-regression-20261207T181610Z.dump`, SHA-256 `f58988f3…4cd14cd`, both verified,
+    dbname `ytp_e2e`); migration `400500` and the RBAC sync applied to `ytp_e2e` by the runner. The M4.8
+    spec found two accessibility faults, both fixed (button contrast, a 21 px back link); one run stopped
+    with "browser has been closed" (host memory) and passed on rerun. Full regression (`check-stack.ps1 -E2E`):
+    services healthy, API 925 passed, Pint clean, browser 114 passed, 1 failed (item 9), 2 did not run
+    after it; all M4 and M4.8 browser tests passed. The moderation spec after the fix: 9 passed (evidence
+    `m48-reg-rerun3.txt`). `ytp` fingerprint identical throughout; the API was switched back to `ytp`.
+11. **Not done:** migration `400500` (file `2026_12_07_400500_credit_price_requests.php`; an M2 file `2026_11_29_400500_add_owner_seen_at_to_moderation_notices.php` shares the number, so approvals name the full file) is **not** applied to `ytp`; it waits for the D-085 gates (D-124 item 3).
+
+### D-126 — M4 formally accepted; M4 complete (product owner, 2026-12-07)
+**Date:** 2026-12-07 · **Status:** Accepted (product owner's instruction)
+1. The product owner confirmed that their acceptance ("I accept, let's proceed as planned") covered all
+   of M4: stages M4.1 to M4.7 and their records D-117 to D-123 are accepted, and M4 Payments and Credits
+   core is complete. M4.8 (D-124, D-125) is an addition after M4 and is reported separately.
+2. **Next:** the product owner reminded that M3.9 (job alerts from saved searches, reposting and extending
+   postings, interview scheduling, Google job-listing data; D-122 item 7) is to be worked on after M4.8.
+   A short M3.9 plan is written for approval first; nothing is built before it is approved.
+3. Known record defect kept as is: commit `fbda6b6` (D-123) carries a co-author trailer against the
+   project rule; it is not rewritten without the owner's approval.

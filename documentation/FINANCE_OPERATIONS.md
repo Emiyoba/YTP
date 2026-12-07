@@ -4,7 +4,8 @@ How YTP staff run payments and YTP Credits: who may do what, two-person control,
 reversals, awards and adjustments, reconciliation, and what the test payment gateway can and cannot
 do. Written for M4 (M4_PLAN §M4.7). The decision records hold the full detail: D-115 (the M4 plan and
 options F1–F14), D-117 (payments), D-118 and D-119 (credits), D-120 (packages, delivery and refunds),
-D-121 (finance roles and reconciliation), D-122 (screens) and D-123 (security and recovery).
+D-121 (finance roles and reconciliation), D-122 (screens), D-123 (security and recovery), and for the
+packages and prices screen (M4.8) D-124 (plan and choices P1–P6) and D-125 (implementation).
 
 Nothing here changes a decision. Where this guide and a decision record differ, the record is right.
 
@@ -21,22 +22,24 @@ Nothing here changes a decision. Where this guide and a decision record differ, 
 | Request an adjustment of credits | `credits.adjust` | YTP Finance Officer, Super Administrator |
 | Approve or reject someone else's refund, award or adjustment | `finance.approve` | YTP Finance Officer, Super Administrator |
 | Run reconciliation and resolve findings | `finance.reconcile` | YTP Finance Officer, Super Administrator |
+| See packages and prices | `credits.prices.manage` or `credits.view_all` | YTP Finance Officer, Super Administrator |
+| Propose a new package or a price change; take a package off sale in an emergency | `credits.prices.manage` | YTP Finance Officer, Super Administrator |
 
 - YTP Staff and YTP Administrators have **no** finance access, whatever their rank.
 - The Finance Officer role is given in **Administration → Users** like any other role, and every
   role change is in the audit log.
-- Staff screen: **YTP Administration → Finance** (Payments, Requests to approve, Reconciliation).
+- Staff screen: **YTP Administration → Finance** (Payments, Requests to approve, Packages and prices, Reconciliation).
 
 ## 2. Two-person control
 
 Every action that moves money or credits needs **two different people**:
 
-1. One person **requests** it (a refund, an award or an adjustment), with a note.
+1. One person **requests** it (a refund, an award, an adjustment, a new package or a price change), with a note.
 2. A **different** person with `finance.approve` approves or rejects it, with a note.
 
 The person who requested cannot decide their own request: the screen shows no decision buttons on
 your own requests, the API refuses, and a database rule refuses it even if both were bypassed. Only
-the requester may cancel an award or adjustment that is still waiting. If two officers decide the same
+the requester may cancel an award, adjustment or price request that is still waiting. If two officers decide the same
 request at once, only one decision is kept (tested with simultaneous processes, D-123).
 
 Bank or provider reversals are recorded by one person, because the money has already gone back; the
@@ -126,7 +129,36 @@ Connecting a real provider (for example a Zambian mobile money aggregator) needs
 approval: a contract, a gateway class behind the same interface, its callback signatures and a
 security review.
 
-## 10. Configuration
+## 10. Packages and prices (M4.8)
+
+Screen: **YTP Administration → Finance → Packages and prices**. Every package, on sale or not, with
+its kwacha and dollar prices, the price per credit, and (on the package's page) every price it has had,
+who approved it and when.
+
+- **One fixed price per currency.** Kwacha for people paying from Zambia, US dollars elsewhere; never
+  converted from an exchange rate. A price is never edited or deleted: a new price ends the old one.
+- **Changes need two people (P1).** Propose a change on the package's page (a new name, a new kwacha
+  price, a new dollar price, or putting it back on sale) or a new package on the list page, with a
+  reason. A different person with `finance.approve` approves it in **Requests to approve**, and it takes
+  effect at once (P6). Before sending, the form shows old → new and warns if a price moves by more
+  than half.
+- **Limits (P4):** K1.00 to K100,000.00 and US$0.50 to US$5,000.00. A developer can change them in
+  `config/payments.php`.
+- **New packages** need a code (never changes), a name, a number of credits and both prices. They start
+  **off sale** unless the request asks for them to go on sale when approved (P5).
+- **The number of credits never changes (P3).** To sell a different number, create a new package and take
+  the old one off sale. The database refuses any change to a package's code or credits.
+- **Lost updates are refused.** A request remembers the prices it was made against. If someone else's
+  change was approved in between, approval is refused: "The prices have changed since this request was
+  made; make a new request." Cancel or reject the old request and make a new one.
+- **Emergency stop (P2).** **Take off sale now** on the package's page: one person, at once, with a note
+  and a confirmation tick. Buyers stop seeing the package immediately. Putting it back on sale needs a
+  request and a second person.
+- **Payments already started** keep the price and credits they started with, whatever changes later.
+- Every step is in the audit log: `finance.price_change_requested`, `…_approved`, `…_rejected`,
+  `…_cancelled` and `finance.package_withdrawn`, with old and new amounts.
+
+## 11. Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -135,14 +167,16 @@ security review.
 | `PAYMENTS_USER_FEATURES` | on in testing only | Shows the wallet and buying screens |
 | `PAYMENTS_TRUST_COUNTRY_HEADER` | `false` | Use a proxy's country header to suggest the paying country |
 | `PAYMENTS_COUNTRY_HEADER` | `CF-IPCountry` | The header name, when trusted |
+| `payments.price_limits` (config file, not an environment variable) | K1.00 to K100,000.00; US$0.50 to US$5,000.00 | Everyday price limits (P4); the database refuses more than 10,000,000 minor units |
 
 The paying country is only suggested; the person chooses it. Zambia pays in kwacha (ZMW), elsewhere
 in US dollars (USD). Test packages (`ytp:credit-packages-test`) exist only in local and testing.
 
-## 11. Known limits
+## 12. Known limits
 
 - No real provider, so no real money, refunds or chargebacks have been processed.
-- Prices are set by command or database by a developer; there is no price screen yet.
+- Prices take effect at once on approval; a future start date is not offered (P6).
+- No discounts, promotion codes or taxes on the price; only kwacha and US dollars.
 - Spending credits on services is in place in the ledger, but no YTP service charges credits yet.
 - A person's personal data download includes their payments and credit history (F13); staff identities
   and provider details are left out.

@@ -1,6 +1,6 @@
 # M4.8 Plan: Packages and Prices Screen
 
-**Status:** Accepted with the recommended choices P1 to P6 (D-124, 2026-12-07). No standing approval:
+**Status:** Accepted with the recommended choices P1 to P6 (D-124, 2026-12-07); built and tested (D-125). No standing approval:
 work stops before `400500` is applied to `ytp`. D-116 covered only M4.1 to M4.7, so this stage needs its own approval, and the
 migration on `ytp` follows the D-085 staged gates (inspection, backup approval, file-named approval).
 **Owner:** Miotech IT Solutions (D-083).
