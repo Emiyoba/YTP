@@ -2629,7 +2629,7 @@ Records how stage M3.8 implements M3_PLAN §M3.8 and where it is more specific t
    `ytp`, until the product owner approves it (D-085 gates apply again).
 
 ### D-115 — M4 plan (Payments and Credits core)
-**Date:** 2026-12-07 · **Status:** Proposed (for product-owner review)
+**Date:** 2026-12-07 · **Status:** Accepted (product owner, 2026-12-07), with every recommended option in M4_PLAN §5
 1. **Plan:** `M4_PLAN.md`, built from the roadmap's M4 scope (payment adapter interface,
    FakeGateway, payments ledger, credits ledger) and the product owner's proposed outline
    (2026-12-07). Seven stages, M4.1 to M4.7, each accepted before the next.
@@ -2651,3 +2651,21 @@ Records how stage M3.8 implements M3_PLAN §M3.8 and where it is more specific t
    Administrator has full finance access alongside the new YTP Finance Officer role; nobody
    approves their own request; financial history cannot be changed; at least two people need
    finance access before a live gateway.
+8. **Update 2026-12-07, plan accepted:** the product owner accepted the plan and the recommended
+   options for F1 to F4, F6 and F8 to F14 (F5 and F7 as decided above).
+
+### D-116 — Standing approval for M4 (product owner, 2026-12-07)
+**Date:** 2026-12-07 · **Status:** Accepted (product owner's instruction)
+1. **Scope:** stages M4.1 to M4.7 of `M4_PLAN.md`, on the same terms as D-111 for M3. It ends when
+   M4 ends; after that, approval is asked again.
+2. **What it allows:** building each stage and moving to the next without a stop, and applying
+   the M4 migrations to `ytp_e2e` and `ytp` in place of the per-file question.
+3. **Conditions:**
+   - no deviation from the plan and the accepted decisions; anything outside it is recorded and
+     not built;
+   - every rule still applies, including every D-085 safeguard for `ytp` (read-only inspection,
+     verified backup, only the named migration files, schema and data checked, recorded here);
+   - both databases (`ytp`, `ytp_e2e`) and the documentation are backed up before applying
+     changes or committing;
+   - the code and the working tree are kept clean; one stage at a time;
+   - **one report** at the end of all the stages.

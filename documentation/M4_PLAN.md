@@ -1,8 +1,8 @@
 # M4 Technical Plan: Payments and Credits Core
 
-**Status:** Proposed (D-115, 2026-12-07), for product-owner review. Nothing in this plan is built
-until the product owner accepts it and the decisions in section 5. Each stage is then planned in
-detail, built, fully tested and committed, and accepted before the next starts (as in M2 and M3).
+**Status:** Accepted (D-115, 2026-12-07) with every recommended option in section 5 (F5 and F7 as
+decided by the product owner). Under the standing approval D-116, stages M4.1 to M4.7 are built,
+fully tested and committed in order without a stop between them, with one report at the end of M4.
 **Owner:** Miotech IT Solutions (D-083). Visible names follow D-101 ("YTP", "Powered by Miotech").
 **Source:** the roadmap's M4 scope (`DEVELOPMENT_ROADMAP.md`: payment adapter interface,
 FakeGateway, payments ledger, credits ledger), expanded from the product owner's proposed M4
