@@ -2813,3 +2813,10 @@ Records how stage M4.3 implements M4_PLAN §M4.3 (F1, F4, F6) and where it is mo
    API). Full API suite 861 passed (6,682 assertions); Pint clean; `ytp` and `ytp_e2e` unchanged
    (evidence `m43-full2-*`). A first full run was stopped by Claude Code for low memory on the
    computer (not a test failure) and was rerun at the owner's request. No web change in M4.3.
+8. **Data** (under D-116, with every D-085 safeguard): read-only inspection (connected to `ytp`, only
+   `400200` pending, no credit tables existed); backup `ytp-before-400200-20261207T121505Z.dump`,
+   SHA-256 `57637d5e…bb27`, verified (dbname `ytp`, 603 entries); only
+   `2026_12_07_400200_create_credits.php` applied (batch 21); existing tables, users and audit log
+   unchanged; the only differences are the migration row, the three new tables and the four empty
+   platform accounts the migration creates; columns, constraints and triggers identical to the
+   tested `ytp_test`. `ytp_e2e` receives it with the browser-test run.
