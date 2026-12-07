@@ -3115,3 +3115,19 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    A short M3.9 plan is written for approval first; nothing is built before it is approved.
 3. Known record defect kept as is: commit `fbda6b6` (D-123) carries a co-author trailer against the
    project rule; it is not rewritten without the owner's approval.
+### D-127 — Migration `400500` and the RBAC sync applied to `ytp` (D-085 gates, 2026-12-07)
+**Date:** 2026-12-07 · **Status:** Done (product owner's approvals at each gate)
+1. **Gate 1, inspection** (read-only): API connected to `ytp` (environment `local`, no cached config);
+   one pending file, `2026_12_07_400500_credit_price_requests.php` (an M2 file
+   `2026_11_29_400500_add_owner_seen_at_to_moderation_notices.php` shares the number and was already applied);
+   dry run: one new table, 2 indexes, 10 checks, 2 functions, 2 triggers (one new guard on `credit_packages`);
+   no clashing names; `ytp` had no packages, prices or payments.
+2. **Gate 2, backup** (owner: "Proceed"): `ytp-before-400500-20261207T193719Z.dump`, 471,708 bytes,
+   SHA-256 `23f0be707f4b687afd1a9fbb13e4e09215124505e8ae1a23f711208b2d4634da` (recomputed and matching),
+   archive readable, dbname `ytp`, 695 entries; `ytp` fingerprint unchanged by the backup.
+3. **Gate 3, file-named approval** (owner: "2026_12_07_400500_credit_price_requests.php and the RbacSeeder
+   sync to ytp"): only that file applied (`--path`), batch 24, 134.58 ms; then `RbacSeeder`.
+4. **Checks:** no pending migrations; `credit_price_requests` exists (0 rows, 10 check constraints) with its
+   guard trigger, and `credit_packages_guard` is on `credit_packages`; RBAC diff shows only
+   `credits.prices.manage` added to `finance_officer` and `super_admin` (permissions 28 → 29); users 3 → 3,
+   packages 0 → 0; audit 1,355 → 1,356 (the expected `rbac.synced` entry). Evidence `m48-ytp-*`.
