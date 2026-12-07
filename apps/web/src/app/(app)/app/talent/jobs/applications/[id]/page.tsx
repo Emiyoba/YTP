@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { MyInterview } from "@/components/applications/interviews";
 import { MyApplicationActions } from "@/components/applications/my-application-actions";
 import { WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
 import { FormMessage } from "@/components/forms/form-parts";
@@ -74,6 +75,8 @@ async function View({ params, searchParams }: PageProps<"/app/talent/jobs/applic
             </p>
           )}
         </section>
+
+        <MyInterview applicationId={a.id} interviews={a.interviews} />
 
         <section aria-labelledby="views-heading" className="space-y-2 rounded-xl border bg-card p-5 text-sm">
           <h2 id="views-heading" className="font-semibold text-brand-navy">

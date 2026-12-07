@@ -640,6 +640,8 @@ export type Posting = PostingSummary & {
   missing: { field: string; label: string }[];
   closed_at: string | null;
   closed_reason: "deadline" | "by_hand" | null;
+  reopened_at: string | null;
+  reopen_refusal: string | null;
   revisions: { at: string; fields: string[] }[];
 };
 
@@ -736,6 +738,7 @@ export type MyApplication = MyApplicationSummary & {
   history: { status: ApplicationStatus; by: "applicant" | "organisation" | "system"; at: string }[];
   views: { organisation: string; resource: "cv" | "document"; at: string }[];
   terms_changed_at: string[];
+  interviews: Interview[];
   can_withdraw: boolean;
   can_delete: boolean;
 };
@@ -754,6 +757,7 @@ export type ApplicantReview = {
   history: { status: ApplicationStatus; by: string; actor: string | null; at: string }[];
   notes: { id: string; author: string | null; body: string; at: string }[];
   moves: ApplicationStatus[];
+  interviews: Interview[];
 };
 
 /** M3.6 reporting and moderation. */
@@ -875,4 +879,36 @@ export type NotificationsResponse = {
   data: NotificationEntry[];
   unread: number;
   meta: { current_page: number; last_page: number; total: number };
+};
+
+/** M3.9.1 saved searches and job alerts (D-128). */
+export type SavedSearchFilters = Partial<Record<"q" | "type" | "province" | "arrangement" | "experience" | "industry" | "paid", string>> & { remote?: boolean };
+export type SavedSearch = {
+  id: string;
+  name: string;
+  filters: SavedSearchFilters;
+  alerts_enabled: boolean;
+  alerts_since: string | null;
+  last_alerted_at: string | null;
+  created_at: string;
+};
+export type SavedSearchList = { data: SavedSearch[]; email_enabled: boolean; limits: { saved: number; alerts: number } };
+
+/** M3.9.3 interviews (D-128 J6). */
+export type InterviewMode = "in_person" | "video" | "phone";
+export type InterviewStatus = "proposed" | "accepted" | "change_requested" | "cancelled" | "replaced";
+export type Interview = {
+  id: string;
+  starts_at: string;
+  duration_minutes: number;
+  mode: InterviewMode;
+  location: string | null;
+  video_link: string | null;
+  note: string | null;
+  status: InterviewStatus;
+  applicant_message: string | null;
+  responded_at: string | null;
+  cancel_reason: string | null;
+  cancelled_by: "organisation" | "automatic" | null;
+  created_at: string;
 };

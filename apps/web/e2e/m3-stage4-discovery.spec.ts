@@ -177,7 +177,9 @@ test.describe.serial("M3 Stage 4: discovery", () => {
     await page.getByRole("searchbox", { name: "Search opportunities" }).fill(word);
     await page.getByRole("button", { name: "Search" }).click();
     await page.getByRole("link", { name: new RegExp(title) }).click();
-    await page.getByRole("button", { name: /^Save/ }).click();
+    // Wait for the opportunity page: the results page also has "Save this search" (M3.9.1).
+    await expect(page).toHaveURL(/\/opportunities\/[0-9a-f-]{36}$/);
+    await page.getByRole("button", { name: /^Save(?! this search)/ }).click();
     await expect(page.getByText("Saved to your list. Only you can see it.")).toBeVisible();
 
     await page.goto("/app/talent/jobs");

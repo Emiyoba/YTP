@@ -113,6 +113,7 @@ describe("ApplyForm (M3.5)", () => {
 
 const mine = (over: Partial<MyApplication> = {}): MyApplication => ({
   id: "a1",
+  interviews: [],
   status: "submitted",
   submitted_at: "2026-12-03T08:00:00Z",
   posting: { id: "p1", title: "Solar technician", type: "job", status: "published", organisation: "Copperbelt Solar Ltd" },
@@ -153,6 +154,7 @@ describe("MyApplicationActions (M3.5)", () => {
 
 const review = (over: Partial<ApplicantReview> = {}): ApplicantReview => ({
   id: "a1",
+  interviews: [],
   status: "submitted",
   submitted_at: "2026-12-03T08:00:00Z",
   decided_at: null,

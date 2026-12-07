@@ -11,6 +11,7 @@ use App\Modules\Opportunities\Models\Posting;
 use App\Modules\Opportunities\Models\PostingRevision;
 use App\Modules\Opportunities\Models\PostingSkill;
 use App\Modules\Talent\Support\TermKey;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -224,6 +225,75 @@ class Postings
     }
 
     /** Published postings past their closing date are closed (scheduled every five minutes). */
+    /**
+     * M3.9.2 (D-128): a new draft with the same content, skills and questions; dates cleared. Not for a
+     * posting removed by YTP. Counts towards the open postings limit.
+     */
+    public function copy(User $user, Posting $posting): Posting
+    {
+        if ($posting->moderation_status === Posting::REMOVED) {
+            abort(409, 'This posting was removed by YTP and cannot be copied.');
+        }
+        $skills = PostingSkill::where('posting_id', $posting->id)->orderBy('position')->get()
+            ->map(fn (PostingSkill $s) => $s->skill_id ? ['skill_id' => $s->skill_id] : ['custom_name' => $s->custom_name])->all();
+        $data = collect($posting->only(array_diff((new Posting)->getFillable(), ['opens_on', 'closes_at'])))->all();
+        $data['skills'] = $skills;
+
+        return DB::transaction(function () use ($user, $posting, $data) {
+            $organisation = Organisation::findOrFail($posting->organisation_id);
+            $copy = $this->create($user, $organisation, $data);
+            $this->audit->record('posting.copied', $user, $copy, metadata: ['posting_id' => $copy->id, 'source_posting_id' => $posting->id]);
+
+            return $copy;
+        });
+    }
+
+    /** Whether a closed posting may be reopened now (J5), with the reason when not. */
+    public function reopenRefusal(Posting $posting): ?string
+    {
+        return match (true) {
+            // Past its closing date but not yet swept: closed at the deadline.
+            $posting->status === Posting::PUBLISHED && ! $posting->isOpen() => 'Only a posting closed early can be reopened. Copy this posting to advertise it again.',
+            $posting->status !== Posting::CLOSED => 'Only a closed posting can be reopened.',
+            $posting->closed_reason !== 'by_hand' => 'Only a posting closed early can be reopened. Copy this posting to advertise it again.',
+            $posting->reopen_count > 0 => 'A posting can be reopened only once. Copy this posting to advertise it again.',
+            $posting->closed_at === null || $posting->closed_at->lt(now()->subDays(Posting::REOPEN_DAYS)) => 'A posting can be reopened only within '.Posting::REOPEN_DAYS.' days of closing. Copy this posting to advertise it again.',
+            $posting->moderation_status !== Posting::VISIBLE => 'This posting was hidden or removed by YTP and cannot be reopened.',
+            default => null,
+        };
+    }
+
+    /** M3.9.2 (J5): reopens a posting closed early, once, with a new closing date. Recorded as a terms change. */
+    public function reopen(User $user, Posting $posting, CarbonInterface $closesAt): Posting
+    {
+        return DB::transaction(function () use ($user, $posting, $closesAt) {
+            $organisation = Organisation::whereKey($posting->organisation_id)->lockForUpdate()->firstOrFail();
+            $locked = Posting::whereKey($posting->id)->lockForUpdate()->firstOrFail();
+            if (($refusal = $this->reopenRefusal($locked)) !== null) {
+                abort(409, $refusal);
+            }
+            if ($organisation->isSuspended() || ! $organisation->isVerified()) {
+                abort(409, 'Only a verified organisation that is not suspended can reopen a posting.');
+            }
+            if ($closesAt->isPast() || $closesAt->greaterThan(now()->addDays(Posting::MAX_DAYS_OPEN + 1))) {
+                throw ValidationException::withMessages(['closing_date' => 'The closing date must be in the future and at most '.Posting::MAX_DAYS_OPEN.' days ahead.']);
+            }
+            $open = Posting::where('organisation_id', $organisation->id)->whereIn('status', [Posting::DRAFT, Posting::PUBLISHED])->count();
+            if ($open >= Posting::MAX_OPEN_PER_ORGANISATION) {
+                throw ValidationException::withMessages(['limit' => 'An organisation can have at most '.Posting::MAX_OPEN_PER_ORGANISATION.' draft and published postings. Close or delete some first.']);
+            }
+            $before = $this->termValue($locked->closes_at);
+            $locked->forceFill([
+                'status' => Posting::PUBLISHED, 'closes_at' => $closesAt, 'closed_at' => null, 'closed_reason' => null,
+                'reopened_at' => now(), 'reopen_count' => 1,
+            ])->save();
+            PostingRevision::create(['posting_id' => $locked->id, 'actor_id' => $user->id, 'changes' => ['closes_at' => ['from' => $before, 'to' => $this->termValue($locked->closes_at)]]]);
+            $this->audit->record('posting.reopened', $user, $locked, metadata: ['posting_id' => $locked->id, 'organisation_id' => $locked->organisation_id]);
+
+            return $locked;
+        });
+    }
+
     public function closeExpired(): int
     {
         $count = 0;

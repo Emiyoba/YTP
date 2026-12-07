@@ -8,6 +8,8 @@ use App\Modules\Credits\Models\CreditEntry;
 use App\Modules\Cvs\Models\Cv;
 use App\Modules\Cvs\Models\CvVersion;
 use App\Modules\Documents\Models\Document;
+use App\Modules\Opportunities\Models\JobAlertPreference;
+use App\Modules\Opportunities\Models\SavedSearch;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Models\PaymentRefund;
 use App\Modules\Registry\Models\RegistryAccess;
@@ -114,6 +116,13 @@ class DataExport
                         'balance_after' => $e->balance_after, 'at' => $e->created_at->toIso8601ZuluString(),
                     ])->all(),
             ],
+            // M3.9.1 (D-128): saved searches and whether job alerts go by email.
+            'saved_searches' => SavedSearch::where('user_id', $user->id)->orderBy('created_at')->get()
+                ->map(fn (SavedSearch $s) => [
+                    'name' => $s->name, 'filters' => $s->filters, 'alerts_enabled' => $s->alerts_enabled,
+                    'created_at' => $s->created_at->toIso8601ZuluString(),
+                ])->all(),
+            'job_alert_emails' => JobAlertPreference::find($user->id)?->email_enabled ?? true,
             'registry_access' => RegistryAccess::where('subject_user_id', $user->id)->where('outcome', RegistryAccess::GRANTED)
                 ->whereIn('resource_type', [RegistryAccess::PROFILE, RegistryAccess::DOCUMENT])->orderBy('created_at')->get()
                 ->map(fn (RegistryAccess $a) => [

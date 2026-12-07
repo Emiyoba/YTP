@@ -4,6 +4,7 @@ namespace App\Modules\Opportunities\Services;
 
 use App\Models\User;
 use App\Modules\Opportunities\Models\Application;
+use App\Modules\Opportunities\Models\Interview;
 use App\Modules\Opportunities\Models\OpportunityAppeal;
 use App\Modules\Opportunities\Models\OpportunityModerationAction;
 use App\Modules\Opportunities\Models\Organisation;
@@ -123,6 +124,55 @@ class OpportunityNotifier
             : 'YTP reviewed your request and kept its action.';
         $this->toOwners($organisation, null, new OpportunityNotice('appeal_decided', 'employer', 'Your review request was decided',
             [$text, "Reason: {$appeal->decision_reason}"], "/app/employer/organisations/{$organisation->id}/notices"));
+    }
+
+    /** M3.9.3: a proposed or new interview time, to the applicant (no place or link in the notice: see YTP). */
+    public function interviewProposed(Application $application, Interview $interview, bool $rescheduled): void
+    {
+        $application->loadMissing(['posting.organisation', 'applicant']);
+        $posting = $application->posting;
+        $this->send($application->applicant, new OpportunityNotice('interview_proposed', 'talent',
+            ($rescheduled ? 'New interview time' : 'Interview invitation')." for {$posting->title}",
+            [
+                "{$posting->organisation->name} ".($rescheduled ? 'proposes a new interview time' : 'invites you to an interview')." for {$posting->title}: ".self::when($interview).'.',
+                'Open your application on YTP to see the details, then accept or ask for another time.',
+            ],
+            "/app/talent/jobs/applications/{$application->id}"));
+    }
+
+    /** M3.9.3: the applicant accepted or asked for another time, to the posting's organisation recipients. */
+    public function interviewAnswered(Application $application, Interview $interview): void
+    {
+        $application->loadMissing('posting.organisation');
+        $posting = $application->posting;
+        $text = $interview->status === Interview::ACCEPTED
+            ? 'An applicant accepted the interview on '.self::when($interview)." for {$posting->title}."
+            : 'An applicant asked for another interview time for '.$posting->title.'. Open the application to read the message and propose a new time.';
+        $this->toOwners($posting->organisation, $posting, new OpportunityNotice('interview_answered', 'employer',
+            $interview->status === Interview::ACCEPTED ? "Interview accepted: {$posting->title}" : "Another interview time asked: {$posting->title}",
+            [$text], "/app/employer/organisations/{$posting->organisation_id}/postings/{$posting->id}/applications/{$application->id}"));
+    }
+
+    /** M3.9.3: a cancelled interview, to the applicant (cancelled by the organisation) or to the organisation (withdrawn). */
+    public function interviewCancelled(Application $application, Interview $interview, bool $toApplicant): void
+    {
+        $application->loadMissing(['posting.organisation', 'applicant']);
+        $posting = $application->posting;
+        if ($toApplicant) {
+            $this->send($application->applicant, new OpportunityNotice('interview_cancelled', 'talent', "Interview cancelled: {$posting->title}",
+                ["{$posting->organisation->name} cancelled the interview on ".self::when($interview)." for {$posting->title}.", "Reason: {$interview->cancel_reason}"],
+                "/app/talent/jobs/applications/{$application->id}"));
+
+            return;
+        }
+        $this->toOwners($posting->organisation, $posting, new OpportunityNotice('interview_cancelled', 'employer', "Interview cancelled: {$posting->title}",
+            ['The interview on '.self::when($interview)." for {$posting->title} was cancelled because the applicant withdrew the application."],
+            "/app/employer/organisations/{$posting->organisation_id}/postings/{$posting->id}/applications"));
+    }
+
+    private static function when(Interview $interview): string
+    {
+        return $interview->starts_at->copy()->setTimezone('Africa/Lusaka')->format('l j F Y \a\t H:i').' (Lusaka time)';
     }
 
     public function postingClosed(Posting $posting): void

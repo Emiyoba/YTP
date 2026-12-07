@@ -126,7 +126,7 @@ test.describe.serial("M3 Stage 6: moderation", () => {
     await form.getByLabel("What is wrong?").selectOption("misleading");
     await form.getByLabel(/Details/).fill("The job is not remote; they asked me to come to Ndola.");
     await form.getByRole("button", { name: "Send report" }).click();
-    await expect(page.getByText(/The organisation is not told who reported it/)).toBeVisible();
+    await expect(page.getByText(/Thank you. The YTP team will look at your report/)).toBeVisible();
     await page.context().close();
   });
 

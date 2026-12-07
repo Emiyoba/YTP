@@ -24,6 +24,8 @@ const { PostingActions } = await import("./posting-actions");
 const provinces = [{ id: "p1", slug: "copperbelt", name: "Copperbelt" }];
 const posting = (over: Partial<Posting> = {}): Posting => ({
   id: "j1",
+  reopened_at: null,
+  reopen_refusal: null,
   type: "job",
   title: "Solar technician",
   status: "draft",

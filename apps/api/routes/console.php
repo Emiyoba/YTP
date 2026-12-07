@@ -45,6 +45,11 @@ Schedule::command('ytp:applications-anonymise')->dailyAt('04:00')->withoutOverla
 Schedule::command('ytp:opportunity-reminders')->dailyAt('07:00')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();
 
 /*
+| M3.9.1 (D-128 J1): the daily job alerts, one notice per person with every new match.
+*/
+Schedule::command('ytp:job-alerts')->dailyAt('07:30')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();
+
+/*
 | M4.2 (D-118): pending payments past their expiry time are verified once more, then expired (F12).
 */
 Schedule::command('ytp:expire-payments')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

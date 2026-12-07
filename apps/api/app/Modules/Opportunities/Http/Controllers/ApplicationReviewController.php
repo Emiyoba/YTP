@@ -7,7 +7,9 @@ use App\Modules\Documents\Models\Document;
 use App\Modules\Opportunities\Models\Application;
 use App\Modules\Opportunities\Models\ApplicationEvent;
 use App\Modules\Opportunities\Models\ApplicationNote;
+use App\Modules\Opportunities\Models\Interview;
 use App\Modules\Opportunities\Services\Applications;
+use App\Modules\Opportunities\Services\Interviews;
 use App\Modules\Talent\Http\Requests\SaveTalentProfileRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -98,6 +100,8 @@ class ApplicationReviewController extends Controller
             'documents' => $anonymised ? [] : $a->documents->map(fn (Document $d) => ['id' => $d->id, 'name' => $d->original_name])->values()->all(),
             'cover_note' => $a->cover_note,
             'answers' => $a->answers ?? [],
+            // M3.9.3: interviews, newest first (seen only by the applicant and members who may see the application).
+            'interviews' => Interview::where('application_id', $a->id)->orderByDesc('created_at')->orderByDesc('id')->get()->map(fn (Interview $i) => Interviews::present($i))->values()->all(),
             'history' => $a->events->map(fn (ApplicationEvent $e) => [
                 'status' => $e->to_status, 'by' => $e->actor_kind,
                 'actor' => $e->actor_kind === 'organisation' ? $e->actor?->full_name : null,

@@ -7,6 +7,7 @@ import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/
 import { OrganisationNav } from "@/components/employer/organisation-nav";
 import { PostingActions } from "@/components/employer/posting-actions";
 import { PostingForm } from "@/components/employer/posting-form";
+import { RepostActions } from "@/components/employer/repost-actions";
 import { FormMessage } from "@/components/forms/form-parts";
 import type { Posting } from "@/lib/auth/types";
 import { getPosting } from "@/lib/employer-data";
@@ -57,6 +58,7 @@ async function PostingView({ params }: { params: PageProps<"/app/employer/organi
       <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
         <OrganisationNav id={id} current="postings" />
         <PostingActions organisationId={id} posting={posting} canPublish={result.data.can_publish} />
+        <RepostActions organisationId={id} posting={posting} />
         {editable ? (
           <PostingForm organisationId={id} posting={posting} provinces={provinces?.status === "ok" ? provinces.data.data : []} />
         ) : (

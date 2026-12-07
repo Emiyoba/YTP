@@ -41,6 +41,7 @@ class Applications
         private readonly Postings $postings,
         private readonly Organisations $organisations,
         private readonly OpportunityNotifier $notifier,
+        private readonly Interviews $interviews,
     ) {}
 
     /**
@@ -157,6 +158,7 @@ class Applications
             $from = $locked->status;
             $locked->forceFill(['status' => Application::WITHDRAWN, 'withdrawn_at' => now()])->save();
             $this->event($locked, $from, Application::WITHDRAWN, 'applicant', $applicant);
+            $this->interviews->cancelForApplication($locked, Application::WITHDRAWN); // M3.9.3
             $this->audit->record('application.withdrawn', $applicant, $locked, metadata: ['application_id' => $locked->id]);
 
             return $locked;
@@ -190,6 +192,7 @@ class Applications
             $locked->status = $to;
             if (in_array($to, [Application::SELECTED, Application::UNSUCCESSFUL], true)) {
                 $locked->decided_at = now();
+                $this->interviews->cancelForApplication($locked, $to); // M3.9.3
             }
             $locked->save();
             $this->event($locked, $from, $to, 'organisation', $actor);
@@ -287,6 +290,7 @@ class Applications
                 }
                 DB::table('application_documents')->where('application_id', $id)->delete();
                 ApplicationNote::where('application_id', $id)->delete();
+                DB::table('interviews')->where('application_id', $id)->delete(); // M3.9.3
                 $locked->forceFill([
                     'user_id' => null, 'cv_version_id' => null, 'cv_title' => null, 'cv_content' => null, 'cv_document_id' => null,
                     'cover_note' => null, 'answers' => null, 'profile_snapshot' => null, 'anonymised_at' => now(),

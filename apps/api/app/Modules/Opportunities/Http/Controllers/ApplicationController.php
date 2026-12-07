@@ -10,10 +10,12 @@ use App\Modules\Documents\Support\FileInspector;
 use App\Modules\Opportunities\Models\Application;
 use App\Modules\Opportunities\Models\ApplicationEvent;
 use App\Modules\Opportunities\Models\ApplicationView;
+use App\Modules\Opportunities\Models\Interview;
 use App\Modules\Opportunities\Models\Posting;
 use App\Modules\Opportunities\Models\PostingRevision;
 use App\Modules\Opportunities\Services\Applications;
 use App\Modules\Opportunities\Services\Discovery;
+use App\Modules\Opportunities\Services\Interviews;
 use App\Modules\Talent\Http\Requests\SaveTalentProfileRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -227,6 +229,8 @@ class ApplicationController extends Controller
             'documents' => $a->documents->map(fn (Document $d) => ['id' => $d->id, 'name' => $d->original_name])->values()->all(),
             'cover_note' => $a->cover_note,
             'answers' => $a->answers ?? [],
+            // M3.9.3: interviews, newest first.
+            'interviews' => Interview::where('application_id', $a->id)->orderByDesc('created_at')->orderByDesc('id')->get()->map(fn (Interview $i) => Interviews::present($i))->values()->all(),
             'history' => $a->events->map(fn (ApplicationEvent $e) => ['status' => $e->to_status, 'by' => $e->actor_kind, 'at' => $e->created_at->toIso8601ZuluString()])->values()->all(),
             // "Viewed by Acme Ltd, 3 December": the organisation's name, never the person.
             'views' => $a->views->map(fn (ApplicationView $v) => [

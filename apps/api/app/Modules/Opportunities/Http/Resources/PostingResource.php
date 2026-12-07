@@ -77,6 +77,9 @@ class PostingResource extends JsonResource
             'missing' => array_map(fn (string $f) => ['field' => $f, 'label' => Postings::FIELD_LABELS[$f] ?? $f], $missing),
             'closed_at' => $p->closed_at?->toIso8601ZuluString(),
             'closed_reason' => $p->closed_reason,
+            'reopened_at' => $p->reopened_at?->toIso8601ZuluString(),
+            // M3.9.2 (J5): why the posting cannot be reopened now (null when it can).
+            'reopen_refusal' => $p->effectiveStatus() === Posting::CLOSED ? app(Postings::class)->reopenRefusal($p) : null,
             'revisions' => $p->revisions->map(fn (PostingRevision $r) => [
                 'at' => $r->created_at->toIso8601ZuluString(),
                 'fields' => array_keys($r->changes),

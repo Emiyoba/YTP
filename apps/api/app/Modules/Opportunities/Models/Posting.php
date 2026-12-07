@@ -91,6 +91,9 @@ class Posting extends Model
     /** The closing date can be at most this many days ahead when published or changed. */
     public const MAX_DAYS_OPEN = 180;
 
+    /** M3.9.2 (J5): a posting closed early can be reopened once, within this many days of closing. */
+    public const REOPEN_DAYS = 30;
+
     /** Changes to these after publication are recorded and shown (M3_PLAN §M3.3). */
     public const CORE_TERMS = ['pay_min', 'pay_max', 'pay_period', 'is_paid', 'province_id', 'town', 'work_arrangement', 'employment_type', 'closes_at'];
 
@@ -108,7 +111,7 @@ class Posting extends Model
         return [
             'opens_on' => 'date', 'closes_at' => 'datetime', 'questions' => 'array', 'is_paid' => 'boolean',
             'counts_as_attachment' => 'boolean', 'no_fees_confirmed_at' => 'datetime', 'published_at' => 'datetime',
-            'closed_at' => 'datetime', 'archived_at' => 'datetime', 'openings' => 'integer', 'pay_min' => 'integer',
+            'closed_at' => 'datetime', 'archived_at' => 'datetime', 'reopened_at' => 'datetime', 'reopen_count' => 'integer', 'openings' => 'integer', 'pay_min' => 'integer',
             'pay_max' => 'integer', 'duration_weeks' => 'integer',
         ];
     }

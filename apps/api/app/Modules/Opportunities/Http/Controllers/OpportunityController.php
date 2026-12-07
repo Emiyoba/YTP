@@ -63,6 +63,24 @@ class OpportunityController extends Controller
     }
 
     /** A verified organisation's public page with its open postings; nothing for others (404). */
+    /**
+     * M3.9.4 (D-128 J8): the public sitemap's entries. Open opportunities only (closed ones are left
+     * out so search engines drop them) and the public pages of verified organisations that are not
+     * suspended. Ids and dates only.
+     */
+    public function sitemap(): JsonResponse
+    {
+        $open = $this->discovery->visible()->where('postings.status', Posting::PUBLISHED)->where('postings.closes_at', '>', now())
+            ->orderByDesc('postings.published_at')->limit(5000)->get(['postings.id', 'postings.updated_at']);
+        $organisations = Organisation::where('verification_status', Organisation::VERIFIED)->where('verification_expires_at', '>', now())
+            ->whereNull('suspended_at')->orderBy('created_at')->limit(5000)->get(['id', 'updated_at']);
+
+        return response()->json([
+            'opportunities' => $open->map(fn (Posting $p) => ['id' => $p->id, 'updated_at' => $p->updated_at->toIso8601ZuluString()])->values(),
+            'organisations' => $organisations->map(fn (Organisation $o) => ['id' => $o->id, 'updated_at' => $o->updated_at->toIso8601ZuluString()])->values(),
+        ])->header('Cache-Control', 'public, max-age=900');
+    }
+
     public function organisation(string $organisation): JsonResponse
     {
         $model = Organisation::with(['logo', 'province', 'industry'])->find($organisation);

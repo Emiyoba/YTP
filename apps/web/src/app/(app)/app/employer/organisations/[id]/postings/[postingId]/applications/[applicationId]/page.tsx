@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { AccessDenied, WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
+import { InterviewPanel } from "@/components/applications/interviews";
 import { ApplicantReviewPanel } from "@/components/employer/applicant-review";
 import { FormMessage } from "@/components/forms/form-parts";
 import { getApplicant } from "@/lib/employer-data";
@@ -49,7 +50,10 @@ async function Applicant({ params }: { params: Params["params"] }) {
           </Link>
         }
       />
-      <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
+        {!a.anonymised && (
+          <InterviewPanel base={`/employer/organisations/${id}/postings/${postingId}/applications/${applicationId}`} status={a.status} interviews={a.interviews} />
+        )}
         <ApplicantReviewPanel base={`/employer/organisations/${id}/postings/${postingId}/applications/${applicationId}`} application={a} />
       </div>
     </>

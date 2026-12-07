@@ -2,7 +2,9 @@
 
 use App\Modules\Opportunities\Http\Controllers\ApplicationController;
 use App\Modules\Opportunities\Http\Controllers\ApplicationReviewController;
+use App\Modules\Opportunities\Http\Controllers\InterviewController;
 use App\Modules\Opportunities\Http\Controllers\InvitationController;
+use App\Modules\Opportunities\Http\Controllers\JobAlertController;
 use App\Modules\Opportunities\Http\Controllers\ModerationController;
 use App\Modules\Opportunities\Http\Controllers\NotificationController;
 use App\Modules\Opportunities\Http\Controllers\OpportunityController;
@@ -57,6 +59,10 @@ Route::prefix('employer')->name('api.v1.employer.')
             Route::post('organisations/{organisation}/postings/{posting}/publish', [PostingController::class, 'publish'])->name('postings.publish');
             Route::post('organisations/{organisation}/postings/{posting}/close', [PostingController::class, 'close'])->name('postings.close');
             Route::post('organisations/{organisation}/postings/{posting}/archive', [PostingController::class, 'archive'])->name('postings.archive');
+            // M3.9.2 (D-128): copy, extend and reopen.
+            Route::post('organisations/{organisation}/postings/{posting}/copy', [PostingController::class, 'copy'])->name('postings.copy');
+            Route::post('organisations/{organisation}/postings/{posting}/extend', [PostingController::class, 'extend'])->name('postings.extend');
+            Route::post('organisations/{organisation}/postings/{posting}/reopen', [PostingController::class, 'reopen'])->name('postings.reopen');
         });
     });
 
@@ -89,6 +95,8 @@ Route::get('organisations/{organisation}/logo', [OrganisationController::class, 
 // M3.4 (D-106): public browsing without signing in (D-102 item D4). Never touches young people's profiles.
 Route::middleware('throttle:public-opportunities')->name('api.v1.opportunities.')->group(function () {
     Route::get('opportunities', [OpportunityController::class, 'index'])->name('index');
+    // M3.9.4 (D-128): the entries of the public sitemap (ids and dates only).
+    Route::get('sitemap-entries', [OpportunityController::class, 'sitemap'])->name('sitemap');
     Route::get('opportunities/{posting}', [OpportunityController::class, 'show'])->name('show');
     Route::get('organisations/{organisation}', [OpportunityController::class, 'organisation'])->name('organisation');
 });
@@ -104,6 +112,7 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
 });
 
 Route::pattern('application', '[0-9a-fA-F-]{36}');
+Route::pattern('interview', '[0-9a-fA-F-]{36}');
 
 // M3.5 (D-107): a young person's applications.
 Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.manage'])->name('api.v1.me.applications.')->group(function () {
@@ -116,6 +125,7 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
         Route::post('me/applications/{application}/withdraw', [ApplicationController::class, 'withdraw'])->name('withdraw');
         Route::delete('me/applications/{application}', [ApplicationController::class, 'destroy'])->name('destroy');
         Route::post('me/applications/{application}/files', [ApplicationController::class, 'file'])->name('file');
+        Route::post('me/applications/{application}/interviews/{interview}/answer', [InterviewController::class, 'respond'])->name('interviews.answer');
     });
 });
 
@@ -129,6 +139,9 @@ Route::prefix('employer/organisations/{organisation}/postings/{posting}/applicat
             Route::post('{application}/status', [ApplicationReviewController::class, 'move'])->name('status');
             Route::post('{application}/notes', [ApplicationReviewController::class, 'note'])->name('notes');
             Route::post('{application}/files', [ApplicationReviewController::class, 'file'])->middleware('throttle:organisation-evidence')->name('file');
+            // M3.9.3 (D-128): interviews for shortlisted applications.
+            Route::post('{application}/interviews', [InterviewController::class, 'propose'])->name('interviews.propose');
+            Route::post('{application}/interviews/{interview}/cancel', [InterviewController::class, 'cancel'])->name('interviews.cancel');
         });
     });
 
@@ -180,6 +193,22 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
         ->middleware('throttle:opportunity-reports')->name('talent-invitations.report');
     Route::get('me/profile-views', [TalentDiscoveryController::class, 'views'])->name('profile-views');
 });
+
+// M3.9.1 (D-128): a young person's saved searches and job alerts.
+Route::pattern('savedSearch', '[0-9a-fA-F-]{36}');
+Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.manage'])->name('api.v1.me.saved-searches.')->group(function () {
+    Route::get('me/saved-searches', [JobAlertController::class, 'index'])->name('index');
+    Route::middleware('throttle:talent-profile')->group(function () {
+        Route::post('me/saved-searches', [JobAlertController::class, 'store'])->name('store');
+        Route::patch('me/saved-searches/{savedSearch}', [JobAlertController::class, 'update'])->name('update');
+        Route::delete('me/saved-searches/{savedSearch}', [JobAlertController::class, 'destroy'])->name('destroy');
+        Route::put('me/job-alerts/email', [JobAlertController::class, 'email'])->name('email');
+    });
+});
+
+// M3.9.1: the one-click unsubscribe link in job alert emails (no sign-in; by token).
+Route::post('job-alerts/unsubscribe', [JobAlertController::class, 'unsubscribe'])
+    ->middleware('throttle:public-opportunities')->name('api.v1.job-alerts.unsubscribe');
 
 // M3.8 (D-113): the signed-in person's own notifications, one list per workspace.
 Route::middleware(['auth:sanctum', 'active', 'verified'])->name('api.v1.me.notifications.')->group(function () {

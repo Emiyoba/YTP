@@ -15,6 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { adminGet } from "@/lib/auth/admin-data";
 import { hasPermission } from "@/lib/auth/routing";
 import { getSession } from "@/lib/auth/session";
+import { jobPostingJsonLd, jsonLdText, siteUrl } from "@/lib/job-alerts";
 import { employmentText, getOpportunity, payText, placeText } from "@/lib/opportunities";
 import { formatDayLusaka, isClosingSoon, isNew, postedText } from "@/lib/opportunity-time";
 import { formatDay } from "@/lib/organisations";
@@ -61,9 +62,12 @@ async function OpportunityView({ params }: { params: Promise<{ id: string }> }) 
     ["Posted", o.published_at ? formatDayLusaka(o.published_at) : null],
     ["Closing date", o.closing_date ? `${formatDay(o.closing_date)} (end of the day)` : null],
   ];
+  // M3.9.4 (D-128 J8): Google job-listing data, for open opportunities only.
+  const jsonLd = jobPostingJsonLd(o, siteUrl());
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-8 sm:px-6">
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />}
       <p>
         <Link href="/opportunities" className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-2">
           All opportunities

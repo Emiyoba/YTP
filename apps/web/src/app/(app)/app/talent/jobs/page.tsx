@@ -37,6 +37,9 @@ export default function TalentJobsPage() {
           <Link href="/opportunities" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
             Browse all
           </Link>
+          <Link href="/app/talent/jobs/alerts" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
+            Job alerts
+          </Link>
         </form>
         <Suspense fallback={<WorkspaceLoading />}>
           <Invitations />

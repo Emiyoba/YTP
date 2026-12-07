@@ -12,7 +12,9 @@ use App\Modules\Opportunities\Services\Organisations;
 use App\Modules\Opportunities\Services\Postings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * An organisation's postings in the Employer workspace (M3.3, D-105). Every member sees them; owners
@@ -91,6 +93,48 @@ class PostingController extends Controller
         $this->postings->assertCanManage($member, $model);
 
         return response()->json(['data' => $this->present($request, $member, $this->postings->close($request->user(), $model))]);
+    }
+
+    /** M3.9.2: a new draft from this posting (any member who may manage it). */
+    public function copy(Request $request, string $organisation, string $posting): JsonResponse
+    {
+        [$member, $model] = $this->postings->find($request->user(), $organisation, $posting);
+        $this->postings->assertCanManage($member, $model);
+        $copy = $this->postings->copy($request->user(), $model);
+
+        return response()->json(['data' => $this->present($request, $member, $copy)], 201);
+    }
+
+    /** M3.9.2: a later closing date for an open posting (recorded as a terms change). */
+    public function extend(Request $request, string $organisation, string $posting): JsonResponse
+    {
+        [$member, $model] = $this->postings->find($request->user(), $organisation, $posting);
+        $this->postings->assertCanManage($member, $model);
+        $closesAt = $this->closingDate($request);
+        if (! $model->isOpen()) {
+            abort(409, 'Only an open posting can be extended. A posting closed early can be reopened.');
+        }
+        if ($closesAt->lessThanOrEqualTo($model->closes_at)) {
+            throw ValidationException::withMessages(['closing_date' => 'Choose a date later than the current closing date.']);
+        }
+
+        return response()->json(['data' => $this->present($request, $member, $this->postings->update($request->user(), $model, ['closes_at' => $closesAt]))]);
+    }
+
+    /** M3.9.2 (J5): reopens a posting closed early, once, within 30 days. */
+    public function reopen(Request $request, string $organisation, string $posting): JsonResponse
+    {
+        [$member, $model] = $this->postings->find($request->user(), $organisation, $posting);
+        $this->postings->assertCanManage($member, $model);
+
+        return response()->json(['data' => $this->present($request, $member, $this->postings->reopen($request->user(), $model, $this->closingDate($request)))]);
+    }
+
+    private function closingDate(Request $request): Carbon
+    {
+        $data = $request->validate(['closing_date' => ['required', 'date_format:Y-m-d']]);
+
+        return Carbon::parse($data['closing_date'], SavePostingRequest::TIMEZONE)->endOfDay()->utc();
     }
 
     public function archive(Request $request, string $organisation, string $posting): JsonResponse

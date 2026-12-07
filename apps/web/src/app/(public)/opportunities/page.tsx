@@ -4,9 +4,13 @@ import { Suspense } from "react";
 
 import { FormMessage } from "@/components/forms/form-parts";
 import { OpportunityCard } from "@/components/opportunities/opportunity-card";
+import { SaveSearchForm } from "@/components/opportunities/save-search-form";
 import { OpportunitySearchForm } from "@/components/opportunities/search-form";
 import { PageHero } from "@/components/site/page-hero";
 import { first } from "@/lib/auth/admin-data";
+import { hasPermission } from "@/lib/auth/routing";
+import { getSession } from "@/lib/auth/session";
+import { filtersFromValues, suggestName } from "@/lib/job-alerts";
 import { SEARCH_KEYS as KEYS, apiQuery, pageQuery, searchOpportunities } from "@/lib/opportunities";
 
 export const metadata: Metadata = { title: "Opportunities" };
@@ -20,6 +24,10 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
   const filtered = KEYS.some((k) => k !== "page" && values[k]);
   const page = result.status === "ok" ? result.data.meta : null;
   const link = (n: number) => `/opportunities${pageQuery({ ...values, page: String(n) })}`;
+  // M3.9.1: young people save the search (and may turn on alerts); signed-out visitors are invited to sign in.
+  const session = await getSession();
+  const youth = session.status === "authenticated" && hasPermission(session.user, "talent.profile.manage");
+  const saved = filtersFromValues(values);
 
   return (
     <>
@@ -31,6 +39,17 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
       <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[18rem_1fr] lg:items-start">
         <aside aria-label="Filters" className="lg:sticky lg:top-20">
           <OpportunitySearchForm values={values} filters={filters} />
+          <div className="mt-4">
+            {youth ? (
+              <SaveSearchForm filters={saved} defaultName={suggestName(saved)} />
+            ) : session.status !== "authenticated" ? (
+              <p className="text-sm">
+                <Link href={`/login?next=${encodeURIComponent(`/opportunities${pageQuery(values)}`)}`} className="inline-flex min-h-11 items-center text-primary underline underline-offset-2">
+                  Sign in to save this search and get job alerts
+                </Link>
+              </p>
+            ) : null}
+          </div>
         </aside>
         <div className="min-w-0 space-y-6">
         {result.status === "invalid" ? (
