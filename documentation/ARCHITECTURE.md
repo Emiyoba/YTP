@@ -264,7 +264,20 @@ account. `M3SecurityTest` reads the M3 routes from the route table and checks ea
 and wrong-permission callers, cross-organisation 404s, and the duplicate, last-owner and closing-time
 races.
 
-## 5. Financial architecture — Planned (M4–M6)
+## 5. Financial architecture — In progress (M4, `M4_PLAN.md`); M5–M6 planned
+
+**Built in M4.1** (D-117; module `app/Modules/Payments`): money as `Money` (whole minor units,
+`ZMW` or `USD` only, F2); `PaymentStatus` (only pending moves, to a final status) and
+`RefundStatus`; the `PaymentGateway` interface (`name`, `initiate`, `verify`, `refund`,
+`parseWebhook`) with normalised results (`PaymentResult`, `RefundResult`, `GatewayEvent`) and safe
+error codes. A timeout gives an *uncertain pending* result, never a failure. `FakeGateway` keeps its
+"provider side" in the cache, simulates nine scenarios (success, failure, pending, cancel, expire,
+timeout, wrong amount, wrong currency, late success), refunds (idempotent per refund id, never more
+than paid), and HMAC-signed callbacks checked for signature and a 5-minute time window. It runs only
+when `APP_ENV` is `local` or `testing`; the API refuses to boot with `PAYMENT_GATEWAY=fake` anywhere
+else, and with no gateway configured payments are unavailable. Only gateway folders and
+`PaymentsServiceProvider` may name a provider (`PaymentProviderIsolationTest`). The tables below are
+the plan's indicative design; M4_PLAN §4 has the current table list.
 
 Two **separate** ledgers that link only by reference:
 

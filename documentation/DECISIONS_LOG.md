@@ -2669,3 +2669,45 @@ Records how stage M3.8 implements M3_PLAN §M3.8 and where it is more specific t
      changes or committing;
    - the code and the working tree are kept clean; one stage at a time;
    - **one report** at the end of all the stages.
+
+### D-117 — M4.1 implementation record (payment domain, gateway interface, FakeGateway)
+**Date:** 2026-12-07 · **Status:** Proposed (implementation record; acceptance in the final M4 report, D-116)
+Records how stage M4.1 implements M4_PLAN §M4.1 and where it is more specific than the plan.
+1. **No database change in M4.1.** The payment record, its guards and its history are created with
+   the payments tables in M4.2. M4.1 is code and configuration only.
+2. **Module** `app/Modules/Payments`:
+   - `Support\Money`: whole minor units, `ZMW` and `USD` only (F2), never negative; display as
+     `K50.00` or `US$3.00` without floating point.
+   - `Support\PaymentStatus` (pending, succeeded, failed, cancelled, expired) and
+     `Support\RefundStatus` (pending, succeeded, failed): only pending moves, to a final status.
+   - `Gateway\PaymentGateway`: `name`, `initiate`, `verify`, `refund`, `parseWebhook`, with
+     `PaymentRequest`, `PaymentResult`, `RefundRequest`, `RefundResult`, `GatewayEvent`, and
+     `GatewayException` (stable error code plus a message safe to show), `InvalidWebhook` and
+     `PaymentsUnavailable`.
+   - A timeout or unclear provider answer is an **uncertain pending** result, never a failure.
+3. **FakeGateway** (`Gateways\Fake`):
+   - its "provider side" lives in the cache (one day), as a real provider's lives outside YTP;
+   - the provider reference is `FAKE-<payment id>`, so starting the same payment again returns the
+     same reference and never a second charge; different details for the same payment are refused;
+   - nine scenarios: success, failure, stays pending, cancel, expire, timeout (then found),
+     wrong amount (+K1.00), wrong currency, late success (pending at the first verification);
+   - refunds of successful payments only, idempotent per refund id, partial, never more than paid
+     and in the payment's currency; a `refund_fail` option simulates a declined refund;
+   - callbacks signed with HMAC-SHA256 over `time.body` (header `X-Fake-Gateway-Signature`,
+     `t=…,v1=…`), refused when missing, forged, tampered, more than 5 minutes off, or unreadable.
+     Repeated event ids are deduplicated by the ledger (M4.2).
+4. **Where it runs (F8):** only when `APP_ENV` is `local` or `testing` (browser tests run as
+   `local`). The gateway refuses to construct anywhere else, and the API refuses to boot with
+   `PAYMENT_GATEWAY=fake` in another environment. `PAYMENT_GATEWAY` defaults to `fake` in local and
+   testing and to none elsewhere; with none, payments are unavailable. The callback secret is
+   `PAYMENT_FAKE_SECRET` or, when unset, derived from `APP_KEY`.
+5. **Provider isolation:** `PaymentProviderIsolationTest` fails if any file outside the gateway
+   folders and `PaymentsServiceProvider` names a provider implementation. It caught a doc comment
+   naming the test gateway during development.
+6. **Found during development:** the new provider was listed in `bootstrap/providers.php` without its
+   `use` line, and Laravel skipped it silently; the binding test caught it before commit.
+7. **Tests:** 36 new tests (unit: money, statuses, every FakeGateway scenario, refunds, signed
+   callbacks; feature: gateway configuration and production refusal; architecture: provider
+   isolation). Full API suite 824 passed (6,407 assertions); Pint clean; `ytp` and `ytp_e2e`
+   unchanged (fingerprints and `ytp_test` identity before and after, evidence `m41-full-*` in
+   `D:/Xampp/ytp-backups/evidence`). No web or browser change in M4.1.

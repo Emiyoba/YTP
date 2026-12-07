@@ -80,6 +80,10 @@ The phase numbers in brackets show where each part of the outline went.
 
 ### M4.1 Payment domain, gateway interface and FakeGateway
 
+> **Implementation (2026-12-07):** M4.1 is built as code only, with no database change: the payment
+> record, its database guards and its history are created in M4.2, which owns the payments tables.
+> How M4.1 implements this subsection is recorded in D-117.
+
 - **Payment record:** id, account owner (user), unique human-readable reference (for example
   `YTP-PAY-2026-000123`), purpose (`credit_purchase` in M4; more purposes later), amount in minor
   units, currency, provider, provider reference, status, idempotency key, and the times it was

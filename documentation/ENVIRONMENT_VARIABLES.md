@@ -75,6 +75,8 @@ When the web app runs in Docker, `docker-compose.yml` sets these instead.
 | `REDIS_TIMEOUT`, `REDIS_READ_TIMEOUT` | defaults 2 s / 5 s | No | Optional |
 | `FILESYSTEM_DISK` | `local` | No | S3 disks are `s3-private` and `s3-public` |
 | `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | `smtp`, `no-reply@ytp.local`, … | No | |
+| `PAYMENT_GATEWAY` | unset (defaults to `fake` when `APP_ENV` is `local` or `testing`) | No | M4 (D-115). `fake` is the test gateway; the API refuses to start with it in any other environment (F8). Empty elsewhere: payments unavailable. No live provider until approved (D-013) |
+| `PAYMENT_FAKE_SECRET` | unset | **Yes** | Signs test-gateway callbacks (32+ characters); when unset, derived from `APP_KEY` |
 
 ### Injected by `docker-compose.yml` (from the root `.env`; do not set in `apps/api/.env`)
 
