@@ -2932,3 +2932,47 @@ Records how stage M4.5 implements M4_PLAN §M4.5 (F5, F7, F14) and where it is m
    additions. Users and role assignments unchanged; nobody holds the new role. Roles and permissions
    identical to the tested `ytp_test`; columns, constraints, triggers and indexes of the three new
    tables identical too. `ytp_e2e` receives it with the browser-test run.
+
+### D-122 — M4.6 implementation record (web screens)
+**Date:** 2026-12-07 · **Status:** Proposed (implementation record; acceptance in the final M4 report, D-116)
+Records how stage M4.6 implements M4_PLAN §M4.6 and where it is more specific.
+1. **Feature switch in the screens (F10):** the signed-in user response (`GET me`) now says whether
+   the payment screens are on (`features.payments`). The Talent sidebar shows **Credits and
+   payments** (just before Account Settings) and the Employer home shows a link only when it is on;
+   the wallet addresses answer "not found" when it is off, as the API does.
+2. **Talent and Employer workspaces** (shared components): the wallet (balance; what credits are and
+   are not; credit history labelled Purchase, Award, Used, Given back, Reversal, Adjustment, with the
+   balance after each; payments), buying credits (the person chooses the country they pay from,
+   suggested but never decided by YTP; prices in kwacha for Zambia and US dollars elsewhere, exactly
+   as the API gives them; a confirmation that credits are non-refundable; a fresh idempotency key per
+   attempt), and the payment status page (Being verified, Successful, Failed, Cancelled, Expired, with
+   the API's own message). While a payment is being verified the page asks the provider again every
+   8 seconds for 2 minutes (under the limit of 10 a minute) and offers "Check again". "Successful"
+   appears only when the API says so.
+3. **YTP Administration → Finance** (Finance Officer and Super Administrator; each page behind its own
+   permission, and the API checks again): payment search; payment detail with history, refunds and
+   the "Request a refund" (error reasons only) and "Record a bank or provider reversal" forms; a
+   person's credits with the award or adjustment request form (only the kinds the staff member may
+   request); requests to approve, where decision forms appear only on someone else's request (the
+   API now says `you_requested`) and a requester may cancel their own award or adjustment; and
+   reconciliation (last run, run now, open, resolved and cleared findings, resolve with a note).
+4. **Browser-test run:** `compose.e2e.yml` switches the payment features on for the isolated run only,
+   and `run-e2e-isolated.ps1` creates the test credit packages on `ytp_e2e` after seeding. The M2
+   layout test now expects the ninth sidebar item, which appears because the switch is on there.
+5. **Tests:** web unit tests for the switch, the sidebar item, labels and keys (290 web unit tests
+   pass); API tests for `features.payments` and `you_requested` (898 API tests pass, 7,019
+   assertions). Browser test `m4-payments.spec.ts`: a kwacha purchase (US dollars offered for
+   another country) confirmed before "Successful" shows and delivered to the balance; a refund
+   requested by one finance officer and approved by another, taking the credits back; an award
+   the same way; reconciliation run; axe on every new screen and 44 px targets at 390 px.
+6. **Browser runs** (isolated `ytp_e2e`; backup `ytp_e2e-before-m46-e2e-20261207T131938Z.dump`, SHA-256
+   `0c5fe3b6…88ad`, verified, dbname `ytp_e2e`, 580 entries): the run applied the four M4 migrations
+   (`400100`–`400400`, batch 14) and the role sync, and created the test packages. Full suite: 109
+   passed, 2 failed: the M4 test expected the buy page's wording on the wallet (test corrected), and
+   the M3 Stage 6 moderation test found its report list empty once; on the re-run of both specs all 6
+   passed except the last M4 check ("Award" also matched the award's reason; made exact). Final M4
+   spec run: 3 passed. The API was switched back to `ytp` after every run. Evidence `m46-e2e*.txt`.
+7. **Owner request (2026-12-07):** after M4.7 is complete, and before anything later, build the four
+   deferred M3.9 items: job alerts from saved searches, reposting and extending postings, interview
+   scheduling, and Google job-listing data. A short M3.9 plan will be written for approval first; D-116
+   covers only M4.1–M4.7.

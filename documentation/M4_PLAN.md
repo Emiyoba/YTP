@@ -240,6 +240,10 @@ The phase numbers in brackets show where each part of the outline went.
 
 ### M4.6 Web screens
 
+> **Implementation (2026-12-07):** M4.6 is built: wallet, buying credits and payment status in the
+> Talent and Employer workspaces (only while the switch is on) and the Finance pages in YTP
+> Administration. Details in D-122.
+
 - **Talent and Employer workspaces** (only when the feature switch is on, F10): a wallet (balance,
   what credits are and are not, history labelled purchase, award, use, refund, reversal,
   adjustment), payment history, buying a credit package, and payment status screens (being
