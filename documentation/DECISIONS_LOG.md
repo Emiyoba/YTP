@@ -3131,3 +3131,18 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    guard trigger, and `credit_packages_guard` is on `credit_packages`; RBAC diff shows only
    `credits.prices.manage` added to `finance_officer` and `super_admin` (permissions 28 → 29); users 3 → 3,
    packages 0 → 0; audit 1,355 → 1,356 (the expected `rbac.synced` entry). Evidence `m48-ytp-*`.
+
+### D-128 — M3.9 plan accepted with the recommended choices; build to one report (product owner, 2026-12-07)
+**Date:** 2026-12-07 · **Status:** Accepted (product owner's instruction)
+1. The product owner asked: "Start writing, approve recommended steps, commit follow the rules and give
+   report once you are done with M3.9." `M3_9_PLAN.md` is written and accepted with the recommended
+   option for every choice J1 to J8 (section 5): one daily alert notice per person; alerts off until turned
+   on; one-click unsubscribe and an email switch; no repeats and limits of 10 saved searches and 5 with
+   alerts; reopening only for postings closed early by hand, once, within 30 days; the applicant accepts
+   an interview or asks for another time; no calendar files in this stage; structured data for open
+   postings only.
+2. **Scope of the approval:** building M3.9.1 to M3.9.4 and the tests without stopping, committing
+   under the project rules, and one report at the end. Migrations reach `ytp_test` and `ytp_e2e` (after a
+   backup) with the test runs.
+3. **Not covered:** applying the M3.9 migrations to `ytp`. The instruction does not name migration files,
+   so the D-085 gates apply (inspection, backup approval, approval naming the files) after the report.
