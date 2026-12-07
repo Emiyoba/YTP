@@ -2642,3 +2642,8 @@ Records how stage M3.8 implements M3_PLAN §M3.8 and where it is more specific t
 4. **A read-only readiness inspection** found no existing payment, credit or currency code and no
    country on accounts or organisations (M4_PLAN §1).
 5. **Nothing is built** until the plan and section 5 are accepted.
+6. **Update 2026-12-07, F5 decided by the product owner:** credits are non-refundable, spent or
+   not, and every purchase screen says so. Staff refund payment errors only (double charge,
+   credits not deliverable, unauthorised payment) with two-person approval; bank or provider
+   reversals take back the credits left, never below zero, with any shortfall left to staff.
+   M3.9 ideas (job alerts, reposting, interviews, search listing) are for a future milestone.

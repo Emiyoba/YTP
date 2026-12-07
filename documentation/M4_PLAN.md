@@ -184,12 +184,18 @@ The phase numbers in brackets show where each part of the outline went.
 
   Closing the browser, refreshing, a late callback or a repeated confirmation cannot issue credits
   twice.
-- **Refunds and reversals** (`payment_refunds`): a refund is requested, approved by a second
-  person (M4.5), sent through the gateway and recorded with its outcome. When the money refund
-  is confirmed, the credits from that purchase are reversed by a new journal, and the originals
-  are kept. **Credits already spent (F5, recommended):** only the unspent part of the purchase
-  can be refunded automatically; a refund beyond that needs a recorded staff exception. The
-  balance never goes below zero.
+- **Credits are non-refundable (F5, owner's choice 2026-12-07).** People cannot ask for money
+  back for credits they have bought, spent or not. Every purchase screen says so before payment:
+  "Credits are non-refundable and have no cash value." There is no refund request for users.
+- **Refunds of payment errors only** (`payment_refunds`): a double charge, a payment whose credits
+  cannot be issued because of a fault on YTP's side, or a payment the account owner did not make.
+  A Finance Officer requests the refund, a second person approves it (M4.5), it is sent through
+  the gateway and recorded with its outcome. When the money refund is confirmed, any credits from
+  that payment are taken back by a new reversal journal, and the originals are kept.
+- **Reversals forced by the bank or provider** (for example a card chargeback or a mobile money
+  reversal): the credits still left from that payment are taken back; the balance never goes below
+  zero; any shortfall is recorded as a reconciliation finding for staff to decide (for example
+  pausing purchases on that account).
 
 ### M4.5 Finance administration, two-person adjustments and reconciliation
 
@@ -206,7 +212,8 @@ The phase numbers in brackets show where each part of the outline went.
   never see provider payloads or anything a person did not give YTP.
 - **Reconciliation** (daily job and on demand): successful payments without credits; credits
   without a valid source; duplicate issues; account balances that differ from their entries;
-  pending payments past expiry; flagged mismatches; reversals without an original. Findings are
+  pending payments past expiry; flagged mismatches; reversals without an original; shortfalls left
+  by bank or provider reversals (F5). Findings are
   stored and listed for staff; repairs go through the two-person adjustment flow, never silent
   edits. When a real gateway is added, its settlement reports are reconciled the same way.
 
@@ -270,7 +277,7 @@ The phase numbers in brackets show where each part of the outline went.
 | F2 | Currency | **ZMW for people in Zambia, USD outside Zambia**, decided by the billing country confirmed at checkout (prefilled, never enforced by location alone). Fixed prices per currency, no automatic conversion. Ask an accountant whether charging Zambian residents only in ZMW is required (we recommend it either way) |
 | F3 | Prices and packages | Owner sets them before any live gateway. M4 uses test packages only and shows no prices publicly |
 | F4 | Expiry | Credits do not expire in M4. Any expiry needs its own approved policy |
-| F5 | Refund when credits are already spent | Refund only the unspent part automatically; anything more needs a recorded staff exception; the balance never goes negative |
+| F5 | Refunds | **Decided by the product owner (2026-12-07):** credits are non-refundable, spent or not, and this is shown before every purchase. Staff refund payment errors only (double charge, credits not deliverable, unauthorised payment), with two-person approval, taking back any credits from that payment. A bank or provider reversal takes back the credits left; the balance never goes negative; any shortfall goes to staff. A lawyer should check the "non-refundable" wording before any live gateway |
 | F6 | Credits ledger design | Double-entry, append-only, row-locked balances (as already sketched in ARCHITECTURE §5), rather than a single table with balances before and after |
 | F7 | Who administers finance | New YTP Finance Officer role plus Super Administrator; two-person control for refunds, adjustments and awards |
 | F8 | FakeGateway | Local, testing and browser-test environments only; the app refuses to start with it in production; always labelled "Test payment, no real money" |
