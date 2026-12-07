@@ -2274,7 +2274,7 @@ the four extras the owner chose. No database change.
     - **Databases:** no migration.
 
 ### D-110 — M3.6 implementation record (reporting and moderation)
-**Date:** 2026-12-04 · **Status:** Proposed (implementation record, for product-owner acceptance)
+**Date:** 2026-12-04 · **Status:** Accepted (product owner, 2026-12-07, D-114)
 Records how stage M3.6 implements M3_PLAN §M3.6 and where it is more specific than the plan.
 1. **Data (migration 900600).**
    - `postings.moderation_status`: visible, hidden (reversible) or removed.
@@ -2400,7 +2400,7 @@ How it is applied:
    production.
 
 ### D-112 — M3.7 implementation record (employer talent discovery, consented profiles only)
-**Date:** 2026-12-04 · **Status:** Proposed (implementation record; acceptance in the final M3 report, D-111)
+**Date:** 2026-12-04 · **Status:** Accepted (product owner, 2026-12-07, D-114)
 Records how stage M3.7 implements M3_PLAN §M3.7 and where it is more specific than the plan.
 1. **New consent version (M3_PLAN §0 point 4, item D7).**
    - `employer_discovery` version 2: "Let verified employers on YTP find my profile". It names
@@ -2498,7 +2498,7 @@ Records how stage M3.7 implements M3_PLAN §M3.7 and where it is more specific t
       - all existing consent records on `ytp` are for version 1, so no profile there is findable
         until its owner agrees to version 2 (item 1).
 ### D-113 — M3.8 implementation record (notifications, security suite and completion)
-**Date:** 2026-12-06 · **Status:** Proposed (implementation record; acceptance in the final M3 report, D-111)
+**Date:** 2026-12-06 · **Status:** Accepted (product owner, 2026-12-07, D-114)
 Records how stage M3.8 implements M3_PLAN §M3.8 and where it is more specific than the plan.
 1. **Data (migration 900800).** Laravel's `notifications` table (UUID id, type, the person, `data`
    as JSONB, read time). Each row's data holds the workspace (`talent` or `employer`), a title, a
@@ -2606,3 +2606,24 @@ Records how stage M3.8 implements M3_PLAN §M3.8 and where it is more specific t
         entries unchanged;
       - the `notifications` table is identical to the tested `ytp_e2e`.
     - Documentation backup before committing: `docs-before-m38-commit-20261206T205647Z.tar.gz`.
+
+### D-114 — M3 formally accepted; M3 complete
+**Date:** 2026-12-07 · **Status:** Accepted (product owner)
+1. **The final M3 report (D-111) is accepted.** This accepts the implementation records D-110
+   (M3.6), D-112 (M3.7, including the `employer_discovery` consent version 2 wording) and D-113
+   (M3.8). With D-103 to D-109 already accepted, stages M3.1 to M3.8 are all accepted.
+2. **Evidence** (final code `060b56e`, evidence commit `87eea73`):
+   - **API:** 788 tests passed on `ytp_test`; Pint clean.
+   - **Web:** lint, typecheck, 286 tests and the production build pass.
+   - **Browser:** 112 of 112 on `ytp_e2e`, run in four groups.
+   - **Data:** migrations 900600, 900700 and 900800 are applied to `ytp` with the D-085
+     safeguards (D-110, D-112, D-113).
+3. **M3 (Jobs and Internships) is complete.**
+4. **Still open (not built, for a later plan):**
+   - the personal data download does not include applications, invitations, profile views or
+     notifications (D-113 item 9);
+   - notification emails cannot be turned off; notices are in English only (D-113 item 9);
+   - a legal review of the consent version 2 wording is recommended before production use;
+   - the earlier open items (D-027 retention; D-093 item 4 and D-097 item 4) still apply.
+5. **The standing approval D-111 has ended.** Nothing beyond M3 starts, and no change is made to
+   `ytp`, until the product owner approves it (D-085 gates apply again).
