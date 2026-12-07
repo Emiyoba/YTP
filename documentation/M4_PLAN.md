@@ -118,6 +118,10 @@ The phase numbers in brackets show where each part of the outline went.
 
 ### M4.2 Payments ledger and payment APIs
 
+> **Implementation (2026-12-07):** M4.2 is built (migration `400100`). Starting a payment over the
+> API arrives with credit packages in M4.4, so that the amount always comes from a server-side
+> price; the ledger itself is built and tested here. Details in D-118.
+
 - **Tables:** `payments` (current state), `payment_events` (append-only history: initiated, sent
   to gateway, gateway response, callback received, verified, succeeded, failed, cancelled,
   expired, flagged, refund events). Provider callbacks are deduplicated by a unique

@@ -16,3 +16,4 @@ require app_path('Modules/Documents/routes.php');
 require app_path('Modules/Cvs/routes.php');
 require app_path('Modules/Registry/routes.php');
 require app_path('Modules/Opportunities/routes.php');
+require app_path('Modules/Payments/routes.php');

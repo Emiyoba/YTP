@@ -43,3 +43,8 @@ Schedule::command('ytp:applications-anonymise')->dailyAt('04:00')->withoutOverla
 | verifications expiring soon), each reminder sent once.
 */
 Schedule::command('ytp:opportunity-reminders')->dailyAt('07:00')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();
+
+/*
+| M4.2 (D-118): pending payments past their expiry time are verified once more, then expired (F12).
+*/
+Schedule::command('ytp:expire-payments')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

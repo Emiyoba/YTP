@@ -2711,3 +2711,53 @@ Records how stage M4.1 implements M4_PLAN §M4.1 and where it is more specific t
    isolation). Full API suite 824 passed (6,407 assertions); Pint clean; `ytp` and `ytp_e2e`
    unchanged (fingerprints and `ytp_test` identity before and after, evidence `m41-full-*` in
    `D:/Xampp/ytp-backups/evidence`). No web or browser change in M4.1.
+
+### D-118 — M4.2 implementation record (payments ledger and payment APIs)
+**Date:** 2026-12-07 · **Status:** Proposed (implementation record; acceptance in the final M4 report, D-116)
+Records how stage M4.2 implements M4_PLAN §M4.2 and where it is more specific than the plan.
+1. **Migration** `2026_12_07_400100_create_payments.php`:
+   - `payments`: owner, reference `YTP-PAY-<year>-<6+ digits>` (from a sequence owned by the table),
+     purpose (`credit_purchase` only), amount (> 0, minor units), currency (`ZMW`/`USD`), provider and
+     provider reference (unique together, set once), status, idempotency key (unique per owner and
+     purpose, 8–100 characters), error code, flag and reason, `details` (what was bought, fixed),
+     expiry and one time column per final status (each tied to its status by a CHECK);
+   - `payment_events`: append-only history (initiated, gateway_response, gateway_error,
+     verification, callback, status_changed, flagged, ignored), each provider event id once;
+   - guards: a payment starts pending, unflagged and owned; details, amount, reference and owner
+     never change; only pending moves, never back; a final payment never changes; a flag stays;
+     nothing is deleted. The one change always allowed clears the owner when an account is deleted
+     (F13): the record and its history stay, without the person.
+2. **Ledger** (`Services\PaymentLedger`):
+   - `start` creates the payment and its first event in a transaction, then calls the provider
+     outside it. The same key returns the same payment without calling the provider again; the same
+     key for a different amount or purchase is refused (`PaymentConflict`). A provider refusal fails
+     the payment with its error code (no money was taken).
+   - `apply` settles a payment under a row lock: each provider event id is recorded once
+     (`duplicate`); an answer about a final payment is recorded and changes nothing (`ignored`); a
+     success is accepted only when amount and currency match, otherwise the payment is **flagged**
+     (stays pending, issues nothing, never succeeds automatically, skipped by expiry) for staff.
+   - **A late success after YTP expired a payment** is recorded as an `ignored` event marked
+     `late_success`, for reconciliation (M4.5): money may have been taken, and staff refund it as a
+     payment error (F5).
+   - `expireStale` (`ytp:expire-payments`, every five minutes) verifies once more, then expires
+     with `expired_unconfirmed` (F12).
+3. **APIs:** `GET me/payments`, `GET me/payments/{id}` (with a plain history: started and the final
+   status), `POST me/payments/{id}/verify` (10 a minute); own payments only, others 404; no
+   idempotency key, provider reference or flag details are shown, and a flagged payment shows as
+   "being checked". `POST payments/callbacks/{provider}` has no session, answers only for the
+   configured provider, refuses unauthentic callbacks with 400 and is limited to 300 a minute per
+   address.
+4. **Starting a payment over the API arrives with credit packages (M4.4).** The plan listed it in
+   M4.2, but the amount must come from a server-side package price, never the browser (D-012), and
+   packages are M4.4. The ledger's `start` is built and tested now.
+5. **Switch (F10):** `PAYMENTS_USER_FEATURES` (on in API tests, off by default elsewhere). Off, the
+   person's payment routes answer 404 to signed-in people; signed-out callers get 401 first,
+   because Laravel runs authentication before other middleware. Callbacks do not depend on it.
+6. **Found during development:** `migrate:fresh` drops tables but not free-standing sequences, so
+   the reference sequence is owned by `payments.reference`; empty `details` were stored as a JSON
+   list until cast to an object.
+7. **Tests:** 20 new tests (ledger with every scenario, idempotency, flags, expiry and late
+   success, callbacks once and refused when unauthentic; database guards including account
+   deletion; the API with ownership, switch and rate limit). Full API suite 844 passed
+   (6,576 assertions); Pint clean; `ytp` and `ytp_e2e` unchanged by the runs (evidence `m42-full-*`).
+   No web change in M4.2.

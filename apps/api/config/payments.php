@@ -11,6 +11,11 @@ return [
     // documentation and sandbox credentials only.
     'gateway' => env('PAYMENT_GATEWAY', in_array(env('APP_ENV', 'production'), ['local', 'testing'], true) ? 'fake' : null),
 
+    // F10: the person's payment and wallet features (routes and screens). Off on the development
+    // database and in production until a live gateway and something to spend credits on exist; on in
+    // API tests and in the isolated browser-test run.
+    'user_features' => (bool) env('PAYMENTS_USER_FEATURES', env('APP_ENV') === 'testing'),
+
     // A pending payment is verified one last time and then expired after this many minutes (F12).
     'pending_expiry_minutes' => 30,
 

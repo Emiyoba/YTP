@@ -77,6 +77,7 @@ When the web app runs in Docker, `docker-compose.yml` sets these instead.
 | `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | `smtp`, `no-reply@ytp.local`, … | No | |
 | `PAYMENT_GATEWAY` | unset (defaults to `fake` when `APP_ENV` is `local` or `testing`) | No | M4 (D-115). `fake` is the test gateway; the API refuses to start with it in any other environment (F8). Empty elsewhere: payments unavailable. No live provider until approved (D-013) |
 | `PAYMENT_FAKE_SECRET` | unset | **Yes** | Signs test-gateway callbacks (32+ characters); when unset, derived from `APP_KEY` |
+| `PAYMENTS_USER_FEATURES` | unset (off; on in API tests) | No | F10 (D-115): the person's payment and wallet routes and screens. Off on the development database and in production until a live gateway exists; on in the isolated browser-test run |
 
 ### Injected by `docker-compose.yml` (from the root `.env`; do not set in `apps/api/.env`)
 
