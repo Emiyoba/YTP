@@ -3175,3 +3175,12 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 4. **Known limits:** email delivery needs a real provider at launch; the unsubscribe link opens a page
    with one button (no automatic List-Unsubscribe-Post); no calendar files or interview reminders (J7);
    the sitemap needs the live domain in `NEXT_PUBLIC_SITE_URL` and submitting to Google Search Console.
+
+### D-130 — M3.9 accepted by the product owner; ytp backup taken (2026-12-08)
+**Date:** 2026-12-08 · **Status:** Accepted (product owner)
+1. The product owner wrote "proceed, i accept m3.9": M3.9 (D-129) is accepted, and the `ytp` backup
+   (D-085 gate 2) is approved.
+2. Backup `ytp-before-before-m39-20261207T233917Z.dump` (485,108 bytes, sha256 `f3fb5fcd…ba61905`),
+   checksum verified and the archive's table list read.
+3. Applying `900910`, `900920` and `900930` to `ytp` still needs the approval naming the files (gate 3).
+4. Next: the M5 subscriptions plan, to be approved before anything is built.
