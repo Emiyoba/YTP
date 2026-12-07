@@ -2864,3 +2864,11 @@ Records how stage M4.4 implements M4_PLAN §M4.4 (F2, F3, F5, F7) and where it i
    versioning, refunds with two people, shortfall, provider reversal, failed refund, refund callback,
    database guards). Full API suite 881 passed (6,837 assertions); Pint clean; `ytp` and `ytp_e2e`
    unchanged (evidence `m44-full-*`). No web change in M4.4.
+8. **Data** (under D-116, with every D-085 safeguard): read-only inspection (connected to `ytp`, only
+   `400300` pending, none of its tables existed, no payments, so the wider event-type check touched
+   no rows); backup `ytp-before-400300-20261207T123511Z.dump`, SHA-256 `1d81549f…5f69`, verified
+   (dbname `ytp`, 637 entries); only `2026_12_07_400300_credit_packages_outbox_refunds.php` applied
+   (batch 22); users and audit log unchanged; the only differences are the migration row and the four
+   new, empty tables (no test packages on `ytp`); columns, constraints, triggers and indexes of the
+   five affected tables identical to the tested `ytp_test`. `ytp_e2e` receives it with the
+   browser-test run.
