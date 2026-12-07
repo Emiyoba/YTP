@@ -4,9 +4,13 @@ namespace Tests\Feature\Payments;
 
 use App\Models\User;
 use App\Modules\Credits\Models\CreditJournal;
+use App\Modules\Credits\Models\CreditPackage;
+use App\Modules\Credits\Models\CreditPackagePrice;
 use App\Modules\Credits\Services\CreditLedger;
+use App\Modules\Finance\Models\CreditPriceRequest;
 use App\Modules\Finance\Models\CreditRequest;
 use App\Modules\Finance\Services\CreditRequests;
+use App\Modules\Finance\Services\PriceRequests;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Models\PaymentEvent;
 use App\Modules\Payments\Models\PaymentOutbox;
@@ -174,5 +178,26 @@ class M4ConcurrencyTest extends IdentityTestCase
         $this->assertSame('approved', $request->refresh()->status);
         $this->assertSame(1, CreditJournal::where('type', CreditJournal::AWARD)->count());
         $this->assertSame(25, app(CreditLedger::class)->balance($person));
+    }
+
+    /** M4.8 (D-124, C1): two approvals of different requests for one package; one wins, the other is stale. */
+    public function test_two_approvals_of_different_price_requests_for_one_package_at_once_apply_one(): void
+    {
+        $package = CreditPackage::where('code', 'test-50')->sole();
+        $requests = app(PriceRequests::class);
+        $first = $requests->requestChange($this->user('finance_officer'), $package, ['zmw_amount' => 6000], 'New kwacha price from the owner');
+        $second = $requests->requestChange($this->user('finance_officer'), $package, ['zmw_amount' => 7000], 'Another kwacha price proposal');
+        $a = $this->user('finance_officer');
+        $b = $this->user('super_admin');
+        $approve = fn (User $officer, string $id) => fn () => app(PriceRequests::class)->decide(User::findOrFail($officer->id), $id, true, 'Checked against the price list')->status;
+        $results = $this->simultaneously([$approve($a, $first->id), $approve($b, $second->id)]);
+
+        $this->assertSame(1, count(array_filter($results, fn ($r) => $r['ok'])), json_encode($results));
+        $loser = collect($results)->first(fn ($r) => ! $r['ok']);
+        $this->assertStringContainsString(PriceRequests::STALE, $loser['error']);
+        $this->assertSame(1, CreditPackagePrice::where('package_id', $package->id)->where('currency', 'ZMW')->whereNull('valid_until')->count());
+        $this->assertContains($package->currentPrice('ZMW')->amount, [6000, 7000]);
+        $this->assertSame(1, CreditPriceRequest::whereIn('id', [$first->id, $second->id])->where('status', 'approved')->count());
+        $this->assertSame(1, CreditPriceRequest::whereIn('id', [$first->id, $second->id])->where('status', 'requested')->count());
     }
 }

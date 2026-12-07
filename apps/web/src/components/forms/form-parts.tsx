@@ -11,8 +11,9 @@ export function Field({
   error,
   hint,
   className,
+  inputClassName = "h-10",
   ...input
-}: { id: string; label: string; error?: string; hint?: ReactNode } & ComponentProps<typeof Input>) {
+}: { id: string; label: string; error?: string; hint?: ReactNode; inputClassName?: string } & ComponentProps<typeof Input>) {
   const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(" ");
   return (
     <div className={cn("space-y-1.5", className)}>
@@ -20,7 +21,7 @@ export function Field({
       <Input
         id={id}
         name={id}
-        className="h-10"
+        className={inputClassName}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         {...input}

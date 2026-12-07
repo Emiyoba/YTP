@@ -2,13 +2,15 @@ import Link from "next/link";
 
 import { hasPermission } from "@/lib/auth/routing";
 import type { SessionUser } from "@/lib/auth/types";
+import { maySeePrices } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 
 /** Links between the finance pages the staff member may open (M4.6, D-122). */
-export function FinanceNav({ user, current }: { user: SessionUser; current: "payments" | "requests" | "reconciliation" }) {
+export function FinanceNav({ user, current }: { user: SessionUser; current: "payments" | "requests" | "packages" | "reconciliation" }) {
   const links = [
     { key: "payments", href: "/app/admin/finance", label: "Payments", allowed: hasPermission(user, "payments.view_all") },
     { key: "requests", href: "/app/admin/finance/requests", label: "Requests to approve", allowed: hasPermission(user, "payments.view_all") },
+    { key: "packages", href: "/app/admin/finance/packages", label: "Packages and prices", allowed: maySeePrices(user) },
     { key: "reconciliation", href: "/app/admin/finance/reconciliation", label: "Reconciliation", allowed: hasPermission(user, "finance.reconcile") },
   ].filter((l) => l.allowed);
   return (

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Credits\Models\CreditAccount;
 use App\Modules\Credits\Models\CreditEntry;
+use App\Modules\Finance\Models\CreditPriceRequest;
 use App\Modules\Finance\Models\CreditRequest;
 use App\Modules\Finance\Services\CreditRequests;
 use App\Modules\Finance\Services\FinanceRefused;
@@ -199,17 +200,19 @@ class FinanceController extends Controller
         return response()->json(['data' => $this->creditRequest($row)]);
     }
 
-    /** Open refund and credit requests, oldest first, marked when the viewer may decide them. */
+    /** Open refund, credit and price requests, oldest first, marked when the viewer may decide them. */
     public function pending(Request $request): JsonResponse
     {
         $me = $request->user();
         $canApprove = $me->can('finance.approve');
         $refunds = PaymentRefund::where('status', PaymentRefund::REQUESTED)->orderBy('created_at')->limit(100)->get();
         $credits = CreditRequest::where('status', CreditRequest::REQUESTED)->orderBy('created_at')->limit(100)->get();
+        $prices = CreditPriceRequest::with('package')->where('status', CreditPriceRequest::REQUESTED)->orderBy('created_at')->limit(100)->get();
 
         return response()->json(['data' => [
             'refunds' => $refunds->map(fn ($r) => $this->refund($r) + ['you_requested' => $r->requested_by === $me->id, 'you_can_decide' => $canApprove && $r->requested_by !== $me->id])->values(),
             'credit_requests' => $credits->map(fn ($r) => $this->creditRequest($r) + ['you_requested' => $r->requested_by === $me->id, 'you_can_decide' => $canApprove && $r->requested_by !== $me->id])->values(),
+            'price_requests' => $prices->map(fn ($r) => PriceController::present($r) + ['you_requested' => $r->requested_by === $me->id, 'you_can_decide' => $canApprove && $r->requested_by !== $me->id])->values(),
         ]]);
     }
 

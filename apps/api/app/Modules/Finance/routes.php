@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Finance\Http\Controllers\FinanceController;
+use App\Modules\Finance\Http\Controllers\PriceController;
 use App\Modules\Finance\Http\Controllers\ReconciliationController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,15 @@ Route::prefix('admin/finance')->name('api.v1.admin.finance.')
             Route::post('refunds/{refund}/{decision}', [FinanceController::class, 'decideRefund'])->whereUuid('refund')->whereIn('decision', ['approve', 'reject'])->name('refunds.decide');
             Route::post('credit-requests/{creditRequest}/{decision}', [FinanceController::class, 'decideCredits'])->whereUuid('creditRequest')->whereIn('decision', ['approve', 'reject'])->name('credit-requests.decide');
         });
+        // M4.8 (D-124): packages and prices. Seeing them needs credits.prices.manage or credits.view_all
+        // (checked by the controller); changes need a second person with finance.approve (P1).
+        Route::get('packages', [PriceController::class, 'index'])->name('packages.index');
+        Route::middleware('can:credits.prices.manage')->group(function () {
+            Route::post('price-requests', [PriceController::class, 'store'])->name('price-requests.store');
+            Route::post('price-requests/{priceRequest}/cancel', [PriceController::class, 'cancel'])->whereUuid('priceRequest')->name('price-requests.cancel');
+            Route::post('packages/{package}/withdraw', [PriceController::class, 'withdraw'])->whereUuid('package')->name('packages.withdraw');
+        });
+        Route::post('price-requests/{priceRequest}/{decision}', [PriceController::class, 'decide'])->middleware('can:finance.approve')->whereUuid('priceRequest')->whereIn('decision', ['approve', 'reject'])->name('price-requests.decide');
         Route::middleware('can:finance.reconcile')->group(function () {
             Route::get('reconciliation', [ReconciliationController::class, 'index'])->name('reconciliation.index');
             Route::post('reconciliation/run', [ReconciliationController::class, 'run'])->middleware('throttle:finance-reconcile')->name('reconciliation.run');

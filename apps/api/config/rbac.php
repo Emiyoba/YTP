@@ -67,6 +67,8 @@ return [
         'credits.award' => 'Request credit awards (free credits for an approved programme)',
         'finance.approve' => 'Approve or reject a refund, award or adjustment requested by someone else',
         'finance.reconcile' => 'Run reconciliation, see its findings and resolve them with a note',
+        // M4.8 (D-124): packages and prices, approved by a second person with finance.approve.
+        'credits.prices.manage' => 'Propose new credit packages and price changes, and take a package off sale in an emergency',
     ],
 
     'roles' => [
@@ -159,12 +161,12 @@ return [
         // A staff-workspace role, so only a super administrator assigns or removes it.
         'finance_officer' => [
             'name' => 'YTP Finance Officer',
-            'description' => 'Views payments and credits, requests refunds, awards and adjustments, approves other people\'s requests and runs reconciliation',
+            'description' => 'Views payments and credits, requests refunds, awards and adjustments, proposes package and price changes, approves other people\'s requests and runs reconciliation',
             'workspace' => 'admin',
             'rank' => 50,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile'],
+            'permissions' => ['workspace.admin.access', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile', 'credits.prices.manage'],
         ],
         'iaz_admin' => [
             'name' => 'YTP Administrator',
@@ -182,7 +184,7 @@ return [
             'rank' => 100,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify', 'opportunities.moderate', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify', 'opportunities.moderate', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile', 'credits.prices.manage'],
         ],
     ],
 

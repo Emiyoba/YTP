@@ -103,8 +103,9 @@ class M4SecurityTest extends IdentityTestCase
                     $this->assertSame(403, $this->hit($outsider, $route, $path)->status(), "{$name}: without a finance permission");
                     $checked++;
                 }
-                // The route's own permission, or (credit requests) the controller's check by kind.
-                $this->assertTrue($this->permissions($route) !== [] || str_contains($route->uri(), 'credit-requests'), "{$name}: names its permission");
+                // The route's own permission, or the controller's check: credit requests by kind, and the
+                // package list (credits.prices.manage or credits.view_all, M4.8).
+                $this->assertTrue($this->permissions($route) !== [] || str_contains($route->uri(), 'credit-requests') || $route->uri() === 'api/v1/admin/finance/packages', "{$name}: names its permission");
             }
         }
         $finance = $routes->filter(fn ($r) => str_starts_with($r->uri(), 'api/v1/admin/finance'))->count();

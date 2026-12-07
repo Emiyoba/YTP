@@ -193,7 +193,11 @@ test.describe.serial("Checkpoint 4.3 P8: moderation journey", () => {
   test("redaction needs two people: requested by one moderator, approved by a different super administrator", async ({ browser }) => {
     const mod = await signedIn(browser, moderator, /\/app\/admin$/);
     await mod.setViewportSize(DESKTOP);
-    await mod.goto("/app/admin/moderation/reviews?status=exception_granted");
+    // Granted reviews are listed oldest first, 25 a page; earlier runs leave them in ytp_e2e, so this run's
+    // case is on the last page (found 2026-12-07, D-125, when the list passed 25 cases).
+    const grantedLastPage = async (p: Page) =>
+      (await (await apiCall(p, "GET", `${API}/admin/moderation/appeals?status=exception_granted`)).json()).meta.last_page as number;
+    await mod.goto(`/app/admin/moderation/reviews?status=exception_granted&page=${await grantedLastPage(mod)}`);
     const card = mod.getByRole("list", { name: "Review requests" }).getByRole("listitem").filter({ hasText: term });
     const reference = ((await card.getByText(/^Case /).textContent()) ?? "").replace("Case ", "").trim();
     await card.getByRole("button", { name: `Request redaction for case ${reference}` }).click();
@@ -222,7 +226,7 @@ test.describe.serial("Checkpoint 4.3 P8: moderation journey", () => {
     await decide.getByRole("button", { name: "Approve and redact" }).click();
     await expect(su.getByText("Redaction approved.")).toBeVisible();
 
-    await su.goto("/app/admin/moderation/reviews?status=exception_granted");
+    await su.goto(`/app/admin/moderation/reviews?status=exception_granted&page=${await grantedLastPage(su)}`);
     const redacted = su.getByRole("list", { name: "Review requests" }).getByRole("listitem").filter({ hasText: reference });
     await expect(redacted).toContainText("Wording redacted from this review");
     await expect(redacted).not.toContainText(`“${term}”`);

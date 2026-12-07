@@ -33,6 +33,13 @@ return [
     'trust_country_header' => (bool) env('PAYMENTS_TRUST_COUNTRY_HEADER', false),
     'country_header' => env('PAYMENTS_COUNTRY_HEADER', 'CF-IPCountry'),
 
+    // M4.8 (D-124, P4): the everyday price limits in minor units, checked by the API and shown on the
+    // price screen. The database refuses anything above 10,000,000 minor units whatever this says.
+    'price_limits' => [
+        'ZMW' => [100, 10000000],   // K1.00 to K100,000.00
+        'USD' => [50, 500000],      // US$0.50 to US$5,000.00
+    ],
+
     'fake' => [
         // Signs the FakeGateway's callbacks. When empty, a key derived from APP_KEY is used.
         'secret' => env('PAYMENT_FAKE_SECRET'),

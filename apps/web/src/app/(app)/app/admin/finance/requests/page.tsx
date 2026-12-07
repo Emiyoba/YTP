@@ -10,13 +10,13 @@ import { FormMessage } from "@/components/forms/form-parts";
 import { adminGet, formatDate } from "@/lib/auth/admin-data";
 import { hasPermission } from "@/lib/auth/routing";
 import type { SessionUser } from "@/lib/auth/types";
-import { REFUND_LABELS, type CreditRequest, type Refund } from "@/lib/finance";
+import { REFUND_LABELS, describePriceRequest, type CreditRequest, type PriceRequest, type Refund } from "@/lib/finance";
 import { signedCredits } from "@/lib/payments";
 
 export const metadata: Metadata = { title: "Finance requests" };
 
 /**
- * Open refund, award and adjustment requests (M4.6, D-122; F7). Nobody decides their own request:
+ * Open refund, award, adjustment (M4.6, D-122; F7) and price requests (M4.8, D-124). Nobody decides their own request:
  * the decision forms appear only on requests made by someone else, and the API checks again.
  */
 export default function FinanceRequestsPage() {
@@ -30,12 +30,12 @@ export default function FinanceRequestsPage() {
 }
 
 async function Requests({ user }: { user: SessionUser }) {
-  const result = await adminGet<{ data: { refunds: Refund[]; credit_requests: CreditRequest[] } }>("/admin/finance/requests");
+  const result = await adminGet<{ data: { refunds: Refund[]; credit_requests: CreditRequest[]; price_requests: PriceRequest[] } }>("/admin/finance/requests");
   if (result.status === "forbidden") return <AccessDenied what="finance" />;
 
   return (
     <>
-      <WorkspaceHeading title="Requests to approve" intro="Refunds, awards and adjustments need a second person. You cannot decide a request you made." />
+      <WorkspaceHeading title="Requests to approve" intro="Refunds, awards, adjustments and price changes need a second person. You cannot decide a request you made." />
       <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-8 sm:px-6">
         <FinanceNav user={user} current="requests" />
         {result.status !== "ok" ? (
@@ -112,6 +112,47 @@ async function Requests({ user }: { user: SessionUser }) {
                         </div>
                       ) : r.you_requested ? (
                         <PostButton path={`/admin/finance/credit-requests/${r.id}/cancel`} label="Cancel my request" doneMessage="Request cancelled." />
+                      ) : (
+                        <p className="text-sm text-muted-foreground">You cannot approve requests.</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section aria-labelledby="prices-heading" className="space-y-3">
+              <h2 id="prices-heading" className="text-lg font-semibold text-brand-navy">
+                Packages and prices ({result.data.data.price_requests.length})
+              </h2>
+              {result.data.data.price_requests.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No price changes are waiting.</p>
+              ) : (
+                <ul className="space-y-4">
+                  {result.data.data.price_requests.map((r) => (
+                    <li key={r.id} className="grid gap-4 rounded-xl border p-4 lg:grid-cols-[1fr_1fr]">
+                      <div className="text-sm">
+                        <p className="font-medium">
+                          {r.kind === "new_package" ? "New package" : `Change to ${r.package?.name ?? "a package"}`}
+                          {r.code && <span className="ml-1 font-mono text-xs text-muted-foreground">{r.code}</span>}
+                        </p>
+                        <ul className="mt-1 list-disc pl-5">
+                          {describePriceRequest(r).map((line) => (
+                            <li key={line}>{line}</li>
+                          ))}
+                        </ul>
+                        <p className="mt-1 break-words">{r.note}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Requested by {r.requested_by ?? "a removed account"} on {formatDate(r.created_at)}
+                        </p>
+                      </div>
+                      {r.you_can_decide ? (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <NoteAction path={`/admin/finance/price-requests/${r.id}/approve`} title="Approve" submitLabel="Approve" doneMessage="Approved. The change applies now." />
+                          <NoteAction path={`/admin/finance/price-requests/${r.id}/reject`} title="Reject" submitLabel="Reject" variant="outline" doneMessage="Rejected." />
+                        </div>
+                      ) : r.you_requested ? (
+                        <PostButton path={`/admin/finance/price-requests/${r.id}/cancel`} label="Cancel my request" doneMessage="Request cancelled." />
                       ) : (
                         <p className="text-sm text-muted-foreground">You cannot approve requests.</p>
                       )}

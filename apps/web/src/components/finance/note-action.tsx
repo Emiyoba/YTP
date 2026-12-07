@@ -25,6 +25,7 @@ export function NoteAction({
   extra,
   variant = "default",
   doneMessage,
+  confirmText,
 }: {
   path: string;
   title: string;
@@ -35,6 +36,8 @@ export function NoteAction({
   extra?: Record<string, unknown>;
   variant?: "default" | "outline" | "destructive";
   doneMessage: string;
+  /** A box the person must tick first, for actions that take effect at once (M4.8: taking a package off sale). */
+  confirmText?: string;
 }) {
   const router = useRouter();
   const id = useId();
@@ -43,17 +46,20 @@ export function NoteAction({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
     if (choice && !picked) return setError(`Choose ${choice.label.toLowerCase()}.`);
     if (note.trim().length < 10) return setError("Write a note of at least 10 characters.");
+    if (confirmText && !confirmed) return setError("Tick the box to confirm.");
     setBusy(true);
     try {
       await api.post(path, { ...extra, ...(choice ? { [choice.name]: picked } : {}), note: note.trim() });
       setDone(true);
       setNote("");
+      setConfirmed(false);
       router.refresh();
     } catch (e) {
       setError(e instanceof ApiError ? (Object.values(e.errors)[0]?.[0] ?? e.message) : describeError(e));
@@ -93,9 +99,15 @@ export function NoteAction({
           {noteHint}
         </p>
       </div>
+      {confirmText && (
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="size-4" />
+          {confirmText}
+        </label>
+      )}
       {error && <FormMessage tone="error">{error}</FormMessage>}
       {done && !error && <FormMessage tone="success">{doneMessage}</FormMessage>}
-      <Button type="submit" variant={variant} disabled={busy} className="min-h-11">
+      <Button type="submit" variant={variant} disabled={busy} className={variant === "destructive" ? "min-h-11 text-red-800" : "min-h-11"}>
         {busy ? "Saving…" : submitLabel}
       </Button>
     </form>

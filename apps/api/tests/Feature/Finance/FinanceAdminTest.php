@@ -17,7 +17,7 @@ use Tests\Feature\Identity\IdentityTestCase;
 /** M4.5 finance administration (D-121; F5, F7, F14). */
 class FinanceAdminTest extends IdentityTestCase
 {
-    private const FINANCE = ['credits.adjust', 'credits.award', 'credits.view_all', 'finance.approve', 'finance.reconcile', 'payments.refund', 'payments.view_all'];
+    private const FINANCE = ['credits.adjust', 'credits.award', 'credits.prices.manage', 'credits.view_all', 'finance.approve', 'finance.reconcile', 'payments.refund', 'payments.view_all'];
 
     private User $person;
 
