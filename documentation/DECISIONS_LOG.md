@@ -2647,3 +2647,7 @@ Records how stage M3.8 implements M3_PLAN §M3.8 and where it is more specific t
    credits not deliverable, unauthorised payment) with two-person approval; bank or provider
    reversals take back the credits left, never below zero, with any shortfall left to staff.
    M3.9 ideas (job alerts, reposting, interviews, search listing) are for a future milestone.
+7. **Update 2026-12-07, F7 decided by the product owner:** kept as written. The Super
+   Administrator has full finance access alongside the new YTP Finance Officer role; nobody
+   approves their own request; financial history cannot be changed; at least two people need
+   finance access before a live gateway.
