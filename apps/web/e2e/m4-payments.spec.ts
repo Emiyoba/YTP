@@ -92,7 +92,7 @@ test.describe.serial("M4: credits and payments", () => {
     await page.getByRole("complementary").getByRole("link", { name: /Credits and payments/ }).click();
     await expect(page.getByRole("heading", { name: "Credits and payments", level: 1 })).toBeVisible();
     await expect(page.getByText("0 credits", { exact: true })).toBeVisible();
-    await expect(page.getByText(/Credits are not money/)).toBeVisible();
+    await expect(page.getByText(/They are not money/)).toBeVisible();
     await expectNoSeriousA11yIssues(page, "the wallet");
 
     await page.getByRole("link", { name: "Buy credits" }).click();
