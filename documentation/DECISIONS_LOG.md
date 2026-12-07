@@ -3048,7 +3048,7 @@ Records how stage M4.7 implements M4_PLAN §M4.7 and where it is more specific. 
    backup approval, approval naming the file).
 
 ### D-125 — M4.8 implementation record (packages and prices screen)
-**Date:** 2026-12-07 · **Status:** Proposed (implementation record; for the owner's acceptance)
+**Date:** 2026-12-07 · **Status:** Accepted (product owner, 2026-12-07: "I accept M4.8"); migration on `ytp` pending the D-085 gates
 Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, and where it is more specific.
 1. **Migration `400500`** (`credit_price_requests`):
    - kinds `new_package` (code, name, credits, both prices, put on sale yes/no) and `change` (package plus
