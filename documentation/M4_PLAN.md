@@ -216,6 +216,10 @@ The phase numbers in brackets show where each part of the outline went.
 
 ### M4.5 Finance administration, two-person adjustments and reconciliation
 
+> **Implementation (2026-12-07):** M4.5 is built (migration `400400`, module `Finance`, role
+> `finance_officer`). Refunds, awards and adjustments need two people; reconciliation runs daily and
+> on demand, stores its findings and repairs nothing. Details in D-121.
+
 - **New permissions** (proposed names, F7): `payments.view_all`, `payments.refund`,
   `credits.view_all`, `credits.adjust`, `credits.award`, `finance.approve`,
   `finance.reconcile`. They are held by a new **YTP Finance Officer** staff role and by Super

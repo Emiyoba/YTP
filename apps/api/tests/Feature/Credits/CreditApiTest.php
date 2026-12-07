@@ -40,7 +40,8 @@ class CreditApiTest extends IdentityTestCase
     public function test_no_route_can_change_a_balance_and_the_route_needs_sign_in_and_the_switch(): void
     {
         $writes = collect(Route::getRoutes()->getRoutes())
-            ->filter(fn ($r) => str_contains($r->uri(), 'credit') && array_diff($r->methods(), ['GET', 'HEAD']) !== []);
+            // Staff routes (admin/finance) change balances only through two-person approval (M4.5, D-121).
+            ->filter(fn ($r) => str_contains($r->uri(), 'credit') && ! str_starts_with($r->uri(), 'api/v1/admin/finance/') && array_diff($r->methods(), ['GET', 'HEAD']) !== []);
         // M4.4: the only write is starting a purchase, which creates a payment; credits are issued
         // only after the provider confirms it (outbox), never by a request.
         $this->assertSame(['api/v1/me/credits/purchases'], $writes->map(fn ($r) => $r->uri())->values()->all());

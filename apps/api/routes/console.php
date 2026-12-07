@@ -54,3 +54,9 @@ Schedule::command('ytp:expire-payments')->everyFiveMinutes()->withoutOverlapping
 | failed or never ran) are delivered by this sweep. Delivery is idempotent.
 */
 Schedule::command('ytp:payments-fulfil')->everyMinute()->withoutOverlapping()->onOneServer();
+
+/*
+| M4.5 (D-121): daily reconciliation of payments, credits and refunds. Reads only; findings are
+| listed for finance staff, and repairs go through refunds or two-person adjustments.
+*/
+Schedule::command('ytp:finance-reconcile')->dailyAt('04:15')->withoutOverlapping()->onOneServer();

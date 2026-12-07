@@ -82,7 +82,7 @@ class RbacTest extends TestCase
     {
         $admin = User::factory()->withRoles('super_admin')->create();
 
-        $this->assertFalse(Gate::forUser($admin)->allows('payments.refund'));
+        $this->assertFalse(Gate::forUser($admin)->allows('payments.no_such_ability'));
     }
 
     public function test_highest_rank_reflects_the_most_privileged_role(): void

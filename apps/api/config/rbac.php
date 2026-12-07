@@ -58,6 +58,15 @@ return [
         'organisations.verify' => 'Review organisation evidence and decide verification (no access to the talent registry)',
         // M3.6 (D-110): opportunity moderation. YTP Administrator and Super Administrator.
         'opportunities.moderate' => 'Review reports on opportunities, hide or remove postings, suspend organisations and decide appeals',
+        // M4.5 (D-115 F7, D-121): finance. YTP Finance Officer and Super Administrator. Refunds, awards and
+        // adjustments are requested by one person and approved by another, whatever the rank.
+        'payments.view_all' => 'Search all payments and see their history (never provider payloads)',
+        'payments.refund' => 'Request refunds of payment errors and record provider reversals',
+        'credits.view_all' => 'See any person\'s credit balance and history',
+        'credits.adjust' => 'Request manual credit adjustments',
+        'credits.award' => 'Request credit awards (free credits for an approved programme)',
+        'finance.approve' => 'Approve or reject a refund, award or adjustment requested by someone else',
+        'finance.reconcile' => 'Run reconciliation, see its findings and resolve them with a note',
     ],
 
     'roles' => [
@@ -146,6 +155,17 @@ return [
             'requestable' => false,
             'permissions' => ['workspace.admin.access', 'talent.registry.view', 'talent.registry.documents.view'],
         ],
+        // M4.5 (D-115 F7, D-121): finance only. No access to users, profiles, documents or the registry.
+        // A staff-workspace role, so only a super administrator assigns or removes it.
+        'finance_officer' => [
+            'name' => 'YTP Finance Officer',
+            'description' => 'Views payments and credits, requests refunds, awards and adjustments, approves other people\'s requests and runs reconciliation',
+            'workspace' => 'admin',
+            'rank' => 50,
+            'self_registrable' => false,
+            'requestable' => false,
+            'permissions' => ['workspace.admin.access', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile'],
+        ],
         'iaz_admin' => [
             'name' => 'YTP Administrator',
             'description' => 'Manages user accounts, non-staff roles and role requests',
@@ -162,7 +182,7 @@ return [
             'rank' => 100,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify', 'opportunities.moderate'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify', 'opportunities.moderate', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile'],
         ],
     ],
 

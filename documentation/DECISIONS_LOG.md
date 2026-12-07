@@ -2872,3 +2872,52 @@ Records how stage M4.4 implements M4_PLAN §M4.4 (F2, F3, F5, F7) and where it i
    new, empty tables (no test packages on `ytp`); columns, constraints, triggers and indexes of the
    five affected tables identical to the tested `ytp_test`. `ytp_e2e` receives it with the
    browser-test run.
+
+### D-121 — M4.5 implementation record (finance administration, two-person control, reconciliation)
+**Date:** 2026-12-07 · **Status:** Proposed (implementation record; acceptance in the final M4 report, D-116)
+Records how stage M4.5 implements M4_PLAN §M4.5 (F5, F7, F14) and where it is more specific.
+1. **Role and permissions** (`config/rbac.php`, synced by `RbacSeeder`): the seven planned
+   permissions (`payments.view_all`, `payments.refund`, `credits.view_all`, `credits.adjust`,
+   `credits.award`, `finance.approve`, `finance.reconcile`) are held by the new **YTP Finance
+   Officer** (`finance_officer`, a staff role, rank 50, assigned only by a super administrator, never
+   self-chosen or requested) and by **Super Administrator** (F7). No other role holds any of them;
+   the Finance Officer has no access to users, profiles, documents or the registry.
+2. **Migration** `2026_12_07_400400_finance_requests_and_reconciliation.php`:
+   - `credit_requests`: awards (more than zero, F14) and adjustments (non-zero, signed), with a note
+     of at least 10 characters and an optional related reference. Requested, then approved, rejected
+     or cancelled once; the decider is never the requester (cancelling is the one decision a
+     requester makes); an approved request always points to its journal; never deleted; deleting
+     an account clears the link and keeps the record;
+   - `reconciliation_runs` and `reconciliation_findings`: one open finding per check and subject;
+     what was found never changes; a finding is closed once (cleared or resolved), and a resolution
+     needs a note; never deleted.
+3. **Module** `app/Modules/Finance` (it uses both payments and credits, so neither depends on the
+   other). Staff API under `admin/finance`, each route behind its own permission:
+   search payments by reference, email, name, status or flag; a payment's history and refunds (only
+   what YTP recorded: provider payloads are never stored); a person's balance, history and
+   requests; open requests, each marked with whether the viewer may decide it; refund requests and
+   provider reversals (`payments.refund`); award and adjustment requests (`credits.award` or
+   `credits.adjust` by kind); decisions (`finance.approve`); reconciliation (`finance.reconcile`).
+4. **Two-person control:** refunds (M4.4 service), awards and adjustments need a second person,
+   whatever the rank: a super administrator also needs someone else. An adjustment that would take a
+   balance below zero is refused at approval and stays open. Every request, decision, cancellation,
+   reversal, run and resolution is in the audit log (who, what, the reference; no card or provider
+   data). A provider reversal is recorded by one person: it records what the bank or provider did.
+5. **Reconciliation** (`ytp:finance-reconcile`, daily at 04:15, and on demand): read-only checks for
+   successful purchases without credits and deliveries still waiting (after 15 minutes), credits
+   without a successful payment, duplicate issues, balances that differ from their entries, books
+   that do not add up to zero, pending payments well past expiry, flagged payments, late successes
+   that were ignored (money may have been taken without credits), refunds whose credit result was
+   not recorded, and shortfalls from refunds or reversals (F5). Nothing is repaired automatically:
+   repairs are refunds or two-person adjustments, and staff then resolve the finding with a note.
+6. **Test change:** an M1 test used `payments.refund` as its example of an unknown permission; now
+   that the permission exists, the test uses a name that does not. The credits route test now
+   excludes the staff routes, which change balances only through approval.
+7. **Not done here, as planned:** web screens (M4.6); two-connection concurrency tests (M4.7).
+8. **Tests:** 16 new tests (role matrix and assignment, refusals for every other role, search and
+   history without provider data, awards and adjustments with two people and audit, below-zero
+   refusal, reject and cancel, staff refunds and reversals, the super administrator still needing
+   a second person, each reconciliation check including corrupted ledgers written with the guards
+   off inside the test transaction, clearing and resolving findings, database guards). Full API
+   suite 897 passed (7,013 assertions); Pint clean; `ytp` and `ytp_e2e` unchanged (evidence
+   `m45-full-*`). No web change in M4.5.

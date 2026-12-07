@@ -18,3 +18,4 @@ require app_path('Modules/Registry/routes.php');
 require app_path('Modules/Opportunities/routes.php');
 require app_path('Modules/Payments/routes.php');
 require app_path('Modules/Credits/routes.php');
+require app_path('Modules/Finance/routes.php');
