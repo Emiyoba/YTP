@@ -2761,3 +2761,15 @@ Records how stage M4.2 implements M4_PLAN §M4.2 and where it is more specific t
    deletion; the API with ownership, switch and rate limit). Full API suite 844 passed
    (6,576 assertions); Pint clean; `ytp` and `ytp_e2e` unchanged by the runs (evidence `m42-full-*`).
    No web change in M4.2.
+8. **Data** (under the standing approval D-116, with every D-085 safeguard):
+   - read-only inspection: connected to `ytp` (`APP_ENV=local`); only `400100` pending; the dry run
+     creates two new tables, their constraints, triggers and the reference sequence (none existed);
+   - backup `ytp-before-400100-20261207T113547Z.dump`, SHA-256 `47aa36d7…2361`, verified with
+     `pg_restore --list` (dbname `ytp`, 580 entries);
+   - only `2026_12_07_400100_create_payments.php` applied (batch 20);
+   - before and after fingerprints: every existing table's row count, the users and the audit log
+     unchanged; the only differences are the migration row and the two new empty tables;
+   - the new tables' columns and constraints are identical to the tested `ytp_test`;
+   - the audit log had grown from 1,340 to 1,349 since M3.8: sign-ins, sign-outs and one protected
+     audit view on 2026-12-07 between 08:48 and 09:15 UTC (the product owner's own use);
+   - `ytp_e2e` receives 400100 with the isolated browser-test run (M4.6/M4.7).
