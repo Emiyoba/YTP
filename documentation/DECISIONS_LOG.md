@@ -3028,3 +3028,21 @@ Records how stage M4.7 implements M4_PLAN §M4.7 and where it is more specific. 
    treated as a browser flake on a host short of memory; the same spec also passed in the M4.6 run.
    `ytp` fingerprint identical before and after; `ytp_test` identity identical; the API was switched back
    to `ytp` after every run. Evidence `m47-reg2-*`.
+
+### D-124 — M4.8 plan accepted; price screen before M3.9 (product owner, 2026-12-07)
+**Date:** 2026-12-07 · **Status:** Accepted (product owner's instruction)
+1. **Order:** after the M4 report the product owner asked for the packages and prices screen to be
+   planned and built first, **before M3.9**. This replaces the order in D-122 item 7 (M3.9 straight after
+   M4.7). M3.9 is planned after M4.8.
+2. **Plan:** `M4_8_PLAN.md` is accepted as written ("I accept, let's proceed as planned"), with the
+   recommended option for every choice in its section 5:
+   - **P1** any second person with `finance.approve` approves a price request, never the requester;
+   - **P2** taking a package off sale is one person, at once, with a note; back on sale needs two people;
+   - **P3** a package's number of credits is fixed once it exists;
+   - **P4** limits K1.00 to K100,000.00 and US$0.50 to US$5,000.00, in config, checked by the API;
+   - **P5** a new package starts off sale unless the request asks for it to go on sale when approved;
+   - **P6** approval takes effect at once.
+3. **Approval scope:** no standing approval was given for M4.8 (D-116 ended with M4.7). Under plan
+   section 4, the stage is built and tested on `ytp_test` and `ytp_e2e` (after a backup), and work stops
+   **before** migration `400500` is applied to `ytp`, which needs the D-085 staged gates (inspection,
+   backup approval, approval naming the file).
