@@ -2976,3 +2976,55 @@ Records how stage M4.6 implements M4_PLAN §M4.6 and where it is more specific.
    deferred M3.9 items: job alerts from saved searches, reposting and extending postings, interview
    scheduling, and Google job-listing data. A short M3.9 plan will be written for approval first; D-116
    covers only M4.1–M4.7.
+
+### D-123 — M4.7 implementation record (security, recovery, data download, completion)
+**Date:** 2026-12-07 · **Status:** Proposed (implementation record; acceptance in the final M4 report, D-116)
+Records how stage M4.7 implements M4_PLAN §M4.7 and where it is more specific. No migration.
+1. **Security suite** (`M4SecurityTest`):
+   - every M4 route, read from the route table so that new routes are covered automatically, refuses
+     signed-out callers, and every finance route refuses people without its permission;
+   - another person's payment answers "not found"; a person sees only their own wallet;
+   - with the feature switch off, every person-facing payment and credit route answers "not found" (F10);
+   - amounts, currency, prices and statuses sent in requests are ignored (the server takes them from
+     the package price and the provider);
+   - forged, altered, stale, replayed and repeated callbacks change nothing.
+2. **Fix found by the suite:** requesting or cancelling an award or adjustment now checks
+   `credits.award` or `credits.adjust` **before** validating the request, so a person without either
+   learns nothing, not even whether an account exists (`FinanceController`). Before, validation errors
+   could come before the 403.
+3. **Recovery tests** (`M4RecoveryTest`):
+   - worker stopped between payment success and delivery: nothing is lost; reconciliation reports
+     `paid_without_credits` and `undelivered_outbox`, the `ytp:payments-fulfil` sweep delivers once
+     (a second sweep delivers nothing), and the next reconciliation clears both findings;
+   - database failure while recording a success: the status change, its event and its outbox row are
+     written together, so none stays; verifying again later succeeds and delivers once;
+   - repeated verification (five times, by service and by API): one success, one delivery, one
+     purchase journal, the right balance.
+4. **Concurrency tests** (`M4ConcurrencyTest`, group `concurrency`): truly simultaneous work from
+   separate forked processes with their own database connections, started together by a PostgreSQL
+   advisory-lock barrier. Parallel spends never take a balance below zero; parallel spends with the
+   same idempotency key are recorded once; parallel confirmations of one payment record one success
+   and deliver once; two finance officers deciding the same request at once settle it once. These
+   tests need committed rows, so the class does not wrap tests in a transaction and marks `ytp_test`
+   for a rebuild afterwards (the test case still refuses any database but `ytp_test`).
+5. **Personal data download (F13):** now includes the person's own payments (reference, purpose,
+   amount, currency, status, package, credits, billing country, dates and refunds) and credit history
+   (balance, and each entry's type, reason, credits and balance after). Never provider payloads,
+   idempotency keys or staff identities.
+6. **Documentation:** `FINANCE_OPERATIONS.md` (roles, two-person control, non-refundable credits,
+   refunds of payment errors, reversals, awards and adjustments, reconciliation, how a payment is
+   confirmed, FakeGateway limits, configuration, known limits); `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`
+   and `M4_PLAN.md` updated.
+7. **Test results:** full API suite 911 passed (7,195 assertions), Pint clean (evidence `m47-full-*`;
+   `ytp_test` identity identical before and after; `ytp` and `ytp_e2e` unchanged).
+   Full regression (`check-stack.ps1 -E2E`, 2026-12-07; the first attempt was stopped by the host for low
+   memory during the browser tests and does not count): services healthy, API 911 passed, Pint clean;
+   browser tests on the isolated `ytp_e2e` (backup `ytp_e2e-before-m47-regression2-20261207T154556Z.dump`,
+   SHA-256 `b833dbc6…827f`, verified, dbname `ytp_e2e`, 695 entries): 111 passed, 1 failed, 3 did not
+   run. The failure was in the M3 Stage 7 spec's setup: the browser page closed while a test user
+   was being registered ("Target page, context or browser has been closed"), so its three dependent
+   tests did not run. All M4 browser tests passed. The M3 Stage 7 spec was then rerun alone on
+   `ytp_e2e` with the same code: 4 passed (evidence `m47-reg2-e2e-rerun.txt`). The failure is therefore
+   treated as a browser flake on a host short of memory; the same spec also passed in the M4.6 run.
+   `ytp` fingerprint identical before and after; `ytp_test` identity identical; the API was switched back
+   to `ytp` after every run. Evidence `m47-reg2-*`.
