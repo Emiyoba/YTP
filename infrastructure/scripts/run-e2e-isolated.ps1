@@ -87,6 +87,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Migrations failed' }
     docker compose exec -T api php artisan db:seed --force
     if ($LASTEXITCODE -ne 0) { throw 'Seeding failed' }
+    # M4.6 (D-122): test credit packages with test prices (refused outside local and testing).
+    docker compose exec -T api php artisan ytp:credit-packages-test
+    if ($LASTEXITCODE -ne 0) { throw 'Test credit packages failed' }
 
     Write-Host '==> End-to-end tests (Playwright)'
     Push-Location (Join-Path $root 'apps\web')

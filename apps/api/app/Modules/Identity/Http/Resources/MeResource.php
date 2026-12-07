@@ -43,6 +43,8 @@ class MeResource extends JsonResource
                 'name' => $names[$slug] ?? $slug,
             ]),
             'active_workspace' => $user->currentWorkspace(),
+            // M4.6 (D-122): which optional features the screens may show. The API enforces each one itself.
+            'features' => ['payments' => (bool) config('payments.user_features')],
         ];
     }
 }

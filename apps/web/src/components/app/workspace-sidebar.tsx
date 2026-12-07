@@ -12,6 +12,7 @@ import {
   MenuIcon,
   SettingsIcon,
   UsersIcon,
+  WalletIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,6 +30,7 @@ const icons: Record<TalentNavItem["icon"], LucideIcon> = {
   marketplace: HandshakeIcon,
   mentorship: UsersIcon,
   learning: BookOpenIcon,
+  wallet: WalletIcon,
   settings: SettingsIcon,
 };
 

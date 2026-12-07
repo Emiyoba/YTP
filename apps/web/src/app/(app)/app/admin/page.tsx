@@ -55,6 +55,11 @@ export default function AdminWorkspacePage() {
               title: "Registry access log",
               description: "See every registry search, profile and document access, with the staff account and reason.",
             },
+            hasPermission(user, "payments.view_all") && {
+              href: "/app/admin/finance",
+              title: "Finance",
+              description: "Search payments, see credit histories, decide refunds, awards and adjustments, and review reconciliation.",
+            },
             hasPermission(user, "audit.view") && {
               href: "/app/admin/audit",
               title: "Audit log",

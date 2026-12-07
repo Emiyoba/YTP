@@ -4,16 +4,21 @@
 # private bucket `ytp-private-e2e` (D-088), so end-to-end documents never mix
 # with real ones and the scheduled sweeps never see real files. Used only by
 # infrastructure/scripts/run-e2e-isolated.ps1, which switches back afterwards.
+# M4.6 (D-122): the person's payment and wallet features are switched on here
+# only (F10), with the test payment gateway; never on the development database.
 services:
   api:
     environment:
       DB_DATABASE: ytp_e2e
       AWS_BUCKET_PRIVATE: ${MINIO_BUCKET_PRIVATE_E2E:-ytp-private-e2e}
+      PAYMENTS_USER_FEATURES: "true"
   queue:
     environment:
       DB_DATABASE: ytp_e2e
       AWS_BUCKET_PRIVATE: ${MINIO_BUCKET_PRIVATE_E2E:-ytp-private-e2e}
+      PAYMENTS_USER_FEATURES: "true"
   scheduler:
     environment:
       DB_DATABASE: ytp_e2e
       AWS_BUCKET_PRIVATE: ${MINIO_BUCKET_PRIVATE_E2E:-ytp-private-e2e}
+      PAYMENTS_USER_FEATURES: "true"

@@ -2,7 +2,8 @@ import { Suspense } from "react";
 
 import { WorkspaceGate, WorkspaceLoading } from "@/components/app/workspace-shell";
 import { WorkspaceSidebar } from "@/components/app/workspace-sidebar";
-import { talentNav } from "@/lib/talent-nav";
+import { paymentsEnabled } from "@/lib/payments";
+import { talentNavFor } from "@/lib/talent-nav";
 
 /**
  * Youth (Talent) workspace shell (D-031): persistent sidebar on large screens,
@@ -16,9 +17,9 @@ export default function TalentLayout({ children }: LayoutProps<"/app/talent">) {
   return (
     <Suspense fallback={<WorkspaceLoading />}>
       <WorkspaceGate workspace="talent" path="/app/talent">
-        {() => (
+        {(user) => (
           <div className="flex flex-1 flex-col lg:flex-row">
-            <WorkspaceSidebar label="Talent workspace" items={talentNav} />
+            <WorkspaceSidebar label="Talent workspace" items={talentNavFor(paymentsEnabled(user))} />
             <div className="flex min-w-0 flex-1 flex-col">{children}</div>
           </div>
         )}

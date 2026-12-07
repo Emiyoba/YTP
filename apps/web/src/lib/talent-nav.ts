@@ -9,7 +9,7 @@
 export type TalentNavItem = {
   href: string;
   label: string;
-  icon: "overview" | "profile" | "cvs" | "jobs" | "marketplace" | "mentorship" | "learning" | "settings";
+  icon: "overview" | "profile" | "cvs" | "jobs" | "marketplace" | "mentorship" | "learning" | "wallet" | "settings";
   available: boolean;
   /** Match only the exact path (Overview), not sub-pages. */
   exact?: boolean;
@@ -25,6 +25,17 @@ export const talentNav: readonly TalentNavItem[] = [
   { href: "/app/talent/learning", label: "Learning Centre", icon: "learning", available: false },
   { href: "/app/talent/settings", label: "Account Settings", icon: "settings", available: true },
 ] as const;
+
+/**
+ * M4.6 (D-122): the wallet, shown only while the payment features are switched on (F10). It goes just
+ * before Account Settings.
+ */
+export const walletNavItem: TalentNavItem = { href: "/app/talent/wallet", label: "Credits and payments", icon: "wallet", available: true };
+
+export function talentNavFor(payments: boolean): readonly TalentNavItem[] {
+  if (!payments) return talentNav;
+  return [...talentNav.slice(0, -1), walletNavItem, talentNav[talentNav.length - 1]];
+}
 
 export function isCurrent(pathname: string, item: TalentNavItem): boolean {
   if (item.exact) return pathname === item.href;

@@ -51,4 +51,12 @@ class CreditApiTest extends IdentityTestCase
         config(['payments.user_features' => false]);
         $this->actingAs($this->user('youth'))->getJson('/api/v1/me/credits')->assertNotFound();
     }
+
+    public function test_the_signed_in_user_says_whether_the_payment_screens_are_on(): void
+    {
+        $user = $this->user('youth');
+        $this->actingAs($user)->getJson('/api/v1/me')->assertOk()->assertJsonPath('user.features.payments', true);
+        config(['payments.user_features' => false]);
+        $this->actingAs($user)->getJson('/api/v1/me')->assertOk()->assertJsonPath('user.features.payments', false);
+    }
 }

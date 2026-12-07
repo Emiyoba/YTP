@@ -113,8 +113,8 @@ class FinanceAdminTest extends IdentityTestCase
         $this->assertSame(0, $this->balance());
 
         $this->postJson("/api/v1/admin/finance/credit-requests/{$id}/approve", ['note' => 'Approving my own request.'])->assertStatus(422);
-        $this->getJson('/api/v1/admin/finance/requests')->assertOk()->assertJsonPath('data.credit_requests.0.you_can_decide', false);
-        $this->actingAs($this->second)->getJson('/api/v1/admin/finance/requests')->assertJsonPath('data.credit_requests.0.you_can_decide', true);
+        $this->getJson('/api/v1/admin/finance/requests')->assertOk()->assertJsonPath('data.credit_requests.0.you_can_decide', false)->assertJsonPath('data.credit_requests.0.you_requested', true);
+        $this->actingAs($this->second)->getJson('/api/v1/admin/finance/requests')->assertJsonPath('data.credit_requests.0.you_can_decide', true)->assertJsonPath('data.credit_requests.0.you_requested', false);
         $this->postJson("/api/v1/admin/finance/credit-requests/{$id}/approve", ['note' => 'Matches the programme list.'])->assertOk()->assertJsonPath('data.status', 'approved');
         $this->assertSame(25, $this->balance());
         $this->postJson("/api/v1/admin/finance/credit-requests/{$id}/approve", ['note' => 'Approving it a second time.'])->assertStatus(422);

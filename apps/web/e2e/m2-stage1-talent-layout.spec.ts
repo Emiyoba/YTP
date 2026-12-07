@@ -22,6 +22,8 @@ const sections = [
   { label: "Skills Marketplace", href: "/app/talent/marketplace", heading: "Skills Marketplace" },
   { label: "Mentorship", href: "/app/talent/mentorship", heading: "Mentorship" },
   { label: "Learning Centre", href: "/app/talent/learning", heading: "Learning Centre" },
+  // M4.6 (D-122): shown only while the payment features are on, as they are in the isolated browser-test run.
+  { label: "Credits and payments", href: "/app/talent/wallet", heading: "Credits and payments" },
   { label: "Account Settings", href: "/app/talent/settings", heading: "Account settings" },
 ];
 
@@ -39,14 +41,14 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     await page.context().close();
   });
 
-  test("desktop: persistent sidebar with all eight sections, the current one marked", async ({ page }) => {
+  test("desktop: persistent sidebar with all nine sections, the current one marked", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await login(page, youth.email, youth.password);
     await expect(page).toHaveURL(/\/app\/talent$/);
 
     const nav = sidebar(page);
     await expect(nav).toBeVisible();
-    await expect(nav.getByRole("link")).toHaveCount(8);
+    await expect(nav.getByRole("link")).toHaveCount(9);
     for (const s of sections) await expect(nav.getByRole("link", { name: new RegExp(s.label) })).toBeVisible();
     await expect(nav.getByRole("link", { name: /Overview/ })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByText("Coming soon")).toHaveCount(3); // My Talent Profile opened in Stage 2, My CVs in Stage 7, Jobs & Internships in M3.4
@@ -122,7 +124,7 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     await menu.click();
     const drawer = page.getByRole("dialog");
     await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole("link")).toHaveCount(8);
+    await expect(drawer.getByRole("link")).toHaveCount(9);
     await page.screenshot({ path: path.join(EVIDENCE, "4-mobile-drawer-open.png") });
 
     // Focus moves into the drawer when it opens and cannot reach the page behind it.

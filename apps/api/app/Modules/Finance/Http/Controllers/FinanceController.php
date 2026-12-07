@@ -196,8 +196,8 @@ class FinanceController extends Controller
         $credits = CreditRequest::where('status', CreditRequest::REQUESTED)->orderBy('created_at')->limit(100)->get();
 
         return response()->json(['data' => [
-            'refunds' => $refunds->map(fn ($r) => $this->refund($r) + ['you_can_decide' => $canApprove && $r->requested_by !== $me->id])->values(),
-            'credit_requests' => $credits->map(fn ($r) => $this->creditRequest($r) + ['you_can_decide' => $canApprove && $r->requested_by !== $me->id])->values(),
+            'refunds' => $refunds->map(fn ($r) => $this->refund($r) + ['you_requested' => $r->requested_by === $me->id, 'you_can_decide' => $canApprove && $r->requested_by !== $me->id])->values(),
+            'credit_requests' => $credits->map(fn ($r) => $this->creditRequest($r) + ['you_requested' => $r->requested_by === $me->id, 'you_can_decide' => $canApprove && $r->requested_by !== $me->id])->values(),
         ]]);
     }
 

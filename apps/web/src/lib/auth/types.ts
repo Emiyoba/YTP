@@ -14,6 +14,8 @@ export type SessionUser = {
   permissions: string[];
   workspaces: { slug: WorkspaceSlug; name: string }[];
   active_workspace: WorkspaceSlug | null;
+  /** Optional features the screens may show (M4.6, D-122). Absent from older API responses. */
+  features?: { payments: boolean };
 };
 
 export type AdminUser = {

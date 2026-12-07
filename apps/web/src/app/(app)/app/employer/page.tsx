@@ -10,6 +10,7 @@ import { OrganisationMark } from "@/components/opportunities/organisation-mark";
 import { FormMessage } from "@/components/forms/form-parts";
 import { buttonVariants } from "@/components/ui/button";
 import { getMyInvitations, getOrganisations } from "@/lib/employer-data";
+import { paymentsEnabled } from "@/lib/payments";
 import { ROLE_NAMES, typeLabel } from "@/lib/organisations";
 import { workspaceContent } from "@/lib/workspaces";
 
@@ -25,7 +26,7 @@ export default function EmployerWorkspacePage() {
         {(user) => (
           <>
             <WorkspaceHeading title={content.title} intro={<>Welcome, {user.first_name}. {content.intro}</>} />
-            <Organisations />
+            <Organisations payments={paymentsEnabled(user)} />
             <PlannedFeatures items={content.planned} />
           </>
         )}
@@ -34,12 +35,18 @@ export default function EmployerWorkspacePage() {
   );
 }
 
-async function Organisations() {
+async function Organisations({ payments }: { payments: boolean }) {
   const [organisations, invitations] = await Promise.all([getOrganisations(), getMyInvitations()]);
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 pt-10 sm:px-6">
       <NotificationsOverview workspace="employer" />
+      {payments && (
+        <Link href="/app/employer/wallet" className="flex min-h-11 items-center justify-between rounded-xl border bg-card px-5 py-4 hover:border-primary">
+          <span className="font-medium text-brand-navy">Credits and payments</span>
+          <span className="text-sm text-muted-foreground">Your balance, purchases and payments</span>
+        </Link>
+      )}
       {invitations.status === "ok" && <InvitationsPanel initial={invitations.data.data} canAccept={invitations.data.can_accept} />}
       <section aria-labelledby="orgs-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
