@@ -1,7 +1,7 @@
 # M4.8 Plan: Packages and Prices Screen
 
-**Status:** Proposed (2026-12-07). Nothing is built until the product owner accepts this plan and the
-choices in section 5. D-116 covered only M4.1 to M4.7, so this stage needs its own approval, and the
+**Status:** Accepted with the recommended choices P1 to P6 (D-124, 2026-12-07). No standing approval:
+work stops before `400500` is applied to `ytp`. D-116 covered only M4.1 to M4.7, so this stage needs its own approval, and the
 migration on `ytp` follows the D-085 staged gates (inspection, backup approval, file-named approval).
 **Owner:** Miotech IT Solutions (D-083).
 **Why now:** the M4 report (D-123) listed "prices are set by a developer; there is no price screen" as a
