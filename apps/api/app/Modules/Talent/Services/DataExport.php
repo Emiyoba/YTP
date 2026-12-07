@@ -3,9 +3,13 @@
 namespace App\Modules\Talent\Services;
 
 use App\Models\User;
+use App\Modules\Credits\Models\CreditAccount;
+use App\Modules\Credits\Models\CreditEntry;
 use App\Modules\Cvs\Models\Cv;
 use App\Modules\Cvs\Models\CvVersion;
 use App\Modules\Documents\Models\Document;
+use App\Modules\Payments\Models\Payment;
+use App\Modules\Payments\Models\PaymentRefund;
 use App\Modules\Registry\Models\RegistryAccess;
 use App\Modules\Registry\Services\RegistryAccessLogger;
 use App\Modules\Registry\Support\RegistryReasons;
@@ -87,6 +91,29 @@ class DataExport
                         'saved_at' => $v->created_at->toIso8601ZuluString(), 'content' => $v->content,
                     ])->all(),
                 ])->all(),
+            // M4.7 (D-115 F13, D-123): the person's own payments and credit history. Amounts, statuses and
+            // what was bought; never provider payloads, idempotency keys or staff identities.
+            'payments' => Payment::where('user_id', $user->id)->orderBy('created_at')->get()
+                ->map(fn (Payment $p) => [
+                    'reference' => $p->reference, 'purpose' => $p->purpose, 'amount' => $p->money()->format(),
+                    'amount_minor' => $p->amount, 'currency' => $p->currency, 'status' => $p->status->value,
+                    'package' => $p->details['package_name'] ?? null, 'credits' => $p->details['credits'] ?? null,
+                    'billing_country' => $p->details['billing_country'] ?? null,
+                    'started_at' => $p->created_at->toIso8601ZuluString(),
+                    'settled_at' => ($p->succeeded_at ?? $p->failed_at ?? $p->cancelled_at ?? $p->expired_at)?->toIso8601ZuluString(),
+                    'refunds' => PaymentRefund::where('payment_id', $p->id)->orderBy('created_at')->get()
+                        ->map(fn (PaymentRefund $r) => ['kind' => $r->kind, 'reason' => $r->reason, 'amount' => $r->money()->format(), 'status' => $r->status, 'at' => $r->created_at->toIso8601ZuluString()])->all(),
+                ])->all(),
+            'credits' => [
+                'balance' => (int) (CreditAccount::where('user_id', $user->id)->value('balance') ?? 0),
+                'history' => CreditEntry::with('journal')
+                    ->whereIn('account_id', CreditAccount::where('user_id', $user->id)->select('id'))
+                    ->orderBy('created_at')->get()
+                    ->map(fn (CreditEntry $e) => [
+                        'type' => $e->journal->type, 'reason' => $e->journal->reason, 'credits' => $e->amount,
+                        'balance_after' => $e->balance_after, 'at' => $e->created_at->toIso8601ZuluString(),
+                    ])->all(),
+            ],
             'registry_access' => RegistryAccess::where('subject_user_id', $user->id)->where('outcome', RegistryAccess::GRANTED)
                 ->whereIn('resource_type', [RegistryAccess::PROFILE, RegistryAccess::DOCUMENT])->orderBy('created_at')->get()
                 ->map(fn (RegistryAccess $a) => [

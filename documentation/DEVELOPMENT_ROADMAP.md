@@ -9,7 +9,7 @@ Monetised modules are built only after the payment and credit ledgers (M4).
 | M1 | Identity, RBAC, audit | Registration, email verification, Sanctum auth, roles, policies, audit log | **Done** (11134a7) |
 | M2 | Talent Registry | Profiles, skills taxonomy, education, private document uploads | **Done**: Stages 1 to 8 accepted (D-087, D-093, D-097, D-100; plan `M2_PLAN.md`) |
 | M3 | Jobs and Internships | Employer organisations, verification, postings, applications, moderation | **Done**: M3.1 to M3.8 accepted (D-103 to D-110, D-112, D-113); M3 accepted (D-114); plan `M3_PLAN.md` |
-| **M4** | **Payments and Credits core** | Payment adapter interface, FakeGateway, payments ledger, credits ledger | **Planning**: `M4_PLAN.md` proposed (D-115) |
+| **M4** | **Payments and Credits core** | Payment adapter interface, FakeGateway, payments ledger, credits ledger | **Built**: M4.1 to M4.7 (D-117 to D-123) under plan `M4_PLAN.md` (D-115); awaiting the owner's acceptance |
 | M5 | Subscriptions | Plans, entitlements service | Not started |
 | M6 | Skills Marketplace | Listings, orders, completion, configurable commission (default 10%) | Not started |
 | M7 | Mentorship | Mentor profiles, requests, sessions | Not started |

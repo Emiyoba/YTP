@@ -144,8 +144,19 @@ class FinanceController extends Controller
         return response()->json(['data' => $this->refund($row)]);
     }
 
+    /**
+     * Award and adjustment requests need credits.award or credits.adjust (which one depends on the kind).
+     * Checked before anything is validated, so people without either learn nothing, not even whether
+     * an account exists (M4.7, D-123).
+     */
+    private function mayRequestCredits(Request $request): void
+    {
+        abort_unless($request->user()->can('credits.award') || $request->user()->can('credits.adjust'), 403);
+    }
+
     public function requestCredits(Request $request, CreditRequests $requests): JsonResponse
     {
+        $this->mayRequestCredits($request);
         $data = $request->validate([
             'kind' => ['required', Rule::in([CreditRequest::AWARD, CreditRequest::ADJUSTMENT])],
             'user_id' => ['required', 'uuid', 'exists:users,id'],
@@ -178,6 +189,7 @@ class FinanceController extends Controller
 
     public function cancelCredits(Request $request, CreditRequests $requests, string $creditRequest): JsonResponse
     {
+        $this->mayRequestCredits($request);
         try {
             $row = $requests->cancel($request->user(), $creditRequest);
         } catch (FinanceRefused $e) {

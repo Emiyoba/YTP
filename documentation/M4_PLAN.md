@@ -256,6 +256,9 @@ The phase numbers in brackets show where each part of the outline went.
 
 ### M4.7 Security, recovery and completion
 
+> **Implementation (2026-12-07):** M4.7 is built: the M4 security, recovery and concurrency tests,
+> payments and credits in the personal data download, and `FINANCE_OPERATIONS.md`. Details in D-123.
+
 - A route-table-driven permission and ownership suite, as in M3.8.
 - Tampering tests: changed amounts, currency, package or status in requests; forged, replayed and
   repeated callbacks; another person's payment or wallet.
