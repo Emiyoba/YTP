@@ -1,6 +1,6 @@
 # M3.10 Plan: Alerts Straight Away and Recommended Opportunities
 
-**Status:** Proposed (2026-12-08), for the product owner's approval. Nothing is built until it is
+**Status:** Accepted (D-134, 2026-12-08); being built. Nothing is built until it is
 approved; migrations reach `ytp` only through the D-085 gates (an approval naming the files).
 **Owner:** Miotech IT Solutions (D-083).
 **Source:** the product owner, 2026-12-08: "write the M3.10 plan with all five items, but let both get

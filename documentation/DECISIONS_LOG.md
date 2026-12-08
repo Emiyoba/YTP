@@ -3223,3 +3223,16 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    `M5_PLAN.md` is back to proposed**, and nothing of M5 may be built until the product owner approves it.
 2. No M5 code, migration or database change was made between D-132 and this correction (only M4 code
    was read to prepare the design).
+
+### D-134 — M3.10 plan approved (product owner, 2026-12-08)
+**Date:** 2026-12-08 · **Status:** Accepted (product owner)
+1. The product owner wrote "I approve M3.10 plan proceed to building": `M3_10_PLAN.md` is accepted with
+   T1 to T8 as written (employers and young people told straight away, in YTP and by email; hourly email
+   grouping for busy postings; 10 instant emails a day per young person; recommendations from the Talent
+   Profile, in YTP by default and by email only when turned on; unread count refreshed every 60 seconds;
+   M3.10 before M5).
+2. This updates D-113 (organisations told about new applications in a daily digest) and D-128 J3 (job
+   alerts once a day): both become "straight away" by default, with the daily summary as a choice.
+3. "Possibly touch M5a" is not an approval to build: an M5a plan (entitlements service and partner
+   grants, split from `M5_PLAN.md`) will be proposed for approval.
+4. Migrations reach `ytp_test` and `ytp_e2e` with the test runs; `ytp` only after the D-085 gates.
