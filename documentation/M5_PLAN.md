@@ -1,6 +1,6 @@
 # M5 Plan: Subscriptions and Entitlements
 
-**Status:** Proposed (2026-12-08), for the product owner's approval. Nothing is built until it is
+**Status:** Accepted with the recommended options S1 to S14 (D-132, 2026-12-08); test values for the Employer Premium price and limits until the product owner sets them. Nothing is built until it is
 approved; each stage is then built, tested and committed under the usual rules, and migrations reach
 `ytp` only through the D-085 gates (an approval naming the files).
 **Owner:** Miotech IT Solutions (D-083).

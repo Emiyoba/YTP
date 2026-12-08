@@ -3201,3 +3201,17 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 5. This also fixes the error the product owner saw when opening an application on the development
    app: the M3.9 code reads the `interviews` table, which `ytp` did not have until now. Lesson: when
    committed code needs a migration that is not yet on `ytp`, say so in the report.
+
+### D-132 — M5 plan accepted with the recommended options (product owner, 2026-12-08)
+**Date:** 2026-12-08 · **Status:** Accepted (product owner)
+1. After the M5 plan was shown in full, the product owner answered "y" to "accept the M5 plan with the
+   recommended options": `M5_PLAN.md` is accepted with S1 to S14 at the recommended option (Employer
+   Premium first, one paid plan, monthly, pay for the next period, no grace at first, cancel keeps paid
+   access, versioned prices, partner grants time-limited and approved by a second person, no trial,
+   M4 refund rules, no credits in plans, suspended organisations suspend their subscription).
+2. **S3 and S13:** no price or limits were given, so Employer Premium uses clearly marked test values
+   in development and tests until the product owner sets them; real values need a two-person price
+   request on the plan screen.
+3. **Scope of the approval:** building M5.2 to M5.9 with tests and one report at the end (plan §2).
+   Migrations reach `ytp_test` and `ytp_e2e` with the test runs; **`ytp` only after the D-085 gates**
+   with an approval naming the files.
