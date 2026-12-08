@@ -1,8 +1,8 @@
 # M5a Plan: Entitlements Service and Partner Grants
 
-**Status:** Proposed (2026-12-08), revised the same day with the five changes and the three additions
-the product owner asked for (§5), for the product owner's approval. Nothing is built until it is
-approved; migrations reach `ytp` only through the D-085 gates (an approval naming the files).
+**Status:** Accepted (D-139, 2026-12-08) with E1 to E10 as recommended; being built. Revised before
+approval with the five changes and the three additions the product owner asked for (§5). Migrations
+reach `ytp` only through the D-085 gates (an approval naming the files).
 **Owner:** Miotech IT Solutions (D-083).
 **Source:** `M5_PLAN.md` (proposed, not approved, D-133) and the product owner's question of
 2026-12-08 whether to skip M5. Recommended answer: split M5. **M5a** (this plan) builds the foundation

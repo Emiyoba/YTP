@@ -10,7 +10,7 @@ Monetised modules are built only after the payment and credit ledgers (M4).
 | M2 | Talent Registry | Profiles, skills taxonomy, education, private document uploads | **Done**: Stages 1 to 8 accepted (D-087, D-093, D-097, D-100; plan `M2_PLAN.md`) |
 | M3 | Jobs and Internships | Employer organisations, verification, postings, applications, moderation | **Done**: M3.1 to M3.8 accepted (D-103 to D-110, D-112, D-113); M3 accepted (D-114); plan `M3_PLAN.md`. M3.9 job alerts, advertising again, interviews and search listing accepted (plan `M3_9_PLAN.md`, D-128 to D-130). M3.10 alerts straight away and recommended opportunities accepted (plan `M3_10_PLAN.md`, D-134 to D-136) |
 | M4 | Payments and Credits core | Payment adapter interface, FakeGateway, payments ledger, credits ledger | **Done**: M4.1 to M4.7 accepted (D-117 to D-123); M4 accepted (D-126); plan `M4_PLAN.md`. M4.8 packages and prices screen (plan `M4_8_PLAN.md`, D-124) accepted (D-125); `400500` on `ytp` (D-127) |
-| M5 | Subscriptions | Plans, entitlements service | Plan proposed (`M5_PLAN.md`), not approved (D-133); a split into M5a (entitlements, partner grants) and M5b (selling plans) to be proposed |
+| M5 | Subscriptions | Plans, entitlements service | Split (D-139): **M5a** entitlements service, partner agreements and grants approved (`M5A_PLAN.md`, D-139), being built; M5b (selling plans, `M5_PLAN.md`) proposed, not approved (D-133) |
 | M6 | Skills Marketplace | Listings, orders, completion, configurable commission (default 10%) | Not started |
 | M7 | Mentorship | Mentor profiles, requests, sessions | Not started |
 | M8 | Learning Centre | Courses, resources, progress, certificates | Not started |

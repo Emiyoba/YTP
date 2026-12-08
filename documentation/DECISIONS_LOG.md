@@ -3303,3 +3303,13 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    and no application emails were due. Lesson: after a regression run, check for a stale scheduler lock.
 6. The development screens named in D-135 item 4 now work on `ytp`. Next: the M5a plan (`M5A_PLAN.md`),
    to be approved before anything is built.
+
+### D-139 — M5a plan approved (product owner, 2026-12-08)
+**Date:** 2026-12-08 · **Status:** Accepted (product owner)
+1. The product owner wrote "I approve the M5a plan with the recommended options": `M5A_PLAN.md`
+   (revised with the five changes and three additions, §5) is accepted with E1 to E10 at the recommended
+   option.
+2. **Scope of the approval:** building M5a.1 to M5a.6 with tests and one report at the end. M5b (plans,
+   prices, checkout, renewals) is not approved; `M5_PLAN.md` stays proposed (D-133).
+3. Migrations reach `ytp_test` and `ytp_e2e` with the test runs; **`ytp` only after the D-085 gates**,
+   with an approval naming the files.
