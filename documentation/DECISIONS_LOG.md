@@ -3215,3 +3215,11 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 3. **Scope of the approval:** building M5.2 to M5.9 with tests and one report at the end (plan §2).
    Migrations reach `ytp_test` and `ytp_e2e` with the test runs; **`ytp` only after the D-085 gates**
    with an approval naming the files.
+
+### D-133 — D-132 withdrawn: the M5 plan is not yet approved (2026-12-08)
+**Date:** 2026-12-08 · **Status:** Correction (product owner)
+1. The product owner wrote: "The plan is okay before I approve … the Y i was surppose to answer … was
+   mistake". The "y" recorded as approval in D-132 was not meant for the M5 plan. **D-132 is withdrawn:
+   `M5_PLAN.md` is back to proposed**, and nothing of M5 may be built until the product owner approves it.
+2. No M5 code, migration or database change was made between D-132 and this correction (only M4 code
+   was read to prepare the design).
