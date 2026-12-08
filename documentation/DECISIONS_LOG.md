@@ -3184,3 +3184,20 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    checksum verified and the archive's table list read.
 3. Applying `900910`, `900920` and `900930` to `ytp` still needs the approval naming the files (gate 3).
 4. Next: the M5 subscriptions plan, to be approved before anything is built.
+
+### D-131 — M3.9 migrations applied to ytp under the D-085 gates (2026-12-08)
+**Date:** 2026-12-08 · **Status:** Done
+1. **Gate 3:** the product owner wrote "Apply 2026_12_07_900910, 900920 and 900930 migrations to ytp".
+2. **Before:** only these three were pending; connected database `ytp`. The fingerprint had changed
+   since the gate 1 inspection (the product owner used the app after the D-130 backup), so a fresh
+   backup was taken under the D-130 backup approval: `ytp-before-m39-apply-20261208T000809Z.dump`
+   (485,335 bytes, sha256 `201a900a…eb6a3414`), checksum and table list verified.
+3. **Applied** as batch 25: `900910_saved_searches_job_alerts`, `900920_posting_reopen`,
+   `900930_interviews`. Nothing pending afterwards.
+4. **After:** the four new tables and three new triggers exist; `postings_guard()` is the M3.9 version;
+   the 2 existing postings are unchanged (`reopen_count` 0); `users` and `audit_logs` fingerprints
+   identical before and after (`6e0c8df1…`, `581c1e7f…`); `ytp:job-alerts` is scheduled (07:30
+   Lusaka).
+5. This also fixes the error the product owner saw when opening an application on the development
+   app: the M3.9 code reads the `interviews` table, which `ytp` did not have until now. Lesson: when
+   committed code needs a migration that is not yet on `ytp`, say so in the report.
