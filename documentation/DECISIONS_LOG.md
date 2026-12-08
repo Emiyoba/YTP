@@ -3262,6 +3262,6 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 3. **Tests:** API 959 passed (8,092 assertions), Pint clean, `ytp_test` identity unchanged, `ytp` and
    `ytp_e2e` fingerprints identical before and after (evidence `m310-final-*`); web lint, typecheck and
    324 unit tests passed; full stack regression with 124 browser tests passed.
-4. **Until `901010` reaches `ytp`**, on the development app: Job alerts settings, Recommended for you and
-   the organisation's Notices section fail; applying and publishing still work, but their queued notice
+4. **Until `901010` reaches `ytp`**, on the development app: Job alerts settings, Recommended for you, the
+   young person's data download and the organisation's Notices section fail; applying and publishing still work, but their queued notice
    and matching jobs fail (and the five-minute sweeps and 07:30 round report errors).
