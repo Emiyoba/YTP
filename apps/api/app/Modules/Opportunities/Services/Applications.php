@@ -8,6 +8,7 @@ use App\Modules\Cvs\Models\CvVersion;
 use App\Modules\Cvs\Services\CvSnapshotBuilder;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Opportunities\Http\Requests\SavePostingRequest;
+use App\Modules\Opportunities\Jobs\NotifyNewApplication;
 use App\Modules\Opportunities\Models\Application;
 use App\Modules\Opportunities\Models\ApplicationEvent;
 use App\Modules\Opportunities\Models\ApplicationNote;
@@ -133,6 +134,8 @@ class Applications
                 TalentDiscovery::markApplied($applicant, $posting->id);
                 // M3.8: email and notification to the applicant, after commit.
                 $this->notifier->applicationReceived($application);
+                // M3.10.1: the organisation is told straight away (queued after commit).
+                NotifyNewApplication::dispatch($application->id)->afterCommit();
                 $this->audit->record('application.submitted', $applicant, $application, metadata: [
                     'application_id' => $application->id, 'posting_id' => $posting->id, 'documents' => count($prepared['documents']),
                 ]);

@@ -50,6 +50,13 @@ Schedule::command('ytp:opportunity-reminders')->dailyAt('07:00')->timezone('Afri
 Schedule::command('ytp:job-alerts')->dailyAt('07:30')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();
 
 /*
+| M3.10 (D-134): postings that became public without being matched (an opening date, or a lost queued
+| job) get their alerts and recommendations; grouped new-application emails for hours that have ended.
+*/
+Schedule::command('ytp:opportunity-matches')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('ytp:application-emails')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
+/*
 | M4.2 (D-118): pending payments past their expiry time are verified once more, then expired (F12).
 */
 Schedule::command('ytp:expire-payments')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

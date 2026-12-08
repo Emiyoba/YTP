@@ -6,7 +6,7 @@ import { FormMessage } from "@/components/forms/form-parts";
 import { Button } from "@/components/ui/button";
 import { api, describeError } from "@/lib/api-client";
 
-/** One button that turns job alert emails off (M3.9.1, D-128 J3). */
+/** One button that turns job alert and recommendation emails off (M3.9.1, D-128 J3; M3.10). */
 export function UnsubscribeButton({ token }: { token: string }) {
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export function UnsubscribeButton({ token }: { token: string }) {
         </Button>
       )}
       <div role="status" aria-live="polite">
-        {state === "done" && <FormMessage tone="success">Job alert emails are off.</FormMessage>}
+        {state === "done" && <FormMessage tone="success">Job alert and recommendation emails are off.</FormMessage>}
         {error && <FormMessage tone="error">{error}</FormMessage>}
       </div>
     </div>

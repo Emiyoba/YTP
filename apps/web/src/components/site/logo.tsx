@@ -10,10 +10,13 @@ export function Logo({
   className,
   tone = "light",
   href = "/",
+  compact = false,
 }: {
   className?: string;
   tone?: "light" | "dark";
   href?: string;
+  /** Below 640 px only the badge shows; the name stays for screen readers (the signed-in header, M3.10). */
+  compact?: boolean;
 }) {
   return (
     <Link
@@ -26,7 +29,7 @@ export function Logo({
       >
         {site.shortName}
       </span>
-      <span className="flex flex-col leading-tight">
+      <span className={cn("flex flex-col leading-tight", compact && "max-sm:sr-only")}>
         <span
           className={cn(
             "text-sm font-semibold sm:text-base",

@@ -158,6 +158,11 @@ test.describe.serial("M3 Stage 8: notifications", () => {
   });
 
   test("the young person applies and is told, by email and in the Talent list", async ({ browser }) => {
+    // M3.10 (D-134): this spec covers the daily summary, so the owner chooses it; straight-away
+    // notices are covered by m3-10-instant-alerts.spec.ts.
+    const o = await signedIn(browser, owner, /\/app\//);
+    expect((await apiCall(o, "PUT", `${API}/employer/organisations/${orgId}/notice-preference`, { mode: "daily" })).status()).toBe(200);
+    await o.context().close();
     const y = await signedIn(browser, youth, /\/app\/talent$/);
     const sent = await apiCall(y, "POST", `${API}/me/applications`, { posting_id: postingId, cv_version_id: cvVersionId });
     expect(sent.status()).toBe(201);

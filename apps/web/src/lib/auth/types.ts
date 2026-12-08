@@ -892,7 +892,30 @@ export type SavedSearch = {
   last_alerted_at: string | null;
   created_at: string;
 };
-export type SavedSearchList = { data: SavedSearch[]; email_enabled: boolean; limits: { saved: number; alerts: number } };
+/** M3.10 (D-134 T3, T6): how often alerts come; recommendations in YTP and by email. */
+export type AlertFrequency = "instant" | "daily";
+export type JobAlertSettings = {
+  email_enabled: boolean;
+  frequency: AlertFrequency;
+  recommendations_enabled: boolean;
+  recommendations_email: boolean;
+};
+export type SavedSearchList = {
+  data: SavedSearch[];
+  email_enabled: boolean;
+  preferences: JobAlertSettings;
+  limits: { saved: number; alerts: number; emails_per_day: number };
+};
+
+/** M3.10.3: opportunities recommended from the young person's own Talent Profile. */
+export type RecommendationState = "off" | "no_profile" | "incomplete" | "ready";
+export type RecommendedOpportunity = OpportunitySummary & { reason: string };
+export type RecommendationsResponse = { state: RecommendationState; data: RecommendedOpportunity[] };
+
+/** M3.10.1: how a member hears about new applications; M3.10.4: unread counts for the header. */
+export type NoticeMode = "instant" | "daily";
+export type NoticePreference = { mode: NoticeMode; covers: "all_postings" | "my_postings" };
+export type UnreadCounts = Record<NotificationWorkspace, number>;
 
 /** M3.9.3 interviews (D-128 J6). */
 export type InterviewMode = "in_person" | "video" | "phone";

@@ -2,6 +2,7 @@
 
 use App\Modules\Opportunities\Http\Controllers\ApplicationController;
 use App\Modules\Opportunities\Http\Controllers\ApplicationReviewController;
+use App\Modules\Opportunities\Http\Controllers\EmployerNoticeController;
 use App\Modules\Opportunities\Http\Controllers\InterviewController;
 use App\Modules\Opportunities\Http\Controllers\InvitationController;
 use App\Modules\Opportunities\Http\Controllers\JobAlertController;
@@ -11,6 +12,7 @@ use App\Modules\Opportunities\Http\Controllers\OpportunityController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationController;
 use App\Modules\Opportunities\Http\Controllers\OrganisationReviewController;
 use App\Modules\Opportunities\Http\Controllers\PostingController;
+use App\Modules\Opportunities\Http\Controllers\RecommendationController;
 use App\Modules\Opportunities\Http\Controllers\TalentDiscoveryController;
 use App\Modules\Opportunities\Http\Controllers\VerificationController;
 use Illuminate\Support\Facades\Route;
@@ -176,6 +178,14 @@ Route::prefix('employer/organisations/{organisation}/moderation')->name('api.v1.
 // that is not suspended search, open profiles (POST: each opening is recorded) and invite.
 Route::pattern('talentProfile', '[0-9a-fA-F-]{36}');
 Route::pattern('talentInvitation', '[0-9a-fA-F-]{36}');
+// M3.10.1 (D-134): how each member hears about new applications (straight away or one summary a day).
+Route::prefix('employer/organisations/{organisation}/notice-preference')->name('api.v1.employer.notice-preference.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.employer.access'])
+    ->group(function () {
+        Route::get('/', [EmployerNoticeController::class, 'show'])->name('show');
+        Route::put('/', [EmployerNoticeController::class, 'update'])->middleware('throttle:employer-writes')->name('update');
+    });
+
 Route::prefix('employer/organisations/{organisation}/talent')->name('api.v1.employer.talent.')
     ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.employer.access'])
     ->group(function () {
@@ -203,8 +213,13 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.man
         Route::patch('me/saved-searches/{savedSearch}', [JobAlertController::class, 'update'])->name('update');
         Route::delete('me/saved-searches/{savedSearch}', [JobAlertController::class, 'destroy'])->name('destroy');
         Route::put('me/job-alerts/email', [JobAlertController::class, 'email'])->name('email');
+        Route::put('me/job-alerts/preferences', [JobAlertController::class, 'preferences'])->name('preferences');
     });
 });
+
+// M3.10.3 (D-134): opportunities recommended from the young person's own Talent Profile (seen only by them).
+Route::get('me/recommendations', [RecommendationController::class, 'index'])
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:talent.profile.manage', 'throttle:talent-profile'])->name('api.v1.me.recommendations');
 
 // M3.9.1: the one-click unsubscribe link in job alert emails (no sign-in; by token).
 Route::post('job-alerts/unsubscribe', [JobAlertController::class, 'unsubscribe'])
@@ -213,6 +228,9 @@ Route::post('job-alerts/unsubscribe', [JobAlertController::class, 'unsubscribe']
 // M3.8 (D-113): the signed-in person's own notifications, one list per workspace.
 Route::middleware(['auth:sanctum', 'active', 'verified'])->name('api.v1.me.notifications.')->group(function () {
     Route::get('me/notifications', [NotificationController::class, 'index'])->middleware('throttle:notifications')->name('index');
+    // M3.10.4: the unread counts for the header (refreshed every 60 seconds).
+    // Blocks with logout (see Identity routes): polled by the header, it must not outlive a logout.
+    Route::get('me/notifications/unread', [NotificationController::class, 'unread'])->middleware('throttle:notifications-count')->block(5, 5)->name('unread');
     Route::middleware('throttle:notifications')->group(function () {
         Route::post('me/notifications/read-all', [NotificationController::class, 'readAll'])->name('read-all');
         Route::post('me/notifications/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('read');

@@ -23,16 +23,21 @@ use Illuminate\Validation\ValidationException;
  *    would not: hidden or removed postings and suspended organisations are left out.
  *  - Only open postings published since the alert was turned on; each posting once per person; never
  *    one the person saved or applied for.
- *  - One notice per person per day with every new match (key job-alerts:{person}:{day}); if the round
- *    runs again the same day, nothing more is sent and the new matches wait for the next day.
+ *  - M3.10 (D-134): straight away by default (instant(), on publication and through the five-minute
+ *    sweep), with recommendations from the Talent Profile; "once a day" people get one notice per day
+ *    (key job-alerts:{person}:{day}) from the 07:30 round, which also emails what the daily limit held back.
  */
 class JobAlerts
 {
     public const LISTED = 10;
 
+    /** M3.10 (D-134 T4): emails sent straight away per person and Lusaka day; more wait for the morning. */
+    public const DAILY_EMAIL_LIMIT = 10;
+
     public function __construct(
         private readonly Discovery $discovery,
         private readonly AuditLogger $audit,
+        private readonly OpportunityMatcher $matcher,
     ) {}
 
     /** @param array<string, mixed> $filters */
@@ -112,8 +117,39 @@ class JobAlerts
             return false;
         }
         $this->setEmail($user, false, 'unsubscribe_link');
+        $this->setPreferences($user, ['recommendations_email' => false], 'unsubscribe_link');
 
         return true;
+    }
+
+    /**
+     * M3.10 (D-134 T3, T6): how often alerts come, and recommendations in YTP and by email.
+     *
+     * @param  array{frequency?: string, recommendations_enabled?: bool, recommendations_email?: bool}  $changes
+     */
+    public function setPreferences(User $user, array $changes, string $how = 'settings'): JobAlertPreference
+    {
+        return DB::transaction(function () use ($user, $changes, $how) {
+            JobAlertPreference::for($user->id);
+            $preference = JobAlertPreference::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $changed = [];
+            foreach (['frequency', 'recommendations_enabled', 'recommendations_email'] as $field) {
+                if (array_key_exists($field, $changes) && $preference->{$field} !== $changes[$field]) {
+                    $preference->{$field} = $changes[$field];
+                    $changed[$field] = $changes[$field];
+                }
+            }
+            if ($changed === []) {
+                return $preference;
+            }
+            if (array_key_exists('recommendations_enabled', $changed) || array_key_exists('recommendations_email', $changed)) {
+                $preference->recommendations_changed_at = now();
+            }
+            $preference->save();
+            $this->audit->record('job_alerts.preferences_changed', $user, metadata: $changed + ['via' => $how]);
+
+            return $preference;
+        });
     }
 
     /**
@@ -131,16 +167,133 @@ class JobAlerts
     }
 
     /**
-     * The daily round (scheduled at 07:30 Lusaka).
+     * M3.10.2–M3.10.3 (D-134 T3–T5): tells people about a newly public posting straight away, once.
+     * Saved-search alerts and profile recommendations for people who chose "straight away"; an
+     * opportunity found both ways is sent once, as an alert. Each person gets at most
+     * DAILY_EMAIL_LIMIT such emails per Lusaka day; further ones are shown in YTP at once and emailed
+     * together the next morning. Returns null if the posting is not public yet or was already matched.
      *
-     * @return array{people: int, postings: int}
+     * @return array{alerted: int, recommended: int}|null
+     */
+    public function instant(Posting $posting): ?array
+    {
+        $posting->refresh();
+        if (! $this->matcher->isOpenPublic($posting)) {
+            return null;
+        }
+        if (DB::table('opportunity_match_runs')->insertOrIgnore(['posting_id' => $posting->id, 'matched_at' => now()]) === 0) {
+            return null;
+        }
+        $alerts = $this->matcher->alertMatches($posting, JobAlertPreference::INSTANT);
+        $recommended = array_diff_key($this->matcher->recommendationMatches($posting, JobAlertPreference::INSTANT), $alerts);
+        $counts = ['alerted' => 0, 'recommended' => 0];
+        $posting->loadMissing('organisation', 'province');
+        foreach (User::whereIn('id', array_keys($alerts + $recommended))->where('status', 'active')->get() as $user) {
+            $isAlert = isset($alerts[$user->id]);
+            $sent = $this->sendInstant($user, $posting, $isAlert ? JobAlertDelivery::ALERT : JobAlertDelivery::RECOMMENDATION, $alerts[$user->id] ?? null);
+            $counts[$isAlert ? 'alerted' : 'recommended'] += (int) $sent;
+        }
+        DB::table('opportunity_match_runs')->where('posting_id', $posting->id)->update($counts);
+
+        return $counts;
+    }
+
+    private function sendInstant(User $user, Posting $posting, string $source, ?string $searchId): bool
+    {
+        return DB::transaction(function () use ($user, $posting, $source, $searchId) {
+            // The person's row serialises their deliveries, so the daily email limit holds.
+            User::whereKey($user->id)->lockForUpdate()->first();
+            if ($this->alreadyKnown($user->id, $posting->id)) {
+                return false;
+            }
+            $settings = JobAlertPreference::settings($user->id);
+            $wantsEmail = $source === JobAlertDelivery::RECOMMENDATION ? $settings['recommendations_email'] : $settings['email_enabled'];
+            $emailedToday = JobAlertDelivery::where('user_id', $user->id)->where('emailed', true)->where('channel', 'instant')
+                ->where('created_at', '>=', now('Africa/Lusaka')->startOfDay())->count();
+            $email = $wantsEmail && $emailedToday < self::DAILY_EMAIL_LIMIT;
+            JobAlertDelivery::create([
+                'user_id' => $user->id, 'posting_id' => $posting->id, 'saved_search_id' => $searchId,
+                'source' => $source, 'channel' => 'instant', 'emailed' => $email, 'email_pending' => $wantsEmail && ! $email,
+            ]);
+            $search = $searchId === null ? null : SavedSearch::find($searchId);
+            Notification::send($user, $this->postingNotice($posting, $source, $search?->name, $user, $email ? ['mail', 'database'] : ['database']));
+
+            return true;
+        });
+    }
+
+    /** Already sent, saved or applied for: never told again. */
+    private function alreadyKnown(string $userId, string $postingId): bool
+    {
+        return JobAlertDelivery::where('user_id', $userId)->where('posting_id', $postingId)->exists()
+            || SavedOpportunity::where('user_id', $userId)->where('posting_id', $postingId)->exists()
+            || Application::where('user_id', $userId)->where('posting_id', $postingId)->exists();
+    }
+
+    /** @param list<string> $channels */
+    private function postingNotice(Posting $posting, string $source, ?string $searchName, User $user, array $channels): JobAlertNotice
+    {
+        $closes = 'Applications close on '.$posting->closes_at->copy()->setTimezone('Africa/Lusaka')->format('j F Y').'.';
+        $place = "{$posting->title} at {$posting->organisation->name}";
+        if ($source === JobAlertDelivery::ALERT) {
+            return new JobAlertNotice('job_alert', 'talent', "New opportunity: {$posting->title}",
+                [$searchName === null ? "{$place} matches your saved search." : "{$place} matches your saved search \"{$searchName}\".", $closes],
+                "/opportunities/{$posting->id}", null, $channels, ['posting_id' => $posting->id]);
+        }
+        $interests = DB::table('talent_career_interests as ci')->join('talent_profiles as tp', 'tp.id', '=', 'ci.talent_profile_id')
+            ->where('tp.user_id', $user->id)->orderBy('ci.position')->pluck('ci.title')->all();
+        $reason = $this->matcher->reason($posting, $this->matcher->userSkills($user->id), $interests);
+
+        return new JobAlertNotice('recommendation', 'talent', "Recommended for you: {$posting->title}",
+            ["{$place} matches your Talent Profile. {$reason}.", $closes],
+            "/opportunities/{$posting->id}", null, $channels, ['posting_id' => $posting->id]);
+    }
+
+    /**
+     * The five-minute sweep: matches postings that became public without being matched (an opening date
+     * in the future at publication, or a lost queued job). Only postings published in the last 7 days.
+     */
+    public function sweep(): int
+    {
+        $done = 0;
+        $ids = $this->discovery->visible()->where('postings.status', Posting::PUBLISHED)->where('postings.closes_at', '>', now())
+            ->where('postings.published_at', '>', now()->subDays(7))
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('opportunity_match_runs as r')->whereColumn('r.posting_id', 'postings.id'))
+            ->limit(100)->pluck('postings.id');
+        foreach (Posting::whereIn('id', $ids)->get() as $posting) {
+            $done += (int) ($this->instant($posting) !== null);
+        }
+
+        return $done;
+    }
+
+    /**
+     * The daily round (scheduled at 07:30 Lusaka):
+     *  - people who chose "once a day": one notice with every new saved-search match and recommendation;
+     *  - everyone whose instant emails were held back by the daily limit: one email listing them (they
+     *    were already shown in YTP).
+     * Each kind carries a key per person and day, so a second run sends nothing again.
+     *
+     * @return array{people: int, postings: int, summaries: int}
      */
     public function dailyRound(): array
     {
-        $counts = ['people' => 0, 'postings' => 0];
+        $counts = ['people' => 0, 'postings' => 0, 'summaries' => 0];
         $day = now('Africa/Lusaka')->toDateString();
-        $userIds = SavedSearch::where('alerts_enabled', true)->distinct()->pluck('user_id');
-        foreach (User::whereIn('id', $userIds)->where('status', 'active')->get() as $user) {
+
+        // Recommendations for "once a day" people, from postings published in the last two days.
+        $recommended = [];   // user id => [posting id => posting]
+        $recent = $this->discovery->visible()->where('postings.status', Posting::PUBLISHED)->where('postings.closes_at', '>', now())
+            ->where('postings.published_at', '>', now()->subDays(2))->get();
+        foreach ($recent as $posting) {
+            foreach (array_keys($this->matcher->recommendationMatches($posting, JobAlertPreference::DAILY)) as $userId) {
+                $recommended[$userId][$posting->id] = $posting;
+            }
+        }
+
+        $alertUsers = SavedSearch::where('alerts_enabled', true)->distinct()->pluck('user_id')
+            ->filter(fn (string $id) => JobAlertPreference::settings($id)['frequency'] === JobAlertPreference::DAILY);
+        foreach (User::whereIn('id', $alertUsers->merge(array_keys($recommended))->unique())->where('status', 'active')->get() as $user) {
             $key = "job-alerts:{$user->id}:{$day}";
             if ($user->notifications()->where('data->key', $key)->exists()) {
                 continue;
@@ -149,12 +302,17 @@ class JobAlerts
             $excluded = JobAlertDelivery::where('user_id', $user->id)->pluck('posting_id')
                 ->merge(SavedOpportunity::where('user_id', $user->id)->pluck('posting_id'))
                 ->merge(Application::where('user_id', $user->id)->pluck('posting_id'))->flip();
-            $found = [];   // posting id => [posting, saved search id]
+            $found = [];   // posting id => [posting, saved search id or null, source]
             foreach ($searches as $search) {
                 foreach ($this->matches($search) as $posting) {
                     if (! $excluded->has($posting->id) && ! isset($found[$posting->id])) {
-                        $found[$posting->id] = [$posting, $search->id];
+                        $found[$posting->id] = [$posting, $search->id, JobAlertDelivery::ALERT];
                     }
+                }
+            }
+            foreach ($recommended[$user->id] ?? [] as $posting) {
+                if (! $excluded->has($posting->id) && ! isset($found[$posting->id])) {
+                    $found[$posting->id] = [$posting, null, JobAlertDelivery::RECOMMENDATION];
                 }
             }
             DB::transaction(function () use ($user, $searches, $found, $key, &$counts) {
@@ -162,24 +320,64 @@ class JobAlerts
                 if ($found === []) {
                     return;
                 }
-                foreach ($found as [$posting, $searchId]) {
-                    JobAlertDelivery::insertOrIgnore(['id' => (string) Str::uuid(), 'user_id' => $user->id, 'posting_id' => $posting->id, 'saved_search_id' => $searchId, 'created_at' => now()]);
+                $settings = JobAlertPreference::settings($user->id);
+                foreach ($found as [$posting, $searchId, $source]) {
+                    $wants = $source === JobAlertDelivery::ALERT ? $settings['email_enabled'] : $settings['recommendations_email'];
+                    JobAlertDelivery::insertOrIgnore(['id' => (string) Str::uuid(), 'user_id' => $user->id, 'posting_id' => $posting->id,
+                        'saved_search_id' => $searchId, 'source' => $source, 'channel' => 'daily', 'emailed' => $wants, 'email_pending' => false, 'created_at' => now()]);
                 }
-                Notification::send($user, $this->notice($found, $key));
+                $sources = array_unique(array_column($found, 2));
+                $wantsEmail = in_array(JobAlertDelivery::ALERT, $sources, true) && $settings['email_enabled']
+                    || in_array(JobAlertDelivery::RECOMMENDATION, $sources, true) && $settings['recommendations_email'];
+                Notification::send($user, $this->notice(array_map(fn ($f) => [$f[0], $f[1]], $found), $key,
+                    count($sources) === 1 && $sources[0] === JobAlertDelivery::RECOMMENDATION ? 'recommendation' : 'job_alert',
+                    $wantsEmail ? ['mail', 'database'] : ['database']));
                 $counts['people']++;
                 $counts['postings'] += count($found);
+            });
+        }
+
+        // Emails held back by yesterday's limit: one email per person (already in their YTP list).
+        foreach (JobAlertDelivery::where('email_pending', true)->distinct()->pluck('user_id') as $userId) {
+            $user = User::where('id', $userId)->where('status', 'active')->first();
+            if ($user === null) {
+                continue;
+            }
+            DB::transaction(function () use ($user, &$counts) {
+                $pending = JobAlertDelivery::where('user_id', $user->id)->where('email_pending', true)->lockForUpdate()->get();
+                $postings = Posting::with('organisation')->whereIn('id', $pending->pluck('posting_id'))->get()->keyBy('id');
+                $found = [];
+                foreach ($pending as $d) {
+                    if ($postings->has($d->posting_id)) {
+                        $found[$d->posting_id] = [$postings[$d->posting_id], $d->saved_search_id];
+                    }
+                }
+                JobAlertDelivery::whereIn('id', $pending->pluck('id'))->update(['email_pending' => false, 'emailed' => true]);
+                if ($found !== []) {
+                    // Mail only (already in the list). The pending flags are cleared in this transaction, so
+                    // a second run finds nothing to send.
+                    Notification::send($user, $this->notice($found, null, 'job_alert_summary', ['mail']));
+                    $counts['summaries']++;
+                }
             });
         }
 
         return $counts;
     }
 
-    /** @param array<string, array{0: Posting, 1: string}> $found */
-    private function notice(array $found, string $key): JobAlertNotice
+    /**
+     * @param  array<string, array{0: Posting, 1: ?string}>  $found
+     * @param  list<string>  $channels
+     */
+    private function notice(array $found, ?string $key, string $kind, array $channels): JobAlertNotice
     {
         $n = count($found);
         $postings = array_column(array_values($found), 0);
-        $lines = [$n === 1 ? 'One new opportunity matches your saved search.' : "{$n} new opportunities match your saved searches."];
+        $lines = [match ($kind) {
+            'recommendation' => $n === 1 ? 'One new opportunity matches your Talent Profile.' : "{$n} new opportunities match your Talent Profile.",
+            'job_alert_summary' => $n === 1 ? 'One more opportunity for you, already in your notifications on YTP.' : "{$n} more opportunities for you, already in your notifications on YTP.",
+            default => $n === 1 ? 'One new opportunity matches your saved searches or your Talent Profile.' : "{$n} new opportunities match your saved searches or your Talent Profile.",
+        }];
         foreach (array_slice($postings, 0, self::LISTED) as $p) {
             $p->loadMissing('organisation');
             $lines[] = "{$p->title}, {$p->organisation->name}: ".rtrim((string) config('app.frontend_url'), '/')."/opportunities/{$p->id}";
@@ -189,6 +387,6 @@ class JobAlerts
         }
         $subject = $n === 1 ? "New opportunity: {$postings[0]->title}" : "{$n} new opportunities for you";
 
-        return new JobAlertNotice('job_alert', 'talent', $subject, $lines, '/app/talent/jobs/alerts', $key);
+        return new JobAlertNotice($kind, 'talent', $subject, $lines, '/app/talent/jobs/alerts', $key, $channels);
     }
 }

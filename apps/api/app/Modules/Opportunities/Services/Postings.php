@@ -5,6 +5,7 @@ namespace App\Modules\Opportunities\Services;
 use App\Models\User;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Opportunities\Http\Requests\SavePostingRequest;
+use App\Modules\Opportunities\Jobs\MatchNewOpportunity;
 use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Models\OrganisationMember;
 use App\Modules\Opportunities\Models\Posting;
@@ -176,6 +177,8 @@ class Postings
             $this->audit->record('posting.published', $user, $locked, metadata: ['posting_id' => $locked->id, 'organisation_id' => $locked->organisation_id]);
             // M3.6: automatic flags (money requests, contact details in the title); the posting stays live.
             $this->moderation->autoFlag($locked);
+            // M3.10.2–M3.10.3: alerts and recommendations straight away (queued after commit).
+            MatchNewOpportunity::dispatch($locked->id)->afterCommit();
 
             return $locked;
         });

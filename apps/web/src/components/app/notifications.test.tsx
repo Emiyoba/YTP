@@ -105,9 +105,13 @@ describe("NotificationsPanel and links", () => {
     expect(within(screen.getByRole("list", { name: "Latest notifications" })).getAllByRole("listitem")).toHaveLength(3);
   });
 
-  it("follows only links inside the workspaces", () => {
+  it("follows only links inside the workspaces and to one posting's page", () => {
     expect(safeNotificationLink("/app/employer/organisations/o1/postings/p1")).toBe("/app/employer/organisations/o1/postings/p1");
-    for (const bad of ["https://x.example", "//x.example", "/app/../admin", "/app/x?y=1", "javascript:alert(1)", null]) {
+    expect(safeNotificationLink("/opportunities/9f1c2d3e-0000-4000-8000-000000000001")).toBe("/opportunities/9f1c2d3e-0000-4000-8000-000000000001");
+    for (const bad of [
+      "https://x.example", "//x.example", "/app/../admin", "/app/x?y=1", "javascript:alert(1)", null,
+      "/opportunities", "/opportunities/", "/opportunities/p1/apply", "/opportunities/../app", "/opportunities/p1?x=1", "/opportunities//x.example",
+    ]) {
       expect(safeNotificationLink(bad)).toBeNull();
     }
   });

@@ -20,6 +20,10 @@ class JobAlertTest extends M39TestCase
 {
     private function save(User $user, array $filters, bool $alerts = true, string $name = 'Solar jobs')
     {
+        // These tests cover the 07:30 round, which since M3.10 (D-134 T3) is for people who choose
+        // "once a day"; straight-away alerts are covered by InstantAlertTest.
+        JobAlertPreference::for($user->id)->forceFill(['frequency' => JobAlertPreference::DAILY])->save();
+
         return $this->actingAs($user)->postJson('/api/v1/me/saved-searches', ['name' => $name, 'filters' => $filters, 'alerts_enabled' => $alerts]);
     }
 
@@ -57,7 +61,7 @@ class JobAlertTest extends M39TestCase
         }
         $this->save($user, ['q' => 'eleven'], false)->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->actingAs($user)->getJson('/api/v1/me/saved-searches')->assertOk()->assertJsonCount(10, 'data')
-            ->assertJsonPath('email_enabled', true)->assertJsonPath('limits', ['saved' => 10, 'alerts' => 5]);
+            ->assertJsonPath('email_enabled', true)->assertJsonPath('limits', ['saved' => 10, 'alerts' => 5, 'emails_per_day' => 10]);
 
         // Turning alerts on for a sixth is refused; renaming works.
         $quiet = SavedSearch::where('user_id', $user->id)->where('alerts_enabled', false)->value('id');

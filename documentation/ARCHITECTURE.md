@@ -281,6 +281,27 @@ when the application is decided or withdrawn, and deleted with it or on anonymis
 adds `JobPosting` JSON-LD to open public opportunities, and `sitemap.xml` and `robots.txt` (from
 `NEXT_PUBLIC_SITE_URL` and a public `sitemap-entries` API list of ids and dates).
 
+**Built in M3.10** (D-134, `M3_10_PLAN.md`): alerts straight away and recommended opportunities
+(migration 901010). Publishing a posting queues `MatchNewOpportunity` after commit; a five-minute
+sweep (`ytp:opportunity-matches`) catches postings that open later or whose job was lost, and
+`opportunity_match_runs` records that each posting was matched once. `OpportunityMatcher` finds the
+saved searches that match (through `Discovery::search`, so the public-list rules hold) and the Talent
+Profiles that match (kind of work, province or remote, and at least one skill compared by name key or
+career interest against the posting's `search_vector`); `JobAlerts::instant()` sends one
+`JobAlertNotice` per person and posting, recorded in `job_alert_deliveries` (now with `source`,
+`channel`, `emailed` and `email_pending`), under a lock on the person so the 10-emails-a-day limit
+holds; held-back emails go in the 07:30 run, which also serves people who chose once a day
+(`job_alert_preferences.frequency`). Sending an application queues `NotifyNewApplication`:
+`ApplicationNotices` writes or updates the unread grouped list entry in the same transaction under an
+advisory lock per person and posting, emails the first application of an hour and counts the rest in
+`application_email_batches` (one per person, posting and hour; count only grows; sent once), which
+`ytp:application-emails` emails when the hour ends. `employer_notice_preferences` keeps each member's
+choice; the 07:00 digest goes only to those who chose it. `OpportunityNotice` gained explicit
+channels and extra list data. The web header has a notifications link with unread counts
+(`me/notifications/unread`, refreshed every 60 seconds while visible). The list follows links into
+the workspaces (`/app/...`) and, since M3.10 (D-135, updating D-113), to one posting's public page
+(`/opportunities/{id}`), where job alerts and recommendations lead; anything else is shown as text.
+
 ## 5. Financial architecture — In progress (M4, `M4_PLAN.md`); M5–M6 planned
 
 **Built in M4.1 to M4.7** (D-117 to D-123; module `app/Modules/Payments`): money as `Money` (whole minor units,

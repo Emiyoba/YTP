@@ -6,12 +6,13 @@ import { WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-s
 import { FormMessage } from "@/components/forms/form-parts";
 import { OpportunityCard } from "@/components/opportunities/opportunity-card";
 import { SaveButton } from "@/components/opportunities/save-button";
+import { RecommendedOpportunities } from "@/components/talent/recommended-opportunities";
 import { TalentInvitations } from "@/components/talent/talent-invitations";
 import { buttonVariants } from "@/components/ui/button";
 import { adminGet } from "@/lib/auth/admin-data";
 import { Badge } from "@/components/ui/badge";
 import { APPLICATION_STATUS } from "@/lib/applications";
-import type { MyApplicationSummary, OpportunitySummary, SavedOpportunityEntry } from "@/lib/auth/types";
+import type { MyApplicationSummary, OpportunitySummary, RecommendationsResponse, SavedOpportunityEntry } from "@/lib/auth/types";
 import { formatDay } from "@/lib/organisations";
 import { requireUser } from "@/lib/auth/session";
 import { getMyTalentInvitations } from "@/lib/talent-data";
@@ -42,6 +43,7 @@ export default function TalentJobsPage() {
           </Link>
         </form>
         <Suspense fallback={<WorkspaceLoading />}>
+          <Recommended />
           <Invitations />
           <MyApplications />
           <Saved />
@@ -49,6 +51,14 @@ export default function TalentJobsPage() {
       </div>
     </>
   );
+}
+
+/** M3.10.3: opportunities that match the young person's Talent Profile. */
+async function Recommended() {
+  await requireUser({ next: "/app/talent/jobs" });
+  const result = await adminGet<RecommendationsResponse>("/me/recommendations");
+  if (result.status !== "ok") return <FormMessage tone="error">Your recommendations could not be loaded. Try again shortly.</FormMessage>;
+  return <RecommendedOpportunities result={result.data} />;
 }
 
 async function Saved() {

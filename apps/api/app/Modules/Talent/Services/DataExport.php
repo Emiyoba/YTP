@@ -35,6 +35,7 @@ use App\Modules\Talent\Models\TalentProject;
 use App\Modules\Talent\Models\TalentReferee;
 use App\Modules\Talent\Models\TalentSkill;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A young person's own data, as JSON (M2 Stage 8.4, D-098). Built only from rows owned by the
@@ -123,6 +124,12 @@ class DataExport
                     'created_at' => $s->created_at->toIso8601ZuluString(),
                 ])->all(),
             'job_alert_emails' => JobAlertPreference::find($user->id)?->email_enabled ?? true,
+            // M3.10 (D-134): how often alerts come, recommendations, and how each organisation tells them
+            // about new applications.
+            'job_alert_preferences' => JobAlertPreference::settings($user->id),
+            'application_notices' => DB::table('employer_notice_preferences as p')->join('organisations as o', 'o.id', '=', 'p.organisation_id')
+                ->where('p.user_id', $user->id)->orderBy('o.name')->get(['o.name as organisation', 'p.mode'])
+                ->map(fn ($r) => ['organisation' => $r->organisation, 'mode' => $r->mode])->all(),
             'registry_access' => RegistryAccess::where('subject_user_id', $user->id)->where('outcome', RegistryAccess::GRANTED)
                 ->whereIn('resource_type', [RegistryAccess::PROFILE, RegistryAccess::DOCUMENT])->orderBy('created_at')->get()
                 ->map(fn (RegistryAccess $a) => [

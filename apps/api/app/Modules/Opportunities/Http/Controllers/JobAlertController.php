@@ -23,13 +23,34 @@ class JobAlertController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $preference = JobAlertPreference::find($request->user()->id);
+        $settings = JobAlertPreference::settings($request->user()->id);
 
         return response()->json([
             'data' => SavedSearch::where('user_id', $request->user()->id)->orderBy('created_at')->get()->map(fn (SavedSearch $s) => self::present($s))->values(),
-            'email_enabled' => $preference === null || $preference->email_enabled,
-            'limits' => ['saved' => SavedSearch::MAX_PER_PERSON, 'alerts' => SavedSearch::MAX_WITH_ALERTS],
+            'email_enabled' => $settings['email_enabled'],
+            // M3.10 (D-134): how often, and recommendations in YTP and by email.
+            'preferences' => $settings,
+            'limits' => ['saved' => SavedSearch::MAX_PER_PERSON, 'alerts' => SavedSearch::MAX_WITH_ALERTS, 'emails_per_day' => JobAlerts::DAILY_EMAIL_LIMIT],
         ]);
+    }
+
+    /** M3.10 (D-134 T3, T6): how often alerts come; recommendations in YTP and by email; job alert emails. */
+    public function preferences(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'frequency' => ['sometimes', Rule::in(JobAlertPreference::FREQUENCIES)],
+            'recommendations_enabled' => ['sometimes', 'boolean'],
+            'recommendations_email' => ['sometimes', 'boolean'],
+            'email_enabled' => ['sometimes', 'boolean'],
+        ]);
+        if (array_key_exists('email_enabled', $data)) {
+            $this->alerts->setEmail($request->user(), (bool) $data['email_enabled']);
+        }
+        $changes = collect($data)->only(['frequency', 'recommendations_enabled', 'recommendations_email'])
+            ->map(fn ($v, $k) => $k === 'frequency' ? $v : (bool) $v)->all();
+        $this->alerts->setPreferences($request->user(), $changes);
+
+        return response()->json(['preferences' => JobAlertPreference::settings($request->user()->id)]);
     }
 
     public function store(Request $request): JsonResponse
@@ -91,7 +112,7 @@ class JobAlertController extends Controller
         $data = $request->validate(['token' => ['required', 'string', 'max:64']]);
         $this->alerts->unsubscribe($data['token']);
 
-        return response()->json(['message' => 'Job alert emails are off. Your alerts stay in your notifications on YTP. You can turn emails on again in Jobs & Internships, Job alerts.']);
+        return response()->json(['message' => 'Job alert and recommendation emails are off. They stay in your notifications on YTP. You can turn emails on again in Jobs & Internships, Job alerts.']);
     }
 
     /** @return array<string, mixed> */

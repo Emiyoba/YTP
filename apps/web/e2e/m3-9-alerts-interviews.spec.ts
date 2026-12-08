@@ -152,9 +152,9 @@ test.describe.serial("M3.9: job alerts, reposting, interviews and search listing
     await y.getByRole("button", { name: "Save this search" }).click();
     const form = y.getByRole("form", { name: "Save the current search" });
     await expect(form.getByLabel("Name")).toHaveValue(word);
-    await form.getByLabel(/Send me new matches once a day/).check();
+    await form.getByLabel(/Send me new matches/).check();
     await form.getByRole("button", { name: "Save" }).click();
-    await expect(y.getByText("Search saved. New matches will come once a day.")).toBeVisible();
+    await expect(y.getByText("Search saved. You will hear about new matches straight away, or once a day if you chose that in Job alerts.")).toBeVisible();
     await expectNoSeriousA11yIssues(y, "opportunities with the saved search message");
 
     await y.getByRole("link", { name: "Manage job alerts" }).click();
@@ -194,7 +194,7 @@ test.describe.serial("M3.9: job alerts, reposting, interviews and search listing
     await expectNoSeriousA11yIssues(anon, "unsubscribe");
     expect(await smallTargets(anon)).toEqual([]);
     await anon.getByRole("button", { name: "Stop job alert emails" }).click();
-    await expect(anon.getByText("Job alert emails are off.")).toBeVisible();
+    await expect(anon.getByText("Job alert and recommendation emails are off.")).toBeVisible();
     await anon.context().close();
     await y.goto("/app/talent/jobs/alerts");
     await expect(y.getByRole("button", { name: "Turn job alert emails on" })).toBeVisible();
@@ -224,7 +224,11 @@ test.describe.serial("M3.9: job alerts, reposting, interviews and search listing
     await o.setViewportSize(MOBILE);
     await o.goto(`/app/employer/organisations/${orgId}/postings/${closedId}`);
     const reopen = o.getByRole("form", { name: "Reopen this posting" });
-    await reopen.getByLabel("New closing date").fill(lusakaDate(25));
+    // A date typed before the page is interactive is reset by React: type it until Reopen is enabled.
+    await expect(async () => {
+      await reopen.getByLabel("New closing date").fill(lusakaDate(25));
+      await expect(reopen.getByRole("button", { name: "Reopen" })).toBeEnabled({ timeout: 1_000 });
+    }).toPass({ timeout: 30_000 });
     await expectNoSeriousA11yIssues(o, "closed posting with reopen");
     expect(await smallTargets(o)).toEqual([]);
     await o.screenshot({ path: path.join(EVIDENCE, "2-reopen-390.png"), fullPage: true });

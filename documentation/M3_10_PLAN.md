@@ -1,7 +1,7 @@
 # M3.10 Plan: Alerts Straight Away and Recommended Opportunities
 
-**Status:** Accepted (D-134, 2026-12-08); being built. Nothing is built until it is
-approved; migrations reach `ytp` only through the D-085 gates (an approval naming the files).
+**Status:** Accepted (D-134, 2026-12-08); built and tested (D-135), awaiting acceptance. Migration
+`901010` reaches `ytp` only through the D-085 gates (an approval naming the file).
 **Owner:** Miotech IT Solutions (D-083).
 **Source:** the product owner, 2026-12-08: "write the M3.10 plan with all five items, but let both get
 alerts right away, the notifications should also show on the platform". The owner compared YTP with

@@ -24,7 +24,7 @@ export function SaveSearchForm({ filters, defaultName }: { filters: SavedSearchF
     setMessage(null);
     try {
       await api.post("/me/saved-searches", { name, filters, alerts_enabled: alerts });
-      setMessage({ tone: "success", text: alerts ? "Search saved. New matches will come once a day." : "Search saved." });
+      setMessage({ tone: "success", text: alerts ? "Search saved. You will hear about new matches straight away, or once a day if you chose that in Job alerts." : "Search saved." });
       setOpen(false);
     } catch (e) {
       setMessage({ tone: "error", text: e instanceof ApiError ? (Object.values(e.errors)[0]?.[0] ?? e.message) : describeError(e) });
@@ -52,7 +52,7 @@ export function SaveSearchForm({ filters, defaultName }: { filters: SavedSearchF
           <div className="flex items-start gap-3">
             <input id="saved-search-alerts" type="checkbox" checked={alerts} onChange={(e) => setAlerts(e.target.checked)} className="mt-1 size-5" />
             <label htmlFor="saved-search-alerts" className="text-sm leading-snug">
-              Send me new matches once a day (in my notifications and by email)
+              Send me new matches (in my notifications, and by email unless I turn it off)
             </label>
           </div>
           <div className="flex flex-wrap gap-2">

@@ -5,6 +5,8 @@ namespace App\Modules\Opportunities;
 use App\Modules\Opportunities\Console\AnonymiseApplications;
 use App\Modules\Opportunities\Console\ClosePastPostings;
 use App\Modules\Opportunities\Console\ExpireOrganisationVerifications;
+use App\Modules\Opportunities\Console\MatchOpportunities;
+use App\Modules\Opportunities\Console\SendApplicationEmails;
 use App\Modules\Opportunities\Console\SendJobAlerts;
 use App\Modules\Opportunities\Console\SendOpportunityReminders;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -18,7 +20,7 @@ class OpportunitiesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpireOrganisationVerifications::class, ClosePastPostings::class, AnonymiseApplications::class, SendOpportunityReminders::class, SendJobAlerts::class]);
+            $this->commands([ExpireOrganisationVerifications::class, ClosePastPostings::class, AnonymiseApplications::class, SendOpportunityReminders::class, SendJobAlerts::class, MatchOpportunities::class, SendApplicationEmails::class]);
         }
 
         RateLimiter::for('employer-writes', fn (Request $r) => Limit::perMinute(30)->by('employer-writes:'.$r->user()?->id));
@@ -36,6 +38,8 @@ class OpportunitiesServiceProvider extends ServiceProvider
         RateLimiter::for('talent-search', fn (Request $r) => Limit::perMinute(60)->by('talent-search:'.$r->user()?->id));
         // M3.8: the notification lists, per person.
         RateLimiter::for('notifications', fn (Request $r) => Limit::perMinute(60)->by('notifications:'.$r->user()?->id));
+        // M3.10.4: the header's unread count, refreshed every 60 seconds in each open tab.
+        RateLimiter::for('notifications-count', fn (Request $r) => Limit::perMinute(30)->by('notifications-count:'.$r->user()?->id));
         RateLimiter::for('organisation-evidence', fn (Request $r) => Limit::perMinute(30)->by('organisation-evidence:'.$r->user()?->id));
     }
 }

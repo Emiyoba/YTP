@@ -15,7 +15,7 @@ async function Unsubscribe({ searchParams }: { searchParams: Promise<Record<stri
   return (
     <div className="mx-auto w-full max-w-xl space-y-4 px-4 py-12 sm:px-6">
       <h1 className="text-2xl font-semibold text-brand-navy">Stop job alert emails</h1>
-      <p>Your job alerts will still appear in your notifications on the Youth Talent Portal. You can turn emails on again in Jobs &amp; Internships, Job alerts.</p>
+      <p>This stops emails about job alerts and recommended opportunities. They will still appear in your notifications on the Youth Talent Portal. You can turn emails on again in Jobs &amp; Internships, Job alerts.</p>
       {/^[A-Za-z0-9]{40,64}$/.test(token) ? (
         <UnsubscribeButton token={token} />
       ) : (

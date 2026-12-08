@@ -141,8 +141,12 @@ test.describe.serial("M1 user journey", () => {
     // The youth, signed in elsewhere, is suspended and loses access immediately.
     const other = await browser.newContext();
     const youthPage = await other.newPage();
+    // The header's unread count loads once the page is interactive. Let it finish first: the API tells
+    // only the first request after a suspension why (M3.10 header; the count would get the reason).
+    const unreadLoaded = youthPage.waitForResponse((r) => r.url().includes("/me/notifications/unread"));
     await login(youthPage, youth.email, youth.password);
     await expect(youthPage).toHaveURL(/\/app\//);
+    await unreadLoaded;
 
     await page.getByLabel(/Reason/).fill("E2E suspension check");
     await page.getByRole("button", { name: "Suspend account" }).click();

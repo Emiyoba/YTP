@@ -40,6 +40,15 @@ class NotificationController extends Controller
         ]);
     }
 
+    /** M3.10.4 (D-134 T7): unread counts per workspace, for the header. */
+    public function unread(Request $request): JsonResponse
+    {
+        $counts = $request->user()->unreadNotifications()->reorder()->whereIn('data->workspace', self::WORKSPACES)
+            ->selectRaw("data->>'workspace' AS workspace, count(*) AS n")->groupByRaw("data->>'workspace'")->pluck('n', 'workspace');
+
+        return response()->json(['data' => collect(self::WORKSPACES)->mapWithKeys(fn (string $w) => [$w => (int) ($counts[$w] ?? 0)])->all()]);
+    }
+
     public function read(Request $request, string $notification): JsonResponse
     {
         $found = $request->user()->notifications()->whereKey($notification)->first();

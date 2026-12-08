@@ -1,10 +1,13 @@
 /** Server-side reads for the Employer workspace (M3, D-102). Server Components only. */
 import { adminGet } from "@/lib/auth/admin-data";
-import type { ApplicantListEntry, ApplicantReview, MembersResponse, MyOrganisationInvitation, Organisation, Posting, PostingSummary, TalentSearchResult, VerificationOverview } from "@/lib/auth/types";
+import type { ApplicantListEntry, ApplicantReview, MembersResponse, MyOrganisationInvitation, NoticePreference, Organisation, Posting, PostingSummary, TalentSearchResult, VerificationOverview } from "@/lib/auth/types";
 
 export const getOrganisations = () => adminGet<{ data: Organisation[]; limit: number }>("/employer/organisations");
 
 export const getOrganisation = (id: string) => adminGet<{ data: Organisation }>(`/employer/organisations/${encodeURIComponent(id)}`);
+
+/** M3.10.1: how the signed-in member hears about new applications. */
+export const getNoticePreference = (id: string) => adminGet<{ data: NoticePreference }>(`/employer/organisations/${encodeURIComponent(id)}/notice-preference`);
 
 export const getMembers = (id: string) => adminGet<MembersResponse>(`/employer/organisations/${encodeURIComponent(id)}/members`);
 

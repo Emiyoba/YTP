@@ -144,45 +144,76 @@ A restricting action marks the target's open reports as actioned.
   - **Uphold**: the action stays.
 - The decision needs a reason, which the owners see.
 
-## 6. What organisations and young people are told (M3.8, D-113)
+## 6. What organisations and young people are told (M3.8, D-113; M3.10, D-134)
 
-Each notice is sent by email and appears in the person's **Notifications** list in the workspace it
-concerns (Talent or Employer). Notices never name a moderator or a reviewer, and never reveal who
-reported something.
+Each notice appears in the person's **Notifications** list in the workspace it concerns (Talent or
+Employer), with the unread count on the bell in the header (refreshed every minute), and is also sent
+by email unless the person turned that kind of email off. Notices never name a moderator or a
+reviewer, never name an applicant in an email, and never reveal who reported something.
 
-| Event | Who is told |
-|---|---|
-| Application sent | the applicant |
-| Application moved to under review, shortlisted, selected or unsuccessful | the applicant |
-| Invitation to apply | the young person invited |
-| Verification decided | the organisation's owners |
-| New applications (one daily digest per posting, for the previous 24 hours) | owners and the posting's creator |
-| Posting closes within 3 days (once) | owners and the posting's creator |
-| Posting closed at its closing date | owners and the posting's creator |
-| Moderation action, and the decision on a request for review | the organisation's owners |
-| Verification expires within 30 days (once per period) | the organisation's owners |
-| Interview proposed or a new time proposed; interview cancelled by the organisation (M3.9.3) | the applicant |
-| Interview accepted or another time asked; interview cancelled because the applicant withdrew | owners and the posting's creator |
-| Job alert: new opportunities matching saved searches with alerts on (M3.9.1, one a day) | the young person |
+| Event | Who is told | When |
+|---|---|---|
+| Application sent | the applicant | straight away |
+| Application moved to under review, shortlisted, selected or unsuccessful | the applicant | straight away |
+| Invitation to apply | the young person invited | straight away |
+| **New application** (M3.10.1) | owners and the posting's creator | **straight away**, or one summary a day at 07:00 for those who choose it (see below) |
+| Verification decided | the organisation's owners | straight away |
+| Posting closes within 3 days (once) | owners and the posting's creator | 07:00 |
+| Posting closed at its closing date | owners and the posting's creator | within 5 minutes |
+| Moderation action, and the decision on a request for review | the organisation's owners | straight away |
+| Verification expires within 30 days (once per period) | the organisation's owners | 07:00 |
+| Interview proposed or a new time proposed; interview cancelled by the organisation (M3.9.3) | the applicant | straight away |
+| Interview accepted or another time asked; interview cancelled because the applicant withdrew | owners and the posting's creator | straight away |
+| **Job alert**: a new opportunity matching a saved search with alerts on (M3.9.1, M3.10.2) | the young person | **straight away**, or in the 07:30 summary for those who choose once a day |
+| **Recommended for you**: a new opportunity matching the Talent Profile (M3.10.3) | the young person | **straight away** in YTP; by email only if they asked |
 
-The daily notices are sent by `ytp:opportunity-reminders` at 07:00 Lusaka time; reminders are never
-repeated. Suspended or deleted accounts are not notified; notifications are deleted with the account.
+Suspended or deleted accounts are not notified; notifications are deleted with the account.
 
-### Job alerts (M3.9.1, D-128 J1 to J4)
+### New applications (M3.10.1, D-134 T1, T2)
+
+- Each member chooses, per organisation, on the organisation's page under **New applications**:
+  **Each application** (the default) or **One summary a day** (07:00 Lusaka, the applications of the
+  previous 24 hours). Owners hear about every posting; recruiters about the postings they created.
+- **In YTP:** while the person has an unread "new applications" notice for a posting, the next
+  application updates it ("3 new applications for …") and moves it to the top; after they read it, the
+  next application starts a new notice.
+- **By email:** the first application to a posting is emailed at once. Further applications to the
+  same posting within the next hour are gathered into **one** email at the end of that hour
+  (`ytp:application-emails`, every five minutes). A posting with many applications therefore sends at
+  most about one email an hour to each person.
+- Support questions: "I was not told about an application": check the person's choice on the
+  organisation page (a daily summary arrives at 07:00), that they are an owner or created the posting,
+  and that the scheduler and queue containers are healthy.
+
+### Job alerts and recommendations (M3.9.1, D-128; M3.10.2–M3.10.3, D-134 T3–T6)
 
 - A young person saves a search on the public Opportunities page (at most 10) and turns alerts on
-  for up to 5. Alerts are off until turned on.
-- `ytp:job-alerts` runs at 07:30 Lusaka time. For each person it finds open opportunities published
-  since alerts were turned on that match their searches (the same rules as the public list, so hidden
-  or removed postings and suspended organisations are never included), leaves out any they already
-  saved, applied for or were alerted about, and sends **one notice a day** listing them.
-- Alerts always go into the person's Talent notifications. They also go by email unless the person
-  turned job alert emails off, in Jobs & Internships → Job alerts, or with the **Stop job alert
-  emails** link at the end of every alert email (no sign-in; the page has one button, so mail
-  scanners that open links change nothing).
-- Support questions: "I get no alerts": check that alerts are on for the search and that new matching
-  opportunities were published since; "too many emails": turn emails off or turn alerts off for some
-  searches. Saved searches are included in the person's data download and go with the account.
+  for up to 5. Alerts are off until turned on for a search.
+- **Straight away (the default):** when an opportunity is published (or, if it opens later, within five
+  minutes of its opening day, `ytp:opportunity-matches`), YTP finds the saved searches with alerts on
+  that match it, using the same rules as the public list (hidden or removed postings and suspended
+  organisations are never included), and tells each person at once.
+- **Recommended for you:** YTP also matches the opportunity to Talent Profiles. A profile matches when
+  the kind of work the person is open to fits (jobs; internships; attachments = internships that count
+  as an attachment), their province is the opportunity's province or the opportunity is remote, and at
+  least one of their skills (catalogue or their own wording, compared by name) or career interests
+  (against the title and description) matches. The **Recommended for you** list on Jobs & Internships
+  shows up to 10 open matches with the reason ("Matches your skill: Bookkeeping · Lusaka"). It uses only
+  the person's own profile and is seen only by them.
+- An opportunity is sent to a person **once**, whether found by a search or by the profile, and never
+  if they already saved it or applied for it.
+- **Choices** (Jobs & Internships → Job alerts): straight away or once a day (one summary at 07:30,
+  `ytp:job-alerts`); job alert emails on or off; recommendations on or off; recommendation emails
+  (off until the person turns them on). The **Stop these emails** link at the end of every alert or
+  recommendation email turns both kinds of email off without signing in (the page has one button, so
+  mail scanners that open links change nothing).
+- **Daily email limit:** at most 10 emails a day sent straight away to one person. Anything more is shown
+  in YTP at once and emailed together in the next morning's 07:30 run.
+- Support questions: "I get no alerts": check that alerts are on for the search, the person's choice
+  (once a day arrives at 07:30) and that matching opportunities were published since; "no
+  recommendations": the Jobs page says what to add to the profile (the work they are open to, skills or
+  career interests); "too many emails": choose once a day, turn emails off, or turn alerts off for some
+  searches. Saved searches and these choices are in the person's data download and go with the account.
 - Email delivery uses the platform's mail settings (Mailpit in development). Real delivery needs an
   email provider, a launch decision.
 
@@ -193,12 +224,16 @@ repeated. Suspended or deleted accounts are not notified; notifications are dele
 | `ytp:organisations-expire-verifications` | daily 03:45 | marks verifications past 12 months expired |
 | `ytp:postings-close-past` | every 5 minutes | closes postings past their closing date (and tells the organisation) |
 | `ytp:applications-anonymise` | daily 04:00 | anonymises applications 12 months after their posting closed, unless selected |
-| `ytp:opportunity-reminders` | daily 07:00 Lusaka | new-application digests, closing-soon and verification-expiring reminders |
-| `ytp:job-alerts` | daily 07:30 Lusaka | one job alert per person with new matches from their saved searches (M3.9.1) |
+| `ytp:opportunity-reminders` | daily 07:00 Lusaka | new-application summaries (for those who chose one a day), closing-soon and verification-expiring reminders |
+| `ytp:job-alerts` | daily 07:30 Lusaka | job alerts and recommendations for people who chose once a day, and the emails held back by the daily limit |
+| `ytp:opportunity-matches` | every 5 minutes | alerts and recommendations for opportunities that became public without being matched (an opening date in the future, or a lost queued job) (M3.10) |
+| `ytp:application-emails` | every 5 minutes | the grouped new-application emails for hours that have ended (M3.10) |
 
-The scheduler container runs `php artisan schedule:work`; mail and notifications go through the
-queue worker. If notices stop arriving, check that both containers are healthy and that the mail
-settings are correct.
+Matching a newly published opportunity and telling the organisation about a new application run as
+queued jobs (`MatchNewOpportunity`, `NotifyNewApplication`), normally within a minute. The scheduler
+container runs `php artisan schedule:work`; mail, notifications and these jobs go through the queue
+worker. If notices stop arriving, check that both containers are healthy and that the mail settings
+are correct.
 
 ## 8. Audit
 
@@ -207,5 +242,7 @@ Staff actions are in the audit log (Administration → Audit log), including
 `opportunity.reports_dismissed` and `opportunity.appeal_decided`. M3.9 adds `posting.copied`,
 `posting.reopened`, `interview.proposed`, `interview.rescheduled`, `interview.accepted`,
 `interview.change_requested`, `interview.cancelled` and the `job_alerts.*` entries (search saved or
-deleted, alerts on or off, email on or off with how it was changed). Field names and identifiers only;
+deleted, alerts on or off, email on or off with how it was changed). M3.10 adds
+`job_alerts.preferences_changed` (how often, recommendations and their emails) and
+`organisation.notice_preference_changed` (each application or one summary a day). Field names and identifiers only;
 reasons are kept in the verification history and the moderation records, not in the audit log.

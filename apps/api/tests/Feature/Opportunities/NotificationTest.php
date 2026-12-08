@@ -73,6 +73,11 @@ class NotificationTest extends DocumentsTestCase
     }
 
     /** @return list<array<string, mixed>> */
+    private function dailySummary(User $member): void
+    {
+        $this->actingAs($member)->putJson("/api/v1/employer/organisations/{$this->org}/notice-preference", ['mode' => 'daily'])->assertOk();
+    }
+
     private function list(User $user, string $workspace): array
     {
         return $this->actingAs($user)->getJson("/api/v1/me/notifications?workspace={$workspace}")->assertOk()->json('data');
@@ -99,7 +104,8 @@ class NotificationTest extends DocumentsTestCase
             'Your application for Solar technician at Copperbelt Solar Ltd has been shortlisted.',
             'Your application for Solar technician at Copperbelt Solar Ltd is being reviewed.',
         ], array_column($this->list($user, 'talent'), 'body'));
-        $this->assertSame([], $this->list($this->owner, 'employer'), 'Organisations hear about new applications in the daily digest only');
+        // M3.10.1 (D-134): the organisation hears about the application straight away (not about status moves).
+        $this->assertSame(['New application for Solar technician'], array_column($this->list($this->owner, 'employer'), 'title'));
 
         // Mail goes too, with a link into YTP and nothing about who moved it.
         Notification::fake();
@@ -133,7 +139,7 @@ class NotificationTest extends DocumentsTestCase
         $this->actingAs($other)->postJson('/api/v1/me/notifications/read-all')->assertJsonValidationErrors('workspace');
         $this->actingAs($other)->postJson('/api/v1/me/notifications/read-all', ['workspace' => 'employer'])->assertJsonPath('data.marked', 0);
         $this->actingAs($other)->postJson('/api/v1/me/notifications/read-all', ['workspace' => 'talent'])->assertJsonPath('data.marked', 1);
-        $this->assertSame(0, DB::table('notifications')->whereNull('read_at')->count());
+        $this->assertSame(0, DB::table('notifications')->whereIn('notifiable_id', [$user->id, $other->id])->whereNull('read_at')->count());
 
         // Notifications go with the account.
         app(AccountDeletionService::class)->delete($other->fresh());
@@ -149,6 +155,8 @@ class NotificationTest extends DocumentsTestCase
     {
         // The scheduled time, so that a digest's day cannot change during the test.
         $this->travelTo(now('Africa/Lusaka')->setTime(7, 0));
+        // M3.10.1 (D-134): the digest is for people who choose one summary a day.
+        $this->dailySummary($this->owner);
         $recruiter = User::factory()->withRoles('employer')->create();
         OrganisationMember::create(['organisation_id' => $this->org, 'user_id' => $recruiter->id, 'role' => 'recruiter']);
         $bystander = User::factory()->withRoles('employer')->create();
@@ -182,6 +190,7 @@ class NotificationTest extends DocumentsTestCase
         // Found in the browser regression: two rounds in a row sent the digest twice, because the
         // list entry was written by the queue worker after the second round had checked for it.
         $this->travelTo(now('Africa/Lusaka')->setTime(7, 0));
+        $this->dailySummary($this->owner);
         $this->applied();
         // A queue no worker reads during the test: emails wait in it, list entries must not.
         config(['queue.default' => 'database']);
@@ -216,5 +225,17 @@ class NotificationTest extends DocumentsTestCase
         Notification::assertSentTo($this->owner, OpportunityNotice::class, fn (OpportunityNotice $n) => $n->kind === 'verification_decided'
             && $n->subject === 'Copperbelt Solar Ltd is verified'
             && ! str_contains(json_encode([$n->lines, $n->toArray($this->owner)]), 'PACRA checked'));
+    }
+
+    public function test_the_polled_unread_count_and_logout_run_one_at_a_time_per_session(): void
+    {
+        // Otherwise an unread request still running when the person logs out saves the signed-in
+        // session back into Redis and the browser keeps it (M3.10 regression, found end to end).
+        foreach (['api.v1.auth.logout', 'api.v1.me.notifications.unread'] as $name) {
+            $route = app('router')->getRoutes()->getByName($name);
+            $this->assertNotNull($route, $name);
+            $this->assertSame(5, $route->locksFor(), "{$name} must use session blocking");
+            $this->assertSame(5, $route->waitsFor(), $name);
+        }
     }
 }

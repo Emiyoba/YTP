@@ -23,6 +23,8 @@ class OpportunityNotice extends Notification implements ShouldQueue
      * @param  list<string>  $lines  the email's paragraphs; the first one is the list entry's text
      * @param  string  $path  where it leads inside YTP
      * @param  ?string  $key  for reminders: one notice per key and person
+     * @param  list<string>  $channels  mail and database by default (M3.10: one of them for grouped notices)
+     * @param  array<string, scalar>  $extra  more data kept with the list entry (M3.10: posting_id, count)
      */
     public function __construct(
         public readonly string $kind,
@@ -31,6 +33,8 @@ class OpportunityNotice extends Notification implements ShouldQueue
         public readonly array $lines,
         public readonly string $path,
         public readonly ?string $key = null,
+        public readonly array $channels = ['mail', 'database'],
+        public readonly array $extra = [],
     ) {
         $this->afterCommit();
     }
@@ -38,7 +42,7 @@ class OpportunityNotice extends Notification implements ShouldQueue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return $this->channels;
     }
 
     /**
@@ -73,6 +77,6 @@ class OpportunityNotice extends Notification implements ShouldQueue
             'body' => $this->lines[0] ?? '',
             'link' => $this->path,
             'key' => $this->key,
-        ], fn ($v) => $v !== null);
+        ] + $this->extra, fn ($v) => $v !== null);
     }
 }

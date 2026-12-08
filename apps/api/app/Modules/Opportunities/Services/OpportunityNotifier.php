@@ -4,6 +4,7 @@ namespace App\Modules\Opportunities\Services;
 
 use App\Models\User;
 use App\Modules\Opportunities\Models\Application;
+use App\Modules\Opportunities\Models\EmployerNoticePreference;
 use App\Modules\Opportunities\Models\Interview;
 use App\Modules\Opportunities\Models\OpportunityAppeal;
 use App\Modules\Opportunities\Models\OpportunityModerationAction;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Notification;
  * email and into the recipient's list for one workspace, after the change is committed.
  *  - young people: application sent, application status changed, invitation to apply;
  *  - an organisation's owners (and a posting's creator, if still a member): verification decision,
- *    new applications (a daily digest), posting closing soon or closed, moderation actions and review
+ *    new applications (straight away, M3.10, or a daily digest for those who choose it), posting closing soon or closed, moderation actions and review
  *    decisions, verification expiring soon.
  * Notices never name moderators or reviewers, and organisations are never told who reported them.
  */
@@ -199,11 +200,17 @@ class OpportunityNotifier
             ->select('posting_id', DB::raw('count(*) as n'))->groupBy('posting_id')->pluck('n', 'posting_id');
         foreach (Posting::with('organisation')->whereIn('id', $fresh->keys())->get() as $posting) {
             $n = (int) $fresh[$posting->id];
-            $counts['digests'] += $this->toOwners($posting->organisation, $posting, new OpportunityNotice('new_applications', 'employer',
+            $notice = new OpportunityNotice('new_applications', 'employer',
                 "{$n} new ".($n === 1 ? 'application' : 'applications')." for {$posting->title}",
                 ["{$posting->title} received {$n} new ".($n === 1 ? 'application' : 'applications').' in the last 24 hours.'],
                 "/app/employer/organisations/{$posting->organisation_id}/postings/{$posting->id}/applications",
-                "digest:{$posting->id}:{$today}"));
+                "digest:{$posting->id}:{$today}");
+            // M3.10.1 (D-134 T1): only people who chose one summary a day; the others were told at once.
+            foreach ($this->organisationRecipients($posting->organisation, $posting) as $user) {
+                if (EmployerNoticePreference::modeFor($user->id, $posting->organisation_id) === EmployerNoticePreference::DAILY) {
+                    $counts['digests'] += $this->send($user, $notice);
+                }
+            }
         }
 
         foreach (Posting::with('organisation')->where('status', Posting::PUBLISHED)->where('moderation_status', Posting::VISIBLE)

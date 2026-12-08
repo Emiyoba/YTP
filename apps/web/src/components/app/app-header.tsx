@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { NotificationBell } from "@/components/app/notification-bell";
 import { WorkspaceSwitcher } from "@/components/app/workspace-switcher";
 import { LogoutButton } from "@/components/auth/verification";
 import { Logo } from "@/components/site/logo";
@@ -17,7 +18,7 @@ export function AppHeader() {
         Skip to content
       </a>
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Logo href="/app" />
+        <Logo href="/app" compact />
         <Suspense fallback={<span className="text-sm text-white/60">Loading…</span>}>
           <UserNav />
         </Suspense>
@@ -32,6 +33,7 @@ async function UserNav() {
   return (
     <nav aria-label="Account" className="flex items-center gap-2 sm:gap-4">
       <WorkspaceSwitcher workspaces={user.workspaces} />
+      <NotificationBell workspaces={user.workspaces} />
       <Link href="/app/account" className="hidden text-sm text-white/80 hover:text-white md:inline">
         {user.full_name}
       </Link>

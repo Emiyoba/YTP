@@ -18,7 +18,7 @@ class SendJobAlerts extends Command
     public function handle(JobAlerts $alerts): int
     {
         $counts = $alerts->dailyRound();
-        $this->info("People alerted: {$counts['people']}; postings: {$counts['postings']}");
+        $this->info("People alerted: {$counts['people']}; postings: {$counts['postings']}; held-back summaries: {$counts['summaries']}");
 
         return self::SUCCESS;
     }

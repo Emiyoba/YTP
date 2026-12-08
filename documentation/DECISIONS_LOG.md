@@ -3236,3 +3236,32 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 3. "Possibly touch M5a" is not an approval to build: an M5a plan (entitlements service and partner
    grants, split from `M5_PLAN.md`) will be proposed for approval.
 4. Migrations reach `ytp_test` and `ytp_e2e` with the test runs; `ytp` only after the D-085 gates.
+
+### D-135 — M3.10 built and tested; awaiting acceptance (2026-12-08)
+**Date:** 2026-12-08 · **Status:** Done, awaiting the product owner's acceptance
+1. **Built** (plan `M3_10_PLAN.md`, D-134, T1 to T8 as approved):
+   - **M3.10.1** each application is notified straight away to the organisation's owners and the
+     posting's creator, in YTP and by email (queued `NotifyNewApplication`); an unread "new applications"
+     notice is updated in place, not repeated; the first email goes at once and later ones in that hour
+     go in one email (`application_email_batches`, sweep `ytp:application-emails` every five minutes);
+     each person may choose "one summary a day" per organisation (`employer_notice_preferences`).
+   - **M3.10.2** job alerts straight away by default (existing alerts included), "once a day" as a
+     choice; at most 10 instant alert and recommendation emails a day per young person, the rest in the
+     next 07:30 summary. Each published posting is matched once (`opportunity_match_runs`, queued
+     `MatchNewOpportunity`, sweep `ytp:opportunity-matches` for postings that open later).
+   - **M3.10.3** "Recommended for you" on Jobs & Internships from the person's own Talent Profile (same
+     kind of work, province or remote, and a matching skill or career interest), with the reason shown;
+     on in YTP by default, by email only when turned on; one delivery per person and posting across
+     alerts and recommendations; never one already applied for.
+   - **M3.10.4** unread count on the header's Notifications link, refreshed on page change and every 60
+     seconds; settings on Job alerts and on the organisation's Notices section. Notification links may
+     now also lead to one posting's public page (updates D-113).
+2. **Migration** `2026_12_08_901010_instant_alerts_recommendations` with database guards (allowed values,
+   one batch per window, delivery rows never changed). On `ytp_test` and `ytp_e2e` through the test runs;
+   **not on `ytp`**: that needs the D-085 gates and an approval naming the file.
+3. **Tests:** API 959 passed (8,092 assertions), Pint clean, `ytp_test` identity unchanged, `ytp` and
+   `ytp_e2e` fingerprints identical before and after (evidence `m310-final-*`); web lint, typecheck and
+   324 unit tests passed; full stack regression with 124 browser tests passed.
+4. **Until `901010` reaches `ytp`**, on the development app: Job alerts settings, Recommended for you and
+   the organisation's Notices section fail; applying and publishing still work, but their queued notice
+   and matching jobs fail (and the five-minute sweeps and 07:30 round report errors).

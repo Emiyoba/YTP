@@ -84,10 +84,10 @@ describe("SaveSearchForm (M3.9.1)", () => {
     render(<SaveSearchForm filters={{ q: "solar" }} defaultName="solar" />);
     fireEvent.click(screen.getByRole("button", { name: "Save this search" }));
     const form = screen.getByRole("form", { name: "Save the current search" });
-    fireEvent.click(within(form).getByLabelText(/Send me new matches once a day/));
+    fireEvent.click(within(form).getByLabelText(/Send me new matches/));
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/me/saved-searches", { name: "solar", filters: { q: "solar" }, alerts_enabled: true }));
-    expect(await screen.findByText(/New matches will come once a day/)).toBeInTheDocument();
+    expect(await screen.findByText(/You will hear about new matches straight away/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Manage job alerts" })).toHaveAttribute("href", "/app/talent/jobs/alerts");
   });
 
@@ -101,7 +101,10 @@ describe("SaveSearchForm (M3.9.1)", () => {
 });
 
 describe("JobAlertsManager (M3.9.1)", () => {
-  const initial = { data: [search(), search({ id: "s2", name: "Internships", filters: { type: "internship" }, alerts_enabled: true, alerts_since: "2026-12-01T00:00:00Z" })], email_enabled: true, limits: { saved: 10, alerts: 5 } };
+  const initial = { data: [search(), search({ id: "s2", name: "Internships", filters: { type: "internship" }, alerts_enabled: true, alerts_since: "2026-12-01T00:00:00Z" })], email_enabled: true,
+    preferences: { email_enabled: true, frequency: "daily" as const, recommendations_enabled: true, recommendations_email: false },
+    limits: { saved: 10, alerts: 5, emails_per_day: 10 },
+  };
 
   it("turns alerts on, renames, deletes and switches email", async () => {
     api.patch.mockResolvedValueOnce({ data: search({ alerts_enabled: true, alerts_since: "2026-12-07T08:00:00Z" }) });
@@ -124,9 +127,9 @@ describe("JobAlertsManager (M3.9.1)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete Internships" }));
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Internships" })).not.toBeInTheDocument());
 
-    api.put.mockResolvedValue({ email_enabled: false });
+    api.put.mockResolvedValue({ preferences: { ...initial.preferences, email_enabled: false } });
     fireEvent.click(screen.getByRole("button", { name: "Turn job alert emails off" }));
-    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/me/job-alerts/email", { enabled: false }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/me/job-alerts/preferences", { email_enabled: false }));
     expect(await screen.findByRole("button", { name: "Turn job alert emails on" })).toBeInTheDocument();
   });
 });
@@ -137,7 +140,7 @@ describe("UnsubscribeButton (M3.9.1)", () => {
     render(<UnsubscribeButton token={"t".repeat(48)} />);
     fireEvent.click(screen.getByRole("button", { name: "Stop job alert emails" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/job-alerts/unsubscribe", { token: "t".repeat(48) }));
-    expect(await screen.findByText("Job alert emails are off.")).toBeInTheDocument();
+    expect(await screen.findByText("Job alert and recommendation emails are off.")).toBeInTheDocument();
   });
 });
 

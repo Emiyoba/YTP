@@ -6,10 +6,11 @@ import { Suspense } from "react";
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
 import { OrganisationForm } from "@/components/employer/organisation-form";
 import { DeleteOrganisation, OrganisationLogo } from "@/components/employer/organisation-logo";
+import { NoticePreferenceForm } from "@/components/employer/notice-preference";
 import { OrganisationNav } from "@/components/employer/organisation-nav";
 import { VerificationBadge } from "@/components/employer/verification-badge";
 import { FormMessage } from "@/components/forms/form-parts";
-import { getOrganisation } from "@/lib/employer-data";
+import { getNoticePreference, getOrganisation } from "@/lib/employer-data";
 import { typeLabel } from "@/lib/organisations";
 import { getReference } from "@/lib/talent-data";
 
@@ -40,6 +41,7 @@ async function Profile({ params }: { params: PageProps<"/app/employer/organisati
   }
   const organisation = result.data.data;
   const isOwner = organisation.my_role === "owner";
+  const notice = await getNoticePreference(organisation.id);
   const [industries, provinces] = isOwner ? await Promise.all([getReference("industries"), getReference("provinces")]) : [null, null];
 
   return (
@@ -68,6 +70,7 @@ async function Profile({ params }: { params: PageProps<"/app/employer/organisati
             </Link>
           </FormMessage>
         )}
+        {notice.status === "ok" && <NoticePreferenceForm organisationId={organisation.id} initial={notice.data.data} />}
         <OrganisationLogo organisation={organisation} canEdit={isOwner} />
         {isOwner ? (
           <OrganisationForm

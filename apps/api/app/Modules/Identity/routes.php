@@ -34,7 +34,9 @@ Route::prefix('auth')->name('api.v1.auth.')->group(function () {
         ->middleware('throttle:auth-verification')->name('verification.verify');
 
     Route::middleware(['auth:sanctum', 'active'])->group(function () {
-        Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+        // M3.10: one request at a time per session, so a request still running (the unread count) cannot
+        // save the signed-in session back after logout destroyed it.
+        Route::post('logout', [AuthController::class, 'logout'])->block(5, 5)->name('logout');
         Route::post('email/resend', [EmailVerificationController::class, 'resend'])
             ->middleware('throttle:auth-verification')->name('verification.send');
     });
