@@ -3265,3 +3265,16 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 4. **Until `901010` reaches `ytp`**, on the development app: Job alerts settings, Recommended for you, the
    young person's data download and the organisation's Notices section fail; applying and publishing still work, but their queued notice
    and matching jobs fail (and the five-minute sweeps and 07:30 round report errors).
+
+### D-136 — M3.10 accepted by the product owner (2026-12-08)
+**Date:** 2026-12-08 · **Status:** Accepted (product owner)
+1. The product owner wrote "proceed, i accept m3.10": M3.10 (D-135) is accepted.
+2. **D-085 gate 1** (read-only): connected database `ytp`; the only pending migration is
+   `2026_12_08_901010_instant_alerts_recommendations`; `ytp` fingerprint unchanged since the M3.10
+   regression (`users`, `audit_logs` and schema hashes identical); `failed_jobs` 0; 2 postings,
+   2 applications, no job alert preferences or deliveries yet. The migration adds columns with defaults
+   (existing alerts become "straight away", recommendations on in YTP, emails off), three new tables and
+   their guards; it changes no existing row.
+3. A general "proceed" is not a database approval (D-085): the backup (gate 2) and applying `901010`
+   (gate 3, approval naming the file) are still to be approved.
+4. Next after that: the M5a plan (`M5A_PLAN.md`, proposed), to be approved before anything is built.
