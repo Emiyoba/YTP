@@ -3287,3 +3287,19 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 3. The `ytp` fingerprint is the same as at the gate 1 inspection (D-136).
 4. Applying `2026_12_08_901010_instant_alerts_recommendations` still needs the approval naming the file
    (gate 3).
+
+### D-138 — M3.10 migration applied to ytp under the D-085 gates (2026-12-08)
+**Date:** 2026-12-08 · **Status:** Done
+1. **Gate 3:** the product owner wrote "Apply 2026_12_08_901010_instant_alerts_recommendations to ytp".
+2. **Before:** connected database `ytp`; only `901010` pending; fingerprint identical to the D-137 backup.
+3. **Applied** as batch 26; nothing pending afterwards.
+4. **After:** the schema hashes (columns, constraints, triggers) now equal `ytp_e2e`'s, which the M3.10
+   tests ran on; `users` and `audit_logs` fingerprints unchanged; no row count changed except
+   `migrations` (48 to 49) and the three new empty tables; guards `job_alert_deliveries_guard` and
+   `application_email_batches_guard` in place; `failed_jobs` 0.
+5. **Scheduler:** `ytp:opportunity-matches` had been skipped since a run was cut off when the regression
+   recreated the containers (its lock stayed in Redis). That one lock was released, and both sweeps were
+   run once: the 2 existing postings were matched (no alerts or matching profiles yet, so no deliveries)
+   and no application emails were due. Lesson: after a regression run, check for a stale scheduler lock.
+6. The development screens named in D-135 item 4 now work on `ytp`. Next: the M5a plan (`M5A_PLAN.md`),
+   to be approved before anything is built.
