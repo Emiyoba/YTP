@@ -3278,3 +3278,12 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 3. A general "proceed" is not a database approval (D-085): the backup (gate 2) and applying `901010`
    (gate 3, approval naming the file) are still to be approved.
 4. Next after that: the M5a plan (`M5A_PLAN.md`, proposed), to be approved before anything is built.
+
+### D-137 — ytp backup before M3.10 taken (D-085 gate 2) (2026-12-08)
+**Date:** 2026-12-08 · **Status:** Done
+1. The product owner wrote "approve the ytp backup for M3.10".
+2. Backup `ytp-before-before-m310-20261208T184445Z.dump` (508,483 bytes, sha256 `4455c094…f5ef2`),
+   checksum verified; the archive (database `ytp`, 744 entries, 88 tables with data) was listed.
+3. The `ytp` fingerprint is the same as at the gate 1 inspection (D-136).
+4. Applying `2026_12_08_901010_instant_alerts_recommendations` still needs the approval naming the file
+   (gate 3).
