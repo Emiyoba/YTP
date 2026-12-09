@@ -3389,3 +3389,23 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 3. The `ytp` fingerprint is the same as at the gate 1 inspection (D-141; evidence `m5a-gate2-ytp-fp.txt`).
 4. "Apply" did not name the migration file, so it is not the gate 3 approval (D-085 item 4). Applying
    `2026_12_08_500100_entitlements` still needs the approval naming the file.
+
+### D-143 — M5a migration applied to ytp under the D-085 gates (2026-12-09)
+**Date:** 2026-12-09 · **Status:** Done
+1. **Gate 3:** the product owner wrote "Apply 2026_12_08_500100_entitlements to ytp".
+2. **Before:** connected database `ytp`; only `500100` pending; fingerprint identical to the D-142 backup.
+   The permissions on `ytp` were checked against `config/rbac.php`: none would be removed by the role sync,
+   and only `entitlements.view` and `entitlements.grants.manage` were missing.
+3. **Applied** (that file only) as batch 27; nothing pending afterwards.
+4. **Role sync** (`RbacSeeder`): `entitlements.view` on finance officer, YTP administrator (`iaz_admin`) and
+   super administrator; `entitlements.grants.manage` on finance officer and super administrator; one
+   `rbac.synced` audit entry.
+5. **After:** the schema hashes (columns, constraints, triggers) now equal `ytp_e2e`'s, which the M5a tests
+   ran on; `users` fingerprint unchanged. Row counts changed only for `migrations` (49 to 50),
+   `permissions` (29 to 31), `permission_role` (57 to 62), `audit_logs` (+1, the role sync), the one
+   feature row (`employer.invitations`, 20, `rolling_24h`) and the five new empty tables. All seven
+   guards are in place; `failed_jobs` 0. Evidence `m5a-gate3-before-ytp-fp.txt`, `m5a-gate3-after-fp.txt`.
+6. **Scheduler:** no stale lock (unlike D-138); the five-minute sweeps have run since the containers were
+   recreated; `ytp:entitlement-notices` is scheduled daily at 05:15 UTC (07:15 Lusaka).
+7. The development screens named in D-140 item 4 now work on `ytp`. Next: nothing beyond M5a is approved;
+   M5b (`M5_PLAN.md`) stays proposed (D-133).
