@@ -3380,3 +3380,12 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 3. A general instruction to "do the migration" is not a database approval (D-085): the backup (gate 2)
    and applying `500100` (gate 3, approval naming the file) are still to be approved. After gate 3 the
    role sync (`RbacSeeder`) adds `entitlements.view` and `entitlements.grants.manage`.
+
+### D-142 — ytp backup before M5a taken (D-085 gate 2) (2026-12-09)
+**Date:** 2026-12-09 · **Status:** Done
+1. The product owner wrote "approve the ytp backup for M5a and Apply".
+2. Backup `ytp-before-m5a-20261209T161302Z.dump` (521,355 bytes, sha256 `9eade200…bd34f49c`), checksum
+   verified; the archive (database `ytp`, 763 entries, 91 tables with data) was listed.
+3. The `ytp` fingerprint is the same as at the gate 1 inspection (D-141; evidence `m5a-gate2-ytp-fp.txt`).
+4. "Apply" did not name the migration file, so it is not the gate 3 approval (D-085 item 4). Applying
+   `2026_12_08_500100_entitlements` still needs the approval naming the file.
