@@ -3366,3 +3366,17 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    Talent search fail (the invitation limit now comes from the service), the young person's data download
    fails, the organisation's Allowances section and the staff Allowances screens fail, and the 07:15
    notice round reports errors. Settings still works (the allowances section stays hidden).
+
+### D-141 — M5a accepted by the product owner (2026-12-09)
+**Date:** 2026-12-09 · **Status:** Accepted (product owner)
+1. The product owner wrote "I accept and do the migration": M5a (D-140, `402b09d`) is accepted.
+2. **D-085 gate 1** (read-only): connected database `ytp` (environment `local`, no cached config); the only
+   pending migration is `2026_12_08_500100_entitlements`; `ytp` fingerprint identical to the M5a
+   regression (`users`, `audit_logs` and schema hashes the same; evidence `m5a-gate1-ytp-fp.txt`);
+   `failed_jobs` 0; 49 migrations, last batch 26; 1 organisation, no invitations to apply; no
+   entitlement tables and no `entitlements.*` permissions yet. The migration creates six new tables with
+   their guards and inserts one feature row (`employer.invitations`: 20 in any rolling 24 hours, as
+   today); it adds foreign keys to `users` and `organisations` but changes no existing row or table.
+3. A general instruction to "do the migration" is not a database approval (D-085): the backup (gate 2)
+   and applying `500100` (gate 3, approval naming the file) are still to be approved. After gate 3 the
+   role sync (`RbacSeeder`) adds `entitlements.view` and `entitlements.grants.manage`.

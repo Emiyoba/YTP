@@ -1,6 +1,6 @@
 # M5a Plan: Entitlements Service and Partner Grants
 
-**Status:** Accepted (D-139, 2026-12-08) with E1 to E10 as recommended; built (D-140), awaiting the product owner's acceptance. Revised before
+**Status:** Accepted (D-139, 2026-12-08) with E1 to E10 as recommended; built (D-140) and accepted by the product owner (D-141); `500100` on `ytp` only after the D-085 gates. Revised before
 approval with the five changes and the three additions the product owner asked for (§5). Migrations
 reach `ytp` only through the D-085 gates (an approval naming the files).
 **Owner:** Miotech IT Solutions (D-083).
