@@ -3409,3 +3409,17 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    recreated; `ytp:entitlement-notices` is scheduled daily at 05:15 UTC (07:15 Lusaka).
 7. The development screens named in D-140 item 4 now work on `ytp`. Next: nothing beyond M5a is approved;
    M5b (`M5_PLAN.md`) stays proposed (D-133).
+
+### D-144 — M6 deferred; M7 brought forward (product owner, 2026-12-09)
+**Date:** 2026-12-09 · **Status:** Accepted (product owner)
+1. The product owner wrote "I am thinking we keep the plan and skip M6 if thats possible because it requires
+   a lot and stakehold engagement" and then "I Approve all 4, procceed to the M7 plan" (the four steps: this
+   record, the roadmap line, committing the M6 documents, writing the M7 plan).
+2. **M6 (Skills Marketplace) is deferred** pending stakeholder engagement (a Zambian payments lawyer, a
+   payment partner, an accountant, and the owner's cancellation, refund and chargeback policies).
+   `M6_PLAN.md` v1.2 and `M6_REVIEW_RESPONSE.md` are kept as the proposed plan. **None of G1 to G17 or R1 to
+   R6 is decided**; the plan is not accepted as a baseline by this decision.
+3. **M7 (Mentorship) is brought forward** and planned next. No later milestone depends on M6: M7 and M8 use
+   accounts, profiles and notifications; M9 would use credits (M4); M10 can report on the marketplace when it
+   exists. The roadmap's only ordering rule (paid modules after M4) is unaffected.
+4. Returning to M6 needs a new instruction from the product owner.
