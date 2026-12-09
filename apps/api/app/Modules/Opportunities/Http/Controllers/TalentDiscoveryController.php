@@ -62,6 +62,7 @@ class TalentDiscoveryController extends Controller
             'id' => $invitation->id,
             'status' => $invitation->status,
             'invitations_left_today' => $this->discovery->invitationsLeft($organisation),
+            'invitation_allowance' => $this->discovery->invitationAllowance($organisation),
             'message' => 'Invitation sent. The person decides whether to apply; nothing more is shared unless they do.',
         ]], 201);
     }

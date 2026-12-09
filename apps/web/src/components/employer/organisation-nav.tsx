@@ -2,8 +2,8 @@ import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 
-/** The sections of one organisation (M3.1 to M3.7). */
-export function OrganisationNav({ id, current }: { id: string; current: "profile" | "members" | "verification" | "postings" | "talent" | "notices" }) {
+/** The sections of one organisation (M3.1 to M3.7; allowances, M5a). */
+export function OrganisationNav({ id, current }: { id: string; current: "profile" | "members" | "verification" | "postings" | "talent" | "notices" | "allowances" }) {
   const items = [
     { key: "profile", href: `/app/employer/organisations/${id}`, label: "Profile" },
     { key: "members", href: `/app/employer/organisations/${id}/members`, label: "Members" },
@@ -11,6 +11,7 @@ export function OrganisationNav({ id, current }: { id: string; current: "profile
     { key: "postings", href: `/app/employer/organisations/${id}/postings`, label: "Postings" },
     { key: "talent", href: `/app/employer/organisations/${id}/talent`, label: "Find talent" },
     { key: "notices", href: `/app/employer/organisations/${id}/notices`, label: "YTP notices" },
+    { key: "allowances", href: `/app/employer/organisations/${id}/allowances`, label: "Allowances" },
   ] as const;
 
   return (

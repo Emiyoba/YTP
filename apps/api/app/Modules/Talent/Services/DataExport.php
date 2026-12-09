@@ -8,6 +8,7 @@ use App\Modules\Credits\Models\CreditEntry;
 use App\Modules\Cvs\Models\Cv;
 use App\Modules\Cvs\Models\CvVersion;
 use App\Modules\Documents\Models\Document;
+use App\Modules\Entitlements\Services\Entitlements;
 use App\Modules\Opportunities\Models\JobAlertPreference;
 use App\Modules\Opportunities\Models\SavedSearch;
 use App\Modules\Payments\Models\Payment;
@@ -127,6 +128,8 @@ class DataExport
             // M3.10 (D-134): how often alerts come, recommendations, and how each organisation tells them
             // about new applications.
             'job_alert_preferences' => JobAlertPreference::settings($user->id),
+            // M5a (D-139): allowances given to the person, and requests for more they made for an organisation.
+            ...app(Entitlements::class)->forDataDownload($user),
             'application_notices' => DB::table('employer_notice_preferences as p')->join('organisations as o', 'o.id', '=', 'p.organisation_id')
                 ->where('p.user_id', $user->id)->orderBy('o.name')->get(['o.name as organisation', 'p.mode'])
                 ->map(fn ($r) => ['organisation' => $r->organisation, 'mode' => $r->mode])->all(),

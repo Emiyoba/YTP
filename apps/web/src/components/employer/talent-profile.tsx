@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { ProfileSnapshotView } from "@/components/applications/profile-snapshot";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import type { TalentProfileOpened } from "@/lib/auth/types";
+import { lastDay } from "@/lib/entitlements";
 import { formatDay } from "@/lib/organisations";
 import { AVAILABILITY_LABEL, CATEGORY_LABEL, INVITATION_STATUS, SELF_DECLARED } from "@/lib/talent-discovery";
 
@@ -48,7 +50,7 @@ export function TalentProfilePanel({ organisationId, profileId }: { organisation
     setBusy(true);
     setMessage(null);
     try {
-      const res = await api.post<{ data: { message: string; invitations_left_today: number } }>(`${base}/invitations`, {
+      const res = await api.post<{ data: { message: string; invitations_left_today: number; invitation_allowance?: TalentProfileOpened["invitation_allowance"] } }>(`${base}/invitations`, {
         posting_id: values.get("posting_id"),
         message: values.get("message") || null,
       });
@@ -58,6 +60,7 @@ export function TalentProfilePanel({ organisationId, profileId }: { organisation
           ? {
               ...d,
               invitations_left_today: res.data.invitations_left_today,
+              invitation_allowance: res.data.invitation_allowance ?? d.invitation_allowance,
               invitations: [{ id: crypto.randomUUID(), posting_id: posting.id, posting_title: posting.title, status: "sent", created_at: new Date().toISOString() }, ...d.invitations],
             }
           : d,
@@ -150,7 +153,18 @@ export function TalentProfilePanel({ organisationId, profileId }: { organisation
               : "You have invited this person to all your open opportunities."}
           </p>
         ) : data.invitations_left_today === 0 ? (
-          <p className="text-sm">Your organisation has reached the limit of invitations for the last 24 hours. Try again later.</p>
+          <div className="space-y-2 text-sm">
+            <p>
+              {data.invitation_allowance?.ended_recently
+                ? `Your higher limit ended on ${lastDay(data.invitation_allowance.ended_recently.ended_at)}. Your organisation is back to ${data.invitation_allowance.value} invitations in any 24 hours and has sent them all. Try again later.`
+                : `Your organisation has sent ${data.invitation_allowance?.value ?? 20} invitations in the last 24 hours. Try again later.`}
+            </p>
+            {data.invitation_allowance && (
+              <Link href={data.invitation_allowance.allowances_path} className="inline-flex min-h-11 items-center text-primary underline underline-offset-2">
+                Ask YTP for a higher limit
+              </Link>
+            )}
+          </div>
         ) : (
           <form aria-label={`Invitation for ${p.name}`} onSubmit={invite} className="space-y-3">
             <div className="space-y-1.5">

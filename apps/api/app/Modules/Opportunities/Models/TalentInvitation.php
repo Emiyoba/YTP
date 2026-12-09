@@ -31,7 +31,10 @@ class TalentInvitation extends Model
 
     public const APPLIED = 'applied';
 
-    /** Invitations an organisation can send in 24 hours (M3_PLAN §M3.7). */
+    /** The entitlement that limits invitations (M5a pilot, D-139): 20 in any 24 hours for free. */
+    public const FEATURE = 'employer.invitations';
+
+    /** The free default (M3_PLAN §M3.7); the limit itself is read from the entitlements service. */
     public const DAILY_LIMIT = 20;
 
     public const MAX_MESSAGE = 1000;

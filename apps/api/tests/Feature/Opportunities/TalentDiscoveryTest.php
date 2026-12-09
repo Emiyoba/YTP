@@ -15,6 +15,7 @@ use App\Modules\Talent\Models\TalentProfile;
 use App\Modules\Talent\Moderation\Models\ContentRestriction;
 use App\Modules\Talent\Support\TermKey;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Feature\Documents\DocumentsTestCase;
@@ -286,6 +287,60 @@ class TalentDiscoveryTest extends DocumentsTestCase
 
         $this->travel(23)->hours(); // the earlier 20 were sent 2 hours ago: now 25 hours ago
         $this->actingAsFresh($this->owner)->postJson($this->url('/'.$this->profileId($person).'/invitations'), ['posting_id' => $posting])->assertCreated();
+    }
+
+    /** Sends the given number of invitations at once, directly, as if made earlier. */
+    private function sent(string $posting, int $count): void
+    {
+        foreach (User::factory()->count($count)->create() as $user) {
+            DB::table('talent_invitations')->insert(['id' => (string) Str::uuid7(), 'organisation_id' => $this->org, 'posting_id' => $posting,
+                'user_id' => $user->id, 'status' => 'sent', 'created_at' => now(), 'updated_at' => now()]);
+        }
+    }
+
+    /** M5a pilot (D-139, §5 change 1): the limit is still any rolling 24 hours, so midnight changes nothing. */
+    public function test_the_invitation_limit_does_not_reset_at_midnight(): void
+    {
+        $this->travelTo(Carbon::parse(now('Africa/Lusaka')->addDay()->toDateString().' 23:50', 'Africa/Lusaka'));
+        $posting = $this->posting();
+        $this->sent($posting, TalentInvitation::DAILY_LIMIT);
+        $person = $this->candidate();
+        $this->travel(20)->minutes(); // 00:10 the next day in Lusaka
+        $this->actingAsFresh($this->owner)->postJson($this->url('/'.$this->profileId($person).'/invitations'), ['posting_id' => $posting])
+            ->assertJsonValidationErrors(['posting_id' => 'Your organisation has sent 20 invitations in the last 24 hours. Try again later, or ask YTP for a higher limit.']);
+        $this->assertSame(1, DB::table('entitlement_refusals')->where('organisation_id', $this->org)->count());
+    }
+
+    /** M5a pilot: a grant raises the limit; when it ends the message names it (M5a §1). */
+    public function test_a_grant_raises_the_invitation_limit_and_its_end_is_named(): void
+    {
+        $officer = User::factory()->withRoles('finance_officer')->create();
+        $second = User::factory()->withRoles('finance_officer')->create();
+        $grant = $this->actingAsFresh($officer)->postJson('/api/v1/admin/entitlements/grants', [
+            'holder' => 'organisation', 'organisation_id' => $this->org, 'feature' => TalentInvitation::FEATURE, 'source' => 'complimentary', 'value' => 22,
+            'starts_on' => now('Africa/Lusaka')->toDateString(), 'ends_on' => now('Africa/Lusaka')->addDays(2)->toDateString(), 'reason' => 'Pilot for the graduate fair.',
+        ])->assertCreated()->json('data.id');
+        $this->actingAsFresh($second)->postJson("/api/v1/admin/entitlements/grants/{$grant}/approve", ['note' => 'Agreed at the fair planning meeting.'])->assertOk();
+
+        $posting = $this->posting();
+        $this->sent($posting, TalentInvitation::DAILY_LIMIT);
+        $person = $this->candidate();
+        $opened = $this->actingAsFresh($this->owner)->postJson($this->url('/'.$this->profileId($person).'/open'))->assertOk();
+        $this->assertSame(2, $opened->json('data.invitations_left_today'));
+        $this->assertSame(22, $opened->json('data.invitation_allowance.value'));
+        $this->assertSame('complimentary', $opened->json('data.invitation_allowance.grant.source'));
+        $this->actingAsFresh($this->recruiter())->postJson($this->url('/'.$this->profileId($person).'/invitations'), ['posting_id' => $posting])->assertJsonValidationErrors('posting_id');
+        $this->actingAsFresh($this->owner)->postJson($this->url('/'.$this->profileId($person).'/invitations'), ['posting_id' => $posting])
+            ->assertCreated()->assertJsonPath('data.invitations_left_today', 1)->assertJsonPath('data.invitation_allowance.left', 1);
+
+        // The grant ends; invitations already sent stay; the next one is refused naming the ended grant.
+        $this->travel(3)->days();
+        $this->sent($posting, TalentInvitation::DAILY_LIMIT);
+        $another = $this->candidate();
+        $date = now('Africa/Lusaka')->subDays(1)->format('j F Y');
+        $this->actingAsFresh($this->owner)->postJson($this->url('/'.$this->profileId($another).'/invitations'), ['posting_id' => $posting])
+            ->assertJsonValidationErrors(['posting_id' => "Your higher limit ended on {$date}; your organisation is back to 20 invitations in any 24 hours and has sent them all. Try again later, or ask YTP for a higher limit."]);
+        $this->assertSame(1, TalentInvitation::where('user_id', $person->id)->count());
     }
 
     public function test_a_reported_invitation_reaches_the_moderation_queue_with_what_was_sent(): void

@@ -6,12 +6,13 @@ import { maySeePrices } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 
 /** Links between the finance pages the staff member may open (M4.6, D-122). */
-export function FinanceNav({ user, current }: { user: SessionUser; current: "payments" | "requests" | "packages" | "reconciliation" }) {
+export function FinanceNav({ user, current }: { user: SessionUser; current: "payments" | "requests" | "packages" | "reconciliation" | "allowances" }) {
   const links = [
     { key: "payments", href: "/app/admin/finance", label: "Payments", allowed: hasPermission(user, "payments.view_all") },
     { key: "requests", href: "/app/admin/finance/requests", label: "Requests to approve", allowed: hasPermission(user, "payments.view_all") },
     { key: "packages", href: "/app/admin/finance/packages", label: "Packages and prices", allowed: maySeePrices(user) },
     { key: "reconciliation", href: "/app/admin/finance/reconciliation", label: "Reconciliation", allowed: hasPermission(user, "finance.reconcile") },
+    { key: "allowances", href: "/app/admin/finance/entitlements", label: "Allowances", allowed: hasPermission(user, "entitlements.view") },
   ].filter((l) => l.allowed);
   return (
     <nav aria-label="Finance" className="flex flex-wrap gap-2">

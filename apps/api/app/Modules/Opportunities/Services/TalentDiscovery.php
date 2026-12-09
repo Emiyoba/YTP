@@ -5,6 +5,7 @@ namespace App\Modules\Opportunities\Services;
 use App\Models\User;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Cvs\Services\CvSnapshotBuilder;
+use App\Modules\Entitlements\Services\Entitlements;
 use App\Modules\Opportunities\Models\OpportunityReport;
 use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Models\OrganisationMember;
@@ -17,6 +18,7 @@ use App\Modules\Talent\Support\TermKey;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -44,6 +46,7 @@ class TalentDiscovery
         private readonly CvSnapshotBuilder $sections,
         private readonly Moderation $moderation,
         private readonly OpportunityNotifier $notifier,
+        private readonly Entitlements $entitlements,
     ) {}
 
     /** The caller's membership of an organisation that may use talent search: 404 for non-members, 403 otherwise. */
@@ -134,6 +137,7 @@ class TalentDiscovery
                 ])->all(),
             'postings' => $this->invitablePostings($member)->map(fn (Posting $p) => ['id' => $p->id, 'title' => $p->title, 'type' => $p->type])->all(),
             'invitations_left_today' => $this->invitationsLeft($organisationId),
+            'invitation_allowance' => $this->invitationAllowance($organisationId),
         ];
     }
 
@@ -146,11 +150,37 @@ class TalentDiscovery
             ->orderBy('title')->get(['id', 'title', 'type', 'organisation_id', 'created_by']);
     }
 
+    /** M5a pilot (D-139): the limit comes from the entitlements service; the invitations are counted here. */
     public function invitationsLeft(string $organisationId): int
     {
-        $sent = TalentInvitation::where('organisation_id', $organisationId)->where('created_at', '>', now()->subDay())->count();
+        $sent = TalentInvitation::where('organisation_id', $organisationId)
+            ->where('created_at', '>', $this->entitlements->windowStart(TalentInvitation::FEATURE))->count();
 
-        return max(0, TalentInvitation::DAILY_LIMIT - $sent);
+        return $this->entitlements->remaining(Organisation::findOrFail($organisationId), TalentInvitation::FEATURE, $sent);
+    }
+
+    /** The limit, why it is what it is, and where to ask for more (M5a §1, §1.1). @return array<string, mixed> */
+    public function invitationAllowance(string $organisationId): array
+    {
+        return $this->entitlements->explain(Organisation::findOrFail($organisationId), TalentInvitation::FEATURE) + [
+            'left' => $this->invitationsLeft($organisationId),
+            'allowances_path' => "/app/employer/organisations/{$organisationId}/allowances",
+        ];
+    }
+
+    /** "Your organisation has sent 20 …", naming a higher limit that ended in the last 30 days (M5a §1). */
+    public function limitReachedMessage(Organisation $organisation): string
+    {
+        $why = $this->entitlements->explain($organisation, TalentInvitation::FEATURE);
+        $ended = $why['ended_recently'];
+        if ($ended !== null) {
+            $date = Carbon::parse($ended['ended_at'])->subSecond()->setTimezone('Africa/Lusaka')->format('j F Y');
+            $what = $ended['source'] === 'sponsored' ? 'Your partner allowance' : 'Your higher limit';
+
+            return "{$what} ended on {$date}; your organisation is back to {$why['value']} invitations in any 24 hours and has sent them all. Try again later, or ask YTP for a higher limit.";
+        }
+
+        return "Your organisation has sent {$why['value']} invitations in the last 24 hours. Try again later, or ask YTP for a higher limit.";
     }
 
     public function invite(User $inviter, string $organisationId, string $profileId, string $postingId, ?string $message): TalentInvitation
@@ -164,10 +194,10 @@ class TalentDiscovery
 
         try {
             return DB::transaction(function () use ($inviter, $organisationId, $profile, $postingId, $message) {
-                // The organisation row serialises simultaneous invitations for the daily limit.
+                // The organisation row serialises simultaneous invitations for the limit.
                 Organisation::whereKey($organisationId)->lockForUpdate()->firstOrFail();
                 if ($this->invitationsLeft($organisationId) === 0) {
-                    throw ValidationException::withMessages(['posting_id' => 'Your organisation has sent '.TalentInvitation::DAILY_LIMIT.' invitations in the last 24 hours. Try again later.']);
+                    throw new InvitationLimitReached;
                 }
                 if (TalentInvitation::where('posting_id', $postingId)->where('user_id', $profile->user_id)->exists()) {
                     throw ValidationException::withMessages(['posting_id' => 'This person has already been invited to this opportunity.']);
@@ -183,6 +213,11 @@ class TalentDiscovery
 
                 return $invitation;
             });
+        } catch (InvitationLimitReached) {
+            // Recorded after the rollback, for the usage report (M5a §1.3).
+            $organisation = Organisation::findOrFail($organisationId);
+            $this->entitlements->refused($organisation, TalentInvitation::FEATURE, $this->entitlements->limit($organisation, TalentInvitation::FEATURE));
+            throw ValidationException::withMessages(['posting_id' => $this->limitReachedMessage($organisation)]);
         } catch (QueryException $e) {
             if (str_contains($e->getMessage(), 'talent_invitations_posting_id_user_id_unique')) {
                 throw ValidationException::withMessages(['posting_id' => 'This person has already been invited to this opportunity.']);

@@ -26,6 +26,7 @@ export function NoteAction({
   variant = "default",
   doneMessage,
   confirmText,
+  field = "note",
 }: {
   path: string;
   title: string;
@@ -38,6 +39,8 @@ export function NoteAction({
   doneMessage: string;
   /** A box the person must tick first, for actions that take effect at once (M4.8: taking a package off sale). */
   confirmText?: string;
+  /** The name the API expects for the text (M5a: "reason" or "message"). */
+  field?: string;
 }) {
   const router = useRouter();
   const id = useId();
@@ -56,7 +59,7 @@ export function NoteAction({
     if (confirmText && !confirmed) return setError("Tick the box to confirm.");
     setBusy(true);
     try {
-      await api.post(path, { ...extra, ...(choice ? { [choice.name]: picked } : {}), note: note.trim() });
+      await api.post(path, { ...extra, ...(choice ? { [choice.name]: picked } : {}), [field]: note.trim() });
       setDone(true);
       setNote("");
       setConfirmed(false);

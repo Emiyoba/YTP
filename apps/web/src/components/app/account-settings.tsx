@@ -6,6 +6,7 @@ import { adminGet } from "@/lib/auth/admin-data";
 import { requireUser } from "@/lib/auth/session";
 import type { RequestableRole, RoleRequest } from "@/lib/auth/types";
 import { getMyInvitations } from "@/lib/employer-data";
+import { SOURCE_LABEL, lastDay, lusakaDate, valueText, type Holding } from "@/lib/entitlements";
 
 /**
  * Account settings content, shared by /app/account and /app/talent/settings
@@ -13,9 +14,10 @@ import { getMyInvitations } from "@/lib/employer-data";
  */
 export async function AccountSettings({ next }: { next: string }) {
   const user = await requireUser({ next });
-  const [requests, invitations] = await Promise.all([
+  const [requests, invitations, holdings] = await Promise.all([
     adminGet<{ data: RoleRequest[]; requestable: RequestableRole[] }>("/me/role-requests"),
     getMyInvitations(),
+    adminGet<{ data: Holding[] }>("/me/entitlements"),
   ]);
 
   return (
@@ -42,6 +44,7 @@ export async function AccountSettings({ next }: { next: string }) {
         {requests.status === "ok" && (
           <MyRoleRequests requests={requests.data.data} requestable={requests.data.requestable} />
         )}
+        {holdings.status === "ok" && holdings.data.data.length > 0 && <YourAllowances holdings={holdings.data.data} />}
         {invitations.status === "ok" && (
           <InvitationsPanel initial={invitations.data.data} canAccept={invitations.data.can_accept} settingsHref={next} />
         )}
@@ -50,5 +53,32 @@ export async function AccountSettings({ next }: { next: string }) {
         <PasswordForm />
       </div>
     </>
+  );
+}
+
+/**
+ * What the person holds beyond the free defaults (M5a §1.4, D-139). Shown only while they hold a grant:
+ * nothing on the personal side is limited yet, so an empty section would only be clutter.
+ */
+function YourAllowances({ holdings }: { holdings: Holding[] }) {
+  return (
+    <section aria-labelledby="allowances-heading" className="rounded-xl border bg-card p-5 sm:p-6">
+      <h2 id="allowances-heading" className="text-lg font-semibold text-brand-navy">
+        Your allowances
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">More than the free limits, given to your account by YTP for a time.</p>
+      <ul className="mt-4 divide-y text-sm">
+        {holdings.map((h) => (
+          <li key={h.id} className="py-2">
+            <span className="font-medium">
+              {h.feature_name}: {valueText(h.value, h.unit, h.period)}
+            </span>
+            <span className="block text-muted-foreground">
+              {h.started ? "" : `From ${lusakaDate(h.starts_at)} `}until {lastDay(h.ends_at)} · {SOURCE_LABEL[h.source]}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

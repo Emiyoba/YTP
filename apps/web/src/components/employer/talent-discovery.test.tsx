@@ -87,11 +87,33 @@ describe("TalentProfilePanel (M3.7)", () => {
     expect(screen.getByText(/You have invited this person to all your open opportunities/)).toBeInTheDocument();
   });
 
-  it("stops offering invitations at the daily limit", async () => {
-    api.post.mockResolvedValue({ data: opened({ invitations_left_today: 0 }) });
-    render(<TalentProfilePanel organisationId={ORG} profileId={PROFILE} />);
-    expect(await screen.findByText(/reached the limit of invitations/)).toBeInTheDocument();
+  it("stops offering invitations at the limit and offers to ask YTP for more (M5a)", async () => {
+    const allowance = {
+      feature: "employer.invitations",
+      name: "Invitations to apply",
+      value: 20,
+      free_value: 20,
+      period: "rolling_24h" as const,
+      unit: "invitations",
+      suspended: false,
+      grant: null,
+      ended_recently: null,
+      left: 0,
+      allowances_path: `/app/employer/organisations/${ORG}/allowances`,
+    };
+    api.post.mockResolvedValue({ data: opened({ invitations_left_today: 0, invitation_allowance: allowance }) });
+    const { unmount } = render(<TalentProfilePanel organisationId={ORG} profileId={PROFILE} />);
+    expect(await screen.findByText("Your organisation has sent 20 invitations in the last 24 hours. Try again later.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Send invitation" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ask YTP for a higher limit" })).toHaveAttribute("href", `/app/employer/organisations/${ORG}/allowances`);
+    unmount();
+
+    // A higher limit that ended is named, with its last day (Lusaka).
+    api.post.mockResolvedValue({
+      data: opened({ invitations_left_today: 0, invitation_allowance: { ...allowance, ended_recently: { ended_at: "2027-03-10T22:00:00Z", value: 60, source: "sponsored", revoked: false } } }),
+    });
+    render(<TalentProfilePanel organisationId={ORG} profileId={PROFILE} />);
+    expect(await screen.findByText(/Your higher limit ended on 10 March 2027\. Your organisation is back to 20 invitations in any 24 hours/)).toBeInTheDocument();
   });
 });
 

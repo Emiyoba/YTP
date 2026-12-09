@@ -54,12 +54,18 @@ class FinanceAdminTest extends IdentityTestCase
         $this->assertSame('YTP Finance Officer', $role->name);
         $this->assertTrue($role->isStaff());
         $this->assertFalse($role->self_registrable || $role->requestable);
-        $this->assertSame(array_merge(self::FINANCE, ['workspace.admin.access']), $role->permissions->pluck('slug')->sort()->values()->all());
+        // M5a (D-139) adds allowances: seeing them and managing grants and agreements.
+        $expected = array_merge(self::FINANCE, ['entitlements.grants.manage', 'entitlements.view', 'workspace.admin.access']);
+        sort($expected);
+        $this->assertSame($expected, $role->permissions->pluck('slug')->sort()->values()->all());
 
         foreach (Role::with('permissions')->get() as $r) {
+            $slugs = $r->permissions->pluck('slug')->all();
             $held = array_values(array_intersect(self::FINANCE, $r->permissions->pluck('slug')->sort()->values()->all()));
             $expected = in_array($r->slug, ['finance_officer', 'super_admin'], true) ? self::FINANCE : [];
             $this->assertSame($expected, $held, "{$r->slug} holds the wrong finance permissions");
+            $this->assertSame(in_array($r->slug, ['finance_officer', 'super_admin'], true), in_array('entitlements.grants.manage', $slugs, true), "{$r->slug}: entitlements.grants.manage");
+            $this->assertSame(in_array($r->slug, ['finance_officer', 'iaz_admin', 'super_admin'], true), in_array('entitlements.view', $slugs, true), "{$r->slug}: entitlements.view");
         }
     }
 

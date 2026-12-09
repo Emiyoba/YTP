@@ -334,6 +334,22 @@ Two **separate** ledgers that link only by reference:
 - **Entitlements service** decides whether a feature is free, plan-gated or
   credit-metered. Essential youth services are always free.
 
+**Built in M5a** (D-139, `M5A_PLAN.md`; module `app/Modules/Entitlements`, migration 500100): the
+entitlements service without selling. `entitlement_definitions` is the feature catalogue (boolean or
+limit, for a person or an organisation, the free value, a period such as any 24 hours, the highest
+grant); a guard lets only migrations change it. `Entitlements::limit/can/remaining/explain` answer for a
+holder: the free value, or the highest current grant (a suspended organisation gets the free value).
+`entitlement_grants` are time-bounded (at most 12 months), sponsored (under an approved
+`partner_agreements` row and its `partner_agreement_terms`), complimentary or staff corrections;
+individual grants and agreements are approved by a second person, and database guards refuse a
+self-approval, a value outside the definition, a sponsored grant outside its agreement's terms, dates or
+number of organisations, and any change after a decision except a single revocation.
+`entitlement_requests` hold organisations' requests for more (one open, 3 in 30 days);
+`entitlement_refusals` count refusals per organisation and hour for the usage report (`UsageReport`, also
+CSV). `ytp:entitlement-notices` (daily 07:15) sends ending notices. The first and only limited feature
+is `employer.invitations` (20 in any 24 hours, free), read by `TalentDiscovery`. Grants and requests are in
+the personal data download. Selling plans (M5b) is not built.
+
 ## 6. AI Career Assistant — Planned (M9, deferred)
 
 Provider interface with server-held API key; queued jobs, rate limiting,

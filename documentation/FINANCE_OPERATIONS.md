@@ -24,11 +24,13 @@ Nothing here changes a decision. Where this guide and a decision record differ, 
 | Run reconciliation and resolve findings | `finance.reconcile` | YTP Finance Officer, Super Administrator |
 | See packages and prices | `credits.prices.manage` or `credits.view_all` | YTP Finance Officer, Super Administrator |
 | Propose a new package or a price change; take a package off sale in an emergency | `credits.prices.manage` | YTP Finance Officer, Super Administrator |
+| See allowances, grants, agreements, requests and the usage report (M5a) | `entitlements.view` | YTP Finance Officer, YTP Administrator, Super Administrator |
+| Request grants and agreements, add or remove organisations, revoke, ask to cancel, decline requests (M5a) | `entitlements.grants.manage` | YTP Finance Officer, Super Administrator |
 
-- YTP Staff and YTP Administrators have **no** finance access, whatever their rank.
+- YTP Staff have **no** finance access. YTP Administrators have none either, except seeing allowances (M5a).
 - The Finance Officer role is given in **Administration → Users** like any other role, and every
   role change is in the audit log.
-- Staff screen: **YTP Administration → Finance** (Payments, Requests to approve, Packages and prices, Reconciliation).
+- Staff screen: **YTP Administration → Finance** (Payments, Requests to approve, Packages and prices, Reconciliation, Allowances).
 
 ## 2. Two-person control
 
@@ -158,7 +160,47 @@ who approved it and when.
 - Every step is in the audit log: `finance.price_change_requested`, `…_approved`, `…_rejected`,
   `…_cancelled` and `finance.package_withdrawn`, with old and new amounts.
 
-## 11. Configuration
+## 11. Allowances (M5a)
+
+Screen: **YTP Administration → Finance → Allowances** (`M5A_PLAN.md`, D-139). Allowances are
+limits on what organisations (and later people) may use, such as **invitations to apply: 20 in any
+24 hours**. They are not money and nothing is sold: M5a only lets YTP raise a limit for a time.
+
+- **Free defaults** are the same for everyone and are listed in the feature catalogue on the screen.
+  They change only through a database migration approved by the product owner; the database refuses
+  any other change.
+- **Three kinds of grant:** a **partner programme** (under a partner agreement), **complimentary** and
+  a **staff correction**. Each has a value within the feature's highest grant, a first and last day
+  (Lusaka dates, at most 12 months), and a reason. The highest current grant applies. A suspended
+  organisation gets only the free limit while it is suspended.
+- **Individual grants need two people.** Request it on **Grants** (or answer an organisation's request
+  from the waiting list); a different person with `finance.approve` approves or rejects it. Only the
+  requester may cancel it while it waits.
+- **Partner agreements:** record the signed agreement (reference, partner, dates of at most five years,
+  what each organisation gets, the most organisations it may cover, and an optional partner contact
+  seen only by staff). A different person approves it. After that, **one** officer adds organisations
+  within its terms, and each gets a grant until the earlier of the agreement's last day and 12 months.
+  Removing an organisation ends its grant at once, with a reason.
+- **Cancelling an agreement needs two people:** one asks with a reason; a different person with
+  `finance.approve` confirms it (every grant under it ends and each organisation is told) or it is
+  turned down (or withdrawn by the person who asked).
+- **Revoking a grant** is one person, at once, with a reason the holder reads; nothing already done is
+  undone.
+- **Organisations' requests:** any member may ask, with a reason and optionally a number. One request
+  waits at a time, at most 3 in 30 days, none while suspended. Staff answer with a grant, a place in an
+  agreement, or a decline with a message. The owners and the person who asked are told the outcome.
+- **Notices:** the holder is told when a grant is given or revoked, 14 days before it ends and on its last
+  day (`ytp:entitlement-notices`, daily 07:15 Lusaka), unless another grant follows on.
+- **Usage report** (Allowances → Usage report, CSV download): where limits were reached (counted per
+  organisation and hour), the requests and how long they took to decide, and what each agreement
+  produced (invitations sent, beyond the free limit, and leading to an application). Organisations and
+  counts only, never a young person.
+- Every step is in the audit log: `entitlements.grant_requested`, `…_approved`, `…_rejected`,
+  `…_cancelled`, `…_revoked`; `entitlements.agreement_requested`, `…_approved`, `…_rejected`,
+  `…_withdrawn`, `…_organisation_added`, `…_cancel_requested`, `…_cancel_turned_down`,
+  `…_cancelled`; `entitlements.request_made`, `…_granted`, `…_declined`, `…_withdrawn`.
+
+## 12. Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -172,7 +214,7 @@ who approved it and when.
 The paying country is only suggested; the person chooses it. Zambia pays in kwacha (ZMW), elsewhere
 in US dollars (USD). Test packages (`ytp:credit-packages-test`) exist only in local and testing.
 
-## 12. Known limits
+## 13. Known limits
 
 - No real provider, so no real money, refunds or chargebacks have been processed.
 - Prices take effect at once on approval; a future start date is not offered (P6).
@@ -180,3 +222,4 @@ in US dollars (USD). Test packages (`ytp:credit-packages-test`) exist only in lo
 - Spending credits on services is in place in the ledger, but no YTP service charges credits yet.
 - A person's personal data download includes their payments and credit history (F13); staff identities
   and provider details are left out.
+- Allowances (M5a) cannot be bought: plans, prices and checkout are M5b, not approved (D-133, D-139). Only one feature is limited so far (invitations to apply).

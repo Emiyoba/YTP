@@ -3313,3 +3313,56 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    prices, checkout, renewals) is not approved; `M5_PLAN.md` stays proposed (D-133).
 3. Migrations reach `ytp_test` and `ytp_e2e` with the test runs; **`ytp` only after the D-085 gates**,
    with an approval naming the files.
+
+### D-140 — M5a built and tested; awaiting acceptance (2026-12-09)
+**Date:** 2026-12-09 · **Status:** Done, awaiting the product owner's acceptance
+1. **Built** (plan `M5A_PLAN.md`, D-139, E1 to E10 as approved):
+   - **M5a.1** the `Entitlements` service (`can`, `limit`, `remaining`, `explain`, `refused`): the value is
+     the best of the free default and every current grant; organisation grants do not apply while the
+     organisation is suspended; a person's grants never reach an organisation and the reverse; periods
+     `rolling_24h`, `day` and `month`; refusals recorded at most once per account and feature per hour.
+   - **M5a.2** invitations to apply read their limit from the service (`rolling_24h`, 20 by default, so
+     the same as before, with no reset at midnight). A refusal names a higher limit that ended in the
+     last 30 days. A test fails if any module reads grants directly instead of asking the service.
+   - **M5a.3** partner agreements (two-person approval, never edited, cancellation by a second person
+     revokes all their grants), organisations added and removed within the agreement's limits by one
+     finance officer with a reason, individual `complimentary` and `staff_correction` grants with their
+     own second-person approval, revocation, audit; staff screens under Administration → Finance →
+     Allowances.
+   - **M5a.4** asking for more from the limit message and the organisation's Allowances section; owners
+     told; staff grant or decline with a message; the organisation told in YTP and by email; withdrawal;
+     one open request and at most 3 in 30 days per organisation and feature.
+   - **M5a.5** read-only Allowances section for organisations, and "Your allowances" in Settings only
+     while a person holds a grant; notices 14 days before and on the day a higher limit ends
+     (`ytp:entitlement-notices`, daily at 07:15 Lusaka time); usage report with CSV (organisations and
+     counts, never a young person); grants and requests in the data download; operations documents
+     updated.
+   - **M5a.6** browser tests: an organisation asks, officer A grants, officer B approves, A revokes; a
+     partner agreement covers an organisation until it is cancelled; axe and 44 px touch targets at
+     390 px.
+   - **Permissions:** `entitlements.view` (finance officer, YTP administrator, super administrator) and
+     `entitlements.grants.manage` (finance officer, super administrator); approving needs
+     `finance.approve` and a different person.
+2. **Migration** `2026_12_08_500100_entitlements` (`entitlement_definitions`, `partner_agreements`,
+   `partner_agreement_terms`, `entitlement_requests`, `entitlement_grants`, `entitlement_refusals`) with
+   database guards. On `ytp_test` and `ytp_e2e` through the test runs; **not on `ytp`**: that needs the
+   D-085 gates and an approval naming the file, followed by the role sync (`RbacSeeder`) for the two new
+   permissions.
+3. **Tests (2026-12-09):** API 994 passed (8,474 assertions), Pint clean; web lint, typecheck and 331 unit
+   tests passed, production build passed. Browser on `ytp_e2e`: the full regression ran 126 tests; 122
+   passed, two failed and two did not run after them:
+   - the M5a touch-target check also counted links and caught the "Back to your organisations" link
+     shared by every organisation page; it now checks the same elements as the M2 Stage 8, M3.9 and
+     M3.10 checks (test change only);
+   - the M5a partner-agreement test then failed on its own locator ("Partner" also matched "Partner
+     contact (optional, staff only)"); it now matches the name exactly (test change only);
+   - the M2 Stage 7 CV access test timed out late in the 52-minute run and passed in 10.7 seconds when
+     re-run; no change.
+   The CV group then passed 6 of 6 and the M5a group 2 of 2, each run alone. `ytp_test` identity unchanged;
+   `ytp` fingerprints identical before and after every run; `ytp_e2e` migrations and schema unchanged
+   (evidence `check-stack-20261209-*`, `cv-rerun-20261209-*`, `m5a-rerun-20261209-*`,
+   `m5a-rerun2-20261209-*`).
+4. **Until `500100` reaches `ytp`**, on the development app: opening a talent profile and inviting from
+   Talent search fail (the invitation limit now comes from the service), the young person's data download
+   fails, the organisation's Allowances section and the staff Allowances screens fail, and the 07:15
+   notice round reports errors. Settings still works (the allowances section stays hidden).

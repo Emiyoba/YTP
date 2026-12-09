@@ -3,6 +3,7 @@
 use App\Modules\Credits\CreditsServiceProvider;
 use App\Modules\Cvs\CvsServiceProvider;
 use App\Modules\Documents\DocumentsServiceProvider;
+use App\Modules\Entitlements\EntitlementsServiceProvider;
 use App\Modules\Finance\FinanceServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
 use App\Modules\Opportunities\OpportunitiesServiceProvider;
@@ -22,4 +23,5 @@ return [
     PaymentsServiceProvider::class,
     CreditsServiceProvider::class,
     FinanceServiceProvider::class,
+    EntitlementsServiceProvider::class,
 ];

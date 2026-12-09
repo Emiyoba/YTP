@@ -72,3 +72,8 @@ Schedule::command('ytp:payments-fulfil')->everyMinute()->withoutOverlapping()->o
 | listed for finance staff, and repairs go through refunds or two-person adjustments.
 */
 Schedule::command('ytp:finance-reconcile')->dailyAt('04:15')->withoutOverlapping()->onOneServer();
+
+/*
+| M5a (D-139): allowance notices, 14 days before a higher limit ends and on the day it ends.
+*/
+Schedule::command('ytp:entitlement-notices')->dailyAt('07:15')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();

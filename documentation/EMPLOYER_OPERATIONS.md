@@ -217,6 +217,18 @@ Suspended or deleted accounts are not notified; notifications are deleted with t
 - Email delivery uses the platform's mail settings (Mailpit in development). Real delivery needs an
   email provider, a launch decision.
 
+### Allowances and higher limits (M5a, D-139)
+
+Each organisation's **Allowances** page (next to YTP notices) shows its limits, why each is what it
+is and until when, any higher limits it holds, and its requests for more. Invitations to apply are
+limited to **20 in any 24 hours** for every organisation; when the limit is reached the profile screen
+names it and links to **Ask YTP for a higher limit**. Any member may ask, with a reason. The owners are
+told when a request is made, and the owners and the person who asked are told the outcome. The
+organisation is also told when a higher limit is given or revoked, 14 days before it ends and on its
+last day. Staff decide requests in
+Finance → Allowances (`FINANCE_OPERATIONS.md` §11). A person who holds a personal grant sees it under
+**Settings → Your allowances**; nothing personal is limited yet, so the section is normally hidden.
+
 ## 7. Scheduled commands
 
 | Command | When | What |
@@ -228,6 +240,7 @@ Suspended or deleted accounts are not notified; notifications are deleted with t
 | `ytp:job-alerts` | daily 07:30 Lusaka | job alerts and recommendations for people who chose once a day, and the emails held back by the daily limit |
 | `ytp:opportunity-matches` | every 5 minutes | alerts and recommendations for opportunities that became public without being matched (an opening date in the future, or a lost queued job) (M3.10) |
 | `ytp:application-emails` | every 5 minutes | the grouped new-application emails for hours that have ended (M3.10) |
+| `ytp:entitlement-notices` | daily 07:15 Lusaka | tells holders 14 days before a higher limit ends and on its last day (M5a) |
 
 Matching a newly published opportunity and telling the organisation about a new application run as
 queued jobs (`MatchNewOpportunity`, `NotifyNewApplication`), normally within a minute. The scheduler
@@ -244,5 +257,5 @@ Staff actions are in the audit log (Administration → Audit log), including
 `interview.change_requested`, `interview.cancelled` and the `job_alerts.*` entries (search saved or
 deleted, alerts on or off, email on or off with how it was changed). M3.10 adds
 `job_alerts.preferences_changed` (how often, recommendations and their emails) and
-`organisation.notice_preference_changed` (each application or one summary a day). Field names and identifiers only;
+`organisation.notice_preference_changed` (each application or one summary a day). M5a adds the `entitlements.*` entries (`FINANCE_OPERATIONS.md` §11). Field names and identifiers only;
 reasons are kept in the verification history and the moderation records, not in the audit log.

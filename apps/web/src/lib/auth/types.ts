@@ -1,5 +1,7 @@
 /** Shapes returned by the YTP API (apps/api MeResource / AdminUserResource). */
 
+import type { Allowance } from "@/lib/entitlements";
+
 export type WorkspaceSlug = "talent" | "employer" | "client" | "mentor" | "partner" | "admin";
 
 export type SessionUser = {
@@ -849,6 +851,8 @@ export type TalentProfileOpened = {
   invitations: { id: string; posting_id: string; posting_title: string | null; status: TalentInvitationStatus; created_at: string }[];
   postings: { id: string; title: string; type: string }[];
   invitations_left_today: number;
+  /** M5a pilot (D-139): the limit, why, and where to ask for more. */
+  invitation_allowance?: Allowance & { left: number; allowances_path: string };
 };
 export type TalentInvitationStatus = "sent" | "declined" | "applied";
 export type MyTalentInvitation = {

@@ -69,6 +69,9 @@ return [
         'finance.reconcile' => 'Run reconciliation, see its findings and resolve them with a note',
         // M4.8 (D-124): packages and prices, approved by a second person with finance.approve.
         'credits.prices.manage' => 'Propose new credit packages and price changes, and take a package off sale in an emergency',
+        // M5a (D-139): allowances. Approving a grant or an agreement needs finance.approve and a second person.
+        'entitlements.view' => 'See the feature catalogue, partner agreements, grants, requests for more from organisations and the usage report',
+        'entitlements.grants.manage' => 'Request grants and partner agreements, add or remove organisations, revoke grants, ask to cancel agreements and decline requests',
     ],
 
     'roles' => [
@@ -166,7 +169,7 @@ return [
             'rank' => 50,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile', 'credits.prices.manage'],
+            'permissions' => ['workspace.admin.access', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile', 'credits.prices.manage', 'entitlements.view', 'entitlements.grants.manage'],
         ],
         'iaz_admin' => [
             'name' => 'YTP Administrator',
@@ -175,7 +178,7 @@ return [
             'rank' => 80,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'organisations.verify', 'opportunities.moderate'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'organisations.verify', 'opportunities.moderate', 'entitlements.view'],
         ],
         'super_admin' => [
             'name' => 'Super Administrator',
@@ -184,7 +187,7 @@ return [
             'rank' => 100,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify', 'opportunities.moderate', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile', 'credits.prices.manage'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify', 'opportunities.moderate', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile', 'credits.prices.manage', 'entitlements.view', 'entitlements.grants.manage'],
         ],
     ],
 
