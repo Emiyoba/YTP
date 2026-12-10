@@ -3586,3 +3586,12 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    mentorship keys live in `organisation_member_permissions`, not in the RBAC roles.
 5. Next: the `ytp` backup (gate 2) needs its own approval; applying `770200` then needs the gate 3 approval
    naming the file.
+
+### D-154 — ytp backup before M7.3 taken (D-085 gate 2) (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. The product owner wrote "I approve the ytp backup".
+2. Backup `ytp-before-m73-20261210T225332Z.dump` (584,856 bytes, sha256 `830eb00c…0eea3bdc`), checksum
+   verified; the archive (database `ytp`, 868 entries, 104 tables with data) was listed
+   (`m73-gate2-backup.txt`).
+3. The `ytp` fingerprint is unchanged by the backup (`m73-gate2-ytp-fp.txt`).
+4. Applying `2026_12_10_770200_organisation_mentorship` still needs the gate 3 approval naming the file.
