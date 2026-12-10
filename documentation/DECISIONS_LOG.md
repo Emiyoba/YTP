@@ -3482,3 +3482,24 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    section is missing from account settings, and the youth data download fails.
 5. Known gap, not widened in M7.2: the data download is open only to accounts with the Youth role, so a
    mentor without that role cannot download their data yet (to be planned in a later stage).
+
+### D-148 — M7.2 accepted; D-085 gate 1 inspection for 770100 (product owner, 2026-12-10)
+**Date:** 2026-12-10 · **Status:** Accepted (product owner)
+1. The product owner wrote "I accept M7.2, approve the ytp backup": M7.2 (D-147, `abedf9e`) is accepted.
+2. **D-085 gate 1** (read-only), done before the backup: connected database `ytp` (environment `local`, no
+   cached config); the only pending migration is `2026_12_10_770100_mentor_profiles`; the `ytp` fingerprint
+   is identical to the M7.2 API regression (evidence `m72-gate1-ytp-fp.txt`); `failed_jobs` 0; 50
+   migrations, last batch 27; no `mentor*` tables, no `users.time_zone` or
+   `users.mentorship_adult_declared_at`, no account holding the Mentor role. The migration adds two
+   columns to `users` (with a default; no existing value changes), creates seven tables with their checks
+   and seeds 8 mentoring topics.
+3. **Role sync check:** compared with `config/rbac.php`, the sync would remove no permission and add only
+   `mentorship.mentor` and `mentorship.settings.manage`.
+
+### D-149 — ytp backup before M7.2 taken (D-085 gate 2) (2026-12-10)
+**Date:** 2026-12-10 · **Status:** Done
+1. Approved in the same message as D-148 ("approve the ytp backup").
+2. Backup `ytp-before-m72-20261210T201422Z.dump` (567,249 bytes, sha256 `99241283…dfd0fa6f1f`), checksum
+   verified; the archive (database `ytp`, 832 entries, 97 tables with data) was listed.
+3. The `ytp` fingerprint is unchanged by the backup (`m72-gate2-ytp-fp.txt`).
+4. Applying `2026_12_10_770100_mentor_profiles` still needs the gate 3 approval naming the file.
