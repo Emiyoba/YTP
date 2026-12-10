@@ -3595,3 +3595,17 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    (`m73-gate2-backup.txt`).
 3. The `ytp` fingerprint is unchanged by the backup (`m73-gate2-ytp-fp.txt`).
 4. Applying `2026_12_10_770200_organisation_mentorship` still needs the gate 3 approval naming the file.
+
+### D-155 — M7.3 migration applied to ytp under the D-085 gates (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. The product owner wrote "I approve that 2026_12_10_770200_organisation_mentorship. be migrated" (gate 3).
+2. Before applying: connected database `ytp` (environment `local`, no cached config); the only pending
+   migration was `770200`; the fingerprint was identical to the one after the D-154 backup
+   (`m73-gate3-conn.txt`, `m73-gate3-pending-before.txt`, `m73-gate3-fp-before.txt`).
+3. Applied with `php artisan migrate --force --path=database/migrations/2026_12_10_770200_organisation_mentorship.php`
+   as **batch 29** (94 ms); no migration is pending (`m73-gate3-migrate.txt`, `m73-gate3-pending-after.txt`).
+4. After applying (`m73-gate3-fp-after.txt`, `m73-gate3-checks.txt`): 52 migrations; the five new tables
+   exist and are empty; the one organisation has `mentorship_mode` `none`; `failed_jobs` 0; every other
+   table's row count, the users hash and the audit hash are unchanged. The `ytp` schema, constraint and
+   trigger hashes now equal those of the tested `ytp_e2e`. No role sync was needed (D-153).
+5. Rollback, if ever needed, is the backup from D-154 (`ytp-before-m73-20261210T225332Z.dump`).
