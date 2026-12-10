@@ -44,7 +44,7 @@ export const workspaceContent: Record<
   },
   mentor: {
     title: "Mentor workspace",
-    intro: "Share your experience with young people.",
+    intro: "Share your experience through online mentorship.",
     planned: [
       { title: "Mentor profile", description: "Describe your expertise and availability." },
       { title: "Mentorship requests", description: "Accept requests and arrange sessions." },

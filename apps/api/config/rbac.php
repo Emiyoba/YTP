@@ -72,6 +72,9 @@ return [
         // M5a (D-139): allowances. Approving a grant or an agreement needs finance.approve and a second person.
         'entitlements.view' => 'See the feature catalogue, partner agreements, grants, requests for more from organisations and the usage report',
         'entitlements.grants.manage' => 'Request grants and partner agreements, add or remove organisations, revoke grants, ask to cancel agreements and decline requests',
+        // M7.2 (M7_1_DESIGN §3, D-146). mentorship.monitor, .safeguarding and .moderate come with M7.9.
+        'mentorship.mentor' => 'Create and manage your own mentor profile and availability (M7)',
+        'mentorship.settings.manage' => 'Maintain mentorship settings: the mentoring topics catalogue (M7)',
     ],
 
     'roles' => [
@@ -109,7 +112,7 @@ return [
             'rank' => 10,
             'self_registrable' => false,
             'requestable' => true,
-            'permissions' => ['workspace.mentor.access'],
+            'permissions' => ['workspace.mentor.access', 'mentorship.mentor'],
         ],
         'training_partner' => [
             'name' => 'Training Partner',
@@ -178,7 +181,7 @@ return [
             'rank' => 80,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'organisations.verify', 'opportunities.moderate', 'entitlements.view'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'organisations.verify', 'opportunities.moderate', 'entitlements.view', 'mentorship.settings.manage'],
         ],
         'super_admin' => [
             'name' => 'Super Administrator',
@@ -187,7 +190,7 @@ return [
             'rank' => 100,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify', 'opportunities.moderate', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile', 'credits.prices.manage', 'entitlements.view', 'entitlements.grants.manage'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify', 'opportunities.moderate', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile', 'credits.prices.manage', 'entitlements.view', 'entitlements.grants.manage', 'mentorship.settings.manage'],
         ],
     ],
 

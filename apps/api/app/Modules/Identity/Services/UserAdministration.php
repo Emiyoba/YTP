@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Services;
 
 use App\Models\User;
 use App\Modules\Audit\AuditLogger;
+use App\Modules\Identity\Events\RolesChanged;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Policies\UserPolicy;
 use Illuminate\Support\Collection;
@@ -96,6 +97,7 @@ class UserAdministration
                 ['roles' => $current->sort()->values()->all()],
                 ['roles' => $wanted->sort()->values()->all()],
                 ['added' => $added->all(), 'removed' => $removed->all()]);
+            RolesChanged::dispatch($target, $actor, $added->all(), $removed->all());
 
             return $target;
         });

@@ -9,6 +9,8 @@ use App\Modules\Cvs\Models\Cv;
 use App\Modules\Cvs\Models\CvVersion;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Entitlements\Services\Entitlements;
+use App\Modules\Mentorship\Models\MentorProfile;
+use App\Modules\Mentorship\Services\ProfilePresenter;
 use App\Modules\Opportunities\Models\JobAlertPreference;
 use App\Modules\Opportunities\Models\SavedSearch;
 use App\Modules\Payments\Models\Payment;
@@ -140,6 +142,12 @@ class DataExport
                     'reason_category' => RegistryReasons::CATEGORIES[$a->reason_category] ?? null, 'reason' => $a->reason,
                     'at' => $a->created_at->toIso8601ZuluString(),
                 ])->all(),
+            // M7.2 (M7_1_DESIGN §7): the time zone, the adult declaration and the person's mentor profile.
+            'mentorship' => [
+                'time_zone' => $user->time_zone,
+                'adult_declared_at' => $user->mentorship_adult_declared_at?->toIso8601ZuluString(),
+                ...app(ProfilePresenter::class)->owner($user, MentorProfile::where('user_id', $user->id)->first()),
+            ],
         ];
     }
 }

@@ -1,4 +1,4 @@
-import { EmailForm, PasswordForm, ProfileForm } from "@/components/app/account-forms";
+import { EmailForm, PasswordForm, ProfileForm, TimeZoneForm } from "@/components/app/account-forms";
 import { MyRoleRequests } from "@/components/app/role-requests";
 import { WorkspaceHeading } from "@/components/app/workspace-shell";
 import { InvitationsPanel } from "@/components/employer/invitations-panel";
@@ -14,10 +14,11 @@ import { SOURCE_LABEL, lastDay, lusakaDate, valueText, type Holding } from "@/li
  */
 export async function AccountSettings({ next }: { next: string }) {
   const user = await requireUser({ next });
-  const [requests, invitations, holdings] = await Promise.all([
+  const [requests, invitations, holdings, timeZone] = await Promise.all([
     adminGet<{ data: RoleRequest[]; requestable: RequestableRole[] }>("/me/role-requests"),
     getMyInvitations(),
     adminGet<{ data: Holding[] }>("/me/entitlements"),
+    adminGet<{ data: { time_zone: string; zones: string[] } }>("/me/time-zone"),
   ]);
 
   return (
@@ -51,6 +52,7 @@ export async function AccountSettings({ next }: { next: string }) {
         <ProfileForm firstName={user.first_name} lastName={user.last_name} />
         <EmailForm email={user.email} verified={user.email_verified} />
         <PasswordForm />
+        {timeZone.status === "ok" && <TimeZoneForm timeZone={timeZone.data.data.time_zone} zones={timeZone.data.data.zones} />}
       </div>
     </>
   );

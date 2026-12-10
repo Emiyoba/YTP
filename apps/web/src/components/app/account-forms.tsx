@@ -140,3 +140,35 @@ export function PasswordForm() {
     </Section>
   );
 }
+
+/** The account's time zone (M7.2, H20): mentorship times are shown in it. */
+export function TimeZoneForm({ timeZone, zones }: { timeZone: string; zones: string[] }) {
+  const { errors, result, pending, onSubmit } = useSubmit(async (form) => {
+    await api.put("/me/time-zone", { time_zone: form.get("time_zone") });
+    return "Your time zone has been saved.";
+  });
+
+  return (
+    <Section title="Time zone" description="Mentorship times are shown in this time zone. Most people in Zambia use Africa/Lusaka.">
+      <form aria-label="Time zone setting" onSubmit={onSubmit} className="space-y-4" noValidate>
+        {result && <FormMessage tone={result.tone}>{result.text}</FormMessage>}
+        <div className="space-y-1.5">
+          <label htmlFor="time_zone" className="text-sm font-medium">
+            Your time zone
+          </label>
+          <select id="time_zone" name="time_zone" defaultValue={timeZone} className="h-11 w-full rounded-md border bg-background px-2 text-sm" aria-invalid={errors?.field("time_zone") ? true : undefined}>
+            {zones.map((z) => (
+              <option key={z} value={z}>
+                {z}
+              </option>
+            ))}
+          </select>
+          {errors?.field("time_zone") && <p className="text-sm text-destructive">{errors.field("time_zone")}</p>}
+        </div>
+        <Button type="submit" className="min-h-11" disabled={pending}>
+          {pending ? "Saving…" : "Save time zone"}
+        </Button>
+      </form>
+    </Section>
+  );
+}

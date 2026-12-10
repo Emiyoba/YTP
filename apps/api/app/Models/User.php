@@ -35,6 +35,8 @@ use Laravel\Sanctum\HasApiTokens;
  * @property ?Carbon $email_verified_at
  * @property ?Carbon $suspended_at
  * @property ?Carbon $last_login_at
+ * @property string $time_zone
+ * @property ?Carbon $mentorship_adult_declared_at
  */
 #[Fillable(['first_name', 'last_name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
@@ -58,6 +60,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'suspended_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'mentorship_adult_declared_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

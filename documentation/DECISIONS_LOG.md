@@ -3453,3 +3453,32 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    adult declaration, migration `770100_mentor_profiles` (applied to `ytp_test` and `ytp_e2e` only until
    M7.2 is accepted and the D-085 gates are passed for `ytp`).
 4. Later stages (M7.3 onward) still need their own detailed plans approved (H22).
+
+### D-147 — M7.2 built: mentor profiles, the account time zone and the adult declaration (2026-12-10)
+**Date:** 2026-12-10 · **Status:** Built; awaiting the product owner's acceptance
+1. Built to the approved plan (`M7_1_DESIGN.md` §9, D-146): a new `Mentorship` module; migration
+   `2026_12_10_770100_mentor_profiles` (`users.time_zone`, `users.mentorship_adult_declared_at`,
+   `mentor_profiles` and its skills, industries, languages and topics, `mentor_topics` seeded with 8
+   topics, `mentor_availability_rules`); permissions `mentorship.mentor` (Mentor role) and
+   `mentorship.settings.manage` (YTP Administrator, Super Administrator); an `Identity\Events\RolesChanged`
+   event so that removing the Mentor role pauses a published profile; the mentor profile in the data
+   download; the Mentor workspace (profile editor, publish, pause, archive, preview) and the time zone in
+   account settings.
+2. **Small differences from §9.1, recorded here:** the time-zone routes are `GET|PUT /me/time-zone` (the
+   `/me/*` pattern) rather than `/account/time-zone`; the adult declaration is
+   `POST /mentorship/adult-declaration` as planned.
+3. **Tests:**
+   - API, full suite: 1011 passed, 0 failed; identity and `ytp`/`ytp_e2e` fingerprints identical before
+     and after; Pint clean (`m72-full-*`). Two earlier Mentorship-only runs found the provider missing from
+     `bootstrap/providers.php` and one wrong test; both fixed.
+   - Browser, on `ytp_e2e`: M7.2 spec 3 passed (`m72-e2e-b.txt`); accounts and security group (M1
+     journey, API security, session header) 18 passed (`m72-e2e-g1.txt`). The first M7.2 browser run found
+     the adult-declaration message vanishing with its box; fixed. An earlier combined run was stopped by
+     the machine for low memory and left the api, queue and scheduler on `ytp_e2e`; they were switched
+     back to `ytp` and checked.
+   - Web lint, type-check and unit tests pass.
+4. `770100` is on `ytp_test` and `ytp_e2e` only. **Until it reaches `ytp`** (after acceptance, through the
+   D-085 gates), on the development site the Mentor workspace shows "could not be loaded", the time-zone
+   section is missing from account settings, and the youth data download fails.
+5. Known gap, not widened in M7.2: the data download is open only to accounts with the Youth role, so a
+   mentor without that role cannot download their data yet (to be planned in a later stage).
