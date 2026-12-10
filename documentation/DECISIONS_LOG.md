@@ -3609,3 +3609,18 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    table's row count, the users hash and the audit hash are unchanged. The `ytp` schema, constraint and
    trigger hashes now equal those of the tested `ytp_e2e`. No role sync was needed (D-153).
 5. Rollback, if ever needed, is the backup from D-154 (`ytp-before-m73-20261210T225332Z.dump`).
+
+### D-156 — M7.4 detailed plan approved, with decisions K1 to K7 (product owner, 2026-12-11)
+**Date:** 2026-12-11 · **Status:** Accepted (product owner)
+1. The product owner wrote "start building dont concertrate much on the time flame, we not going back and
+   fourth build as per rules" in reply to `M7_4_PLAN.md` v1.0. This is recorded as approval of the plan with
+   decisions K1 to K7 as recommended; the estimate is not a commitment.
+2. **K1:** accepting a request creates a minimal `mentorships` row, extended by M7.5. **K2:** requests to an
+   organisation are offered by a coordinator to one affiliated mentor, who accepts or declines. **K3:** at most
+   3 waiting requests per mentee, 10 per mentor, 50 per organisation, and the person limit
+   `mentorship.requests` of 10 a month through entitlements. **K4:** the mentee may share their talent profile
+   per request, through the D-077 filter, with each opening recorded and shown to them. **K5:** blocking is
+   built now. **K6:** discovery needs the adult declaration. **K7:** losing the Mentor role cancels waiting
+   requests and ends active mentorships.
+3. M7.4 is built next under the plan; migration `770300` (which also inserts the `mentorship.requests`
+   entitlement definition) reaches `ytp` only after acceptance and the D-085 gates.
