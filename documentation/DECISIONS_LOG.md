@@ -3521,3 +3521,18 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    `m72-gate3-after-fp.txt`.
 6. The development screens named in D-147 item 4 now work on `ytp`. Next: the M7.3 detailed plan
    (organisational participation), for approval before it is built (H22).
+
+### D-151 — M7.3 detailed plan approved, with decisions J1 to J5 (product owner, 2026-12-10)
+**Date:** 2026-12-10 · **Status:** Accepted (product owner)
+1. The product owner wrote "I approve J1 to J5 and the plan, start building" (`M7_3_PLAN.md` v1.0).
+2. **J1:** mentors are linked to an organisation by an **affiliation they accept, without membership**: they
+   do not join `organisation_members` and get no access to the organisation's workspace, postings or
+   applicants. H4 and M3 are unchanged. This replaces the organisation key `mentorship.mentor` in
+   `M7_1_DESIGN.md` §4.
+3. **J2:** only verified, unsuspended organisations can publish "offers" or "supports mentorship"; others may
+   prepare a draft profile. **J3:** suspension or lost verification hides the mentorship profile and stops
+   new invitations; lifting it restores them. **J4:** 5 affiliations per mentor, 50 affiliated mentors
+   (including open invitations) per organisation, invitations valid 14 days. **J5:** the mentor chooses
+   whether to show an affiliation (default yes).
+4. M7.3 is built next under the plan; migration `770200` reaches `ytp` only after acceptance and the D-085
+   gates.
