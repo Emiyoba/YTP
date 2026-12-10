@@ -3569,3 +3569,20 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    D-085 gates), on the development site the organisation Mentorship screens and the mentor's affiliations
    section do not load, the mentor profile preview fails, the youth data download fails, and removing the
    Mentor role from an account fails.
+
+### D-153 — M7.3 accepted; D-085 gate 1 inspection for 770200 (product owner, 2026-12-11)
+**Date:** 2026-12-11 · **Status:** Accepted (product owner)
+1. The product owner wrote "I accept M7.3": M7.3 (D-152, `723fcc5`) is accepted.
+2. **D-085 gate 1** (read-only): connected database `ytp` (environment `local`, no cached config); the only
+   pending migration is `2026_12_10_770200_organisation_mentorship`; the `ytp` fingerprint is identical to
+   the one taken after the M7.3 API rerun (`m73-api-b-fp-after.txt`, evidence `m73-gate1-ytp-fp.txt`);
+   `failed_jobs` 0; 51 migrations, last batch 28; none of the five new tables exists and
+   `organisations.mentorship_mode` does not exist; 1 organisation with 1 member; no account holds the
+   Mentor role (evidence `m73-gate1-checks.txt`).
+3. The migration adds `organisations.mentorship_mode` with the default `none` and a check (no existing value
+   changes; the organisations verification triggers fire on insert and update of rows, not on this column
+   change), and creates five tables with their checks and indexes. It seeds nothing.
+4. **No role sync is needed:** M7.3 changes neither `config/rbac.php` nor the seeders; the organisation
+   mentorship keys live in `organisation_member_permissions`, not in the RBAC roles.
+5. Next: the `ytp` backup (gate 2) needs its own approval; applying `770200` then needs the gate 3 approval
+   naming the file.
