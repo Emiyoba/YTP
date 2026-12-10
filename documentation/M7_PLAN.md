@@ -4,8 +4,8 @@
 Complete Implementation Plan v2.0" (2026-12-09) and fitted to what YTP already has and to accepted decisions.
 v1.1 adds, at the product owner's request, shared milestones that the mentee confirms (§4.16), mentorship
 monitoring (§4.17) and interactive mentorship tools (§4.15), with decisions H23 to H30.
-**Status:** Proposed, for the product owner's approval. Nothing is built until it is approved. Each stage is
-then planned in detail, accepted, built, tested and committed under the usual rules. Migrations reach `ytp`
+**Status:** Approved as the baseline by the product owner on 2026-12-10, with all thirty decisions in §6
+(D-145). Each stage is then planned in detail, accepted, built, tested and committed under the usual rules. Migrations reach `ytp`
 only through the D-085 gates (inspection, backup approval, an approval naming the files).
 **Owner:** Miotech IT Solutions (D-083). YTP remains independently operable by Miotech.
 **Roadmap scope (unchanged):** M7 — Mentorship: mentor profiles, requests and sessions (PROJECT_CONTEXT adds
@@ -146,8 +146,8 @@ participation or IAZ approval; no paid mentorship; no unnecessary sensitive data
   losing their account, their own materials or their personal mentorships; programme relationships they
   delivered are handed to a coordinator.
 - **Membership without the Employer role:** M3 requires the Employer role to join an organisation. The same
-  question arose in M6 (R5). **[Open]** an explicit decision is needed before the M7.3 detailed plan (H4); it
-  is not assumed.
+  question arose in M6 (R5). **Decided (H4, D-145):** keep the M3 rule; members of a mentor organisation need the Employer role. It
+  can be revisited by a later decision.
 - **Revocation:** removing a member or a permission ends access at once, on the server; organisation
   materials stay with the organisation.
 - **Is a mentor organisation a "partner" under founding principles §6?** **[Recommended]** No: a mentee who
@@ -203,7 +203,7 @@ existing Training Partner role is not used or changed (founding principles §6.1
   session (it records the disagreement; no penalty is automatic). "In progress" is shown only from the clock,
   not from the meeting provider.
 - **Time zones:** **[Recommended]** each account gets a time-zone setting, defaulting to Africa/Lusaka;
-  times are shown in each viewer's zone with the zone named (H22).
+  times are shown in each viewer's zone with the zone named (H20).
 - **Group sessions:** **[Recommended]** at most 20 participants by default (a setting); participants do not
   see each other's contact details; only registered participants get the link.
 - Both sides are notified of every change (§4.13).
@@ -292,8 +292,8 @@ existing Training Partner role is not used or changed (founding principles §6.1
   held by named YTP staff); each view audited; not visible to organisations or supporting organisations.
 - **Moderation and appeals:** reuse the M3.6 pattern (actions, notice to the person with the reason, one
   appeal to a different moderator, reinstatement with history kept).
-- **Mentor eligibility:** the D-030 role review; **[Open]** whether reviewers ask for anything beyond the
-  request (for example professional references) (H18).
+- **Mentor eligibility:** the D-030 role review; **decided (H18, D-145):** no checks beyond the
+  role review at launch; revisit before minors are ever allowed.
 - **Minors:** **[Recommended]**, provisional, **[Legal]** adults only until a minors safeguarding framework
   is approved, confirmed by a self-declaration "I am 18 or over" on joining mentorship (no date of birth
   stored, D-035) (H17).
@@ -331,7 +331,7 @@ only to its participants unless stated otherwise.
 | **Booking from available times** | The mentor publishes free time slots (in their time zone, shown in the mentee's, H20). A mentee in an active relationship books a slot, which schedules the session at once; the mentor can still cancel. A lock stops two people booking the same slot. Capacity and blocks apply |
 | **Session agenda** | Before a session, the mentee (and the mentor) add questions or topics; the mentor sees them in advance |
 | **Shared notes and action items** | After a session, either side writes a short summary that both see; the author can edit it for 48 hours, then it is locked (history kept). Action items have an owner (mentor or mentee), a due date and a done box, with reminders before the due date and when overdue |
-| **Private notes** | Each person can keep notes on a session or relationship that only they can see (who else may ever see them is H30) |
+| **Private notes** | Each person can keep notes on a session or relationship that only they can see (nobody else, ever, including YTP and safeguarding staff: H30) |
 | **Reflections** | The mentee writes reflections after sessions or module items and chooses, for each one, whether to share it with the mentor |
 | **Progress timeline** | One page per relationship: sessions, agreement, milestones, action items, shared resources and shared reflections, in date order |
 | **Calendar file** | Each session can be added to Google, Outlook or phone calendars as an `.ics` file. It contains the title, time and a link to the session page in YTP, **never the meeting link** (§4.4) |
@@ -370,7 +370,7 @@ reflections, feedback, agendas or safeguarding reports).
 |---|---|---|
 | **Mentor and mentee** | Their relationship: sessions held and missed, milestones achieved, overdue or awaiting confirmation, open action items, last activity | — |
 | **Mentor organisation** (programme manager; reporting officer for counts only) | Their own programmes: active, paused and completed relationships; sessions per relationship; milestone completion; relationships gone quiet; requests and applications waiting | Any private content listed above; other organisations' programmes |
-| **YTP staff** (a new permission, **[Recommended]** `mentorship.monitor`, separate from safeguarding) | Platform health: relationships with no session or activity for a set time, overdue milestones, unanswered requests, early endings, check-in alerts, report counts | Private content, except safeguarding staff during an open report (each view audited) |
+| **YTP staff** (a new permission, **[Recommended]** `mentorship.monitor`, separate from safeguarding) | Platform health: relationships with no session or activity for a set time, overdue milestones, unanswered requests, early endings, check-in alerts, report counts | Private content. Safeguarding staff see messages and shared content only during an open report (each view audited); private notes never (H30) |
 
 - **Inactivity nudges and flags (H24):** **[Recommended]** after **21 days** with no session or activity, both
   people get a friendly prompt; after **45 days**, the relationship is flagged to the programme manager (for a
@@ -393,14 +393,18 @@ social messaging; programme discussion boards; mentor office hours as a separate
 can be held as group sessions, §4.5); AI session summaries or matching (M9 or later); badges, points or
 leaderboards (H29).
 
-## 6. Decision register (none accepted yet)
+## 6. Decision register (all accepted, D-145, 2026-12-10)
+
+The product owner accepted every recommendation below and chose the recommended option for H4, H18 and H30.
+Items marked [Legal] are accepted for building; the legal advice they name is still needed before launch.
+Provisional values (H13, H17, H24) can be changed by a later decision.
 
 | # | Decision | Recommendation | Status |
 |---|---|---|---|
 | H1 | Individual mentors | Support, on the existing account | [Recommended] |
 | H2 | How someone becomes a mentor | Keep D-030: role request reviewed by a YTP administrator, then a mentor profile | [Recommended]; self-service needs a D-030 change |
 | H3 | Mentor organisations | Support through M3 organisations with per-member permissions (§4.2) | [Recommended] |
-| H4 | Membership without the Employer role | Explicit decision required before M7.3 (same question as M6 R5) | [Open] |
+| H4 | Membership without the Employer role | **Decided: keep the M3 rule for now.** Members of a mentor organisation still need the Employer role (reviewed by an administrator); no change to M3; revisit if it proves awkward | Accepted (D-145) |
 | H5 | Supporting (partner) organisations | Support only the capabilities needing no participant data (§4.3); referrals and reports wait for the partner milestone | [Recommended] |
 | H6 | Mentor organisations under founding principles §6 | Not partners under §6, since mentees send what they choose (§4.2) | [Recommended]; owner to confirm |
 | H7 | One person as mentor and mentee | Allow (never with themselves) | [Recommended] |
@@ -414,7 +418,7 @@ leaderboards (H29).
 | H15 | Feedback | Private; no public ratings | [Recommended] |
 | H16 | Blocking | Build | [Recommended] |
 | H17 | Minors | Adults only, self-declared, no date of birth, until a minors framework is approved | [Recommended], provisional; [Legal] |
-| H18 | Extra mentor eligibility checks | — | [Open] |
+| H18 | Extra mentor eligibility checks | **Decided: none at launch.** The administrator's review of the Mentor role request is the gate; reporting, blocking, monitoring and check-ins cover safety. Revisit before minors are ever allowed | Accepted (D-145) |
 | H19 | Group sessions | Include; at most 20 by default | [Recommended] |
 | H20 | Time zones | Per-account setting, default Africa/Lusaka | [Recommended] |
 | H21 | Paid mentorship and AI matching | Excluded from M7 | [Recommended] |
@@ -426,7 +430,7 @@ leaderboards (H29).
 | H27 | Interactive tools in M7 | The core set in §4.15: agreement, booking, agenda, shared notes and action items, private notes, reflections, timeline, calendar file, end summary | [Recommended] |
 | H28 | End-of-mentorship summary | A downloadable recap stating participation, not certification | [Recommended] |
 | H29 | Left for later | Programme discussion boards, mentor office hours as a separate feature, AI summaries, badges and points | [Recommended] |
-| H30 | Who may ever see private notes | Only the author; whether safeguarding staff may open them during an open report needs a decision | [Open]; [Legal] |
+| H30 | Who may ever see private notes | **Decided: the author only, always.** Nobody else, including YTP and safeguarding staff; safeguarding relies on what a reporter attaches to a report | Accepted (D-145) |
 
 ## 7. Tests (M7.11)
 

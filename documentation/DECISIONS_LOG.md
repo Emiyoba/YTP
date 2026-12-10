@@ -3423,3 +3423,33 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    accounts, profiles and notifications; M9 would use credits (M4); M10 can report on the marketplace when it
    exists. The roadmap's only ordering rule (paid modules after M4) is unaffected.
 4. Returning to M6 needs a new instruction from the product owner.
+
+### D-145 — M7 plan approved as the baseline, with decisions H1 to H30 (product owner, 2026-12-10)
+**Date:** 2026-12-10 · **Status:** Accepted (product owner)
+1. The product owner wrote "lets start building if our plan is okay" and, asked to settle the decisions,
+   chose: approve all 27 recommended decisions (H1 to H3, H5 to H17, H19 to H29) as written; H4 keep the M3
+   rule for now; H18 no extra checks at launch; H30 the author only, always.
+2. **`M7_PLAN.md` v1.1 (committed `a995418`) is the approved baseline.** Every decision in its §6 is
+   accepted. Items marked [Legal] (H17 minors, H25 check-ins) are accepted for building; the legal advice
+   they name is still needed before launch. Provisional values (H13 request expiry 7 days, H17 adults only,
+   H24 nudge at 21 days and flag at 45 days) can be changed by a later decision.
+3. **H4:** members of a mentor organisation still need the Employer role, as M3 requires today. No change to
+   accepted M3 behaviour.
+4. **H18:** no checks beyond the administrator's review of the Mentor role request (D-030, kept by H2).
+   Revisit before minors are ever allowed.
+5. **H30:** private notes are visible to their author only, never to the other person, the organisation, YTP
+   staff or safeguarding staff.
+6. **What this does not approve:** under H22 each stage still needs its detailed plan approved before it is
+   built, and its acceptance afterwards. No migration reaches `ytp` except through the D-085 gates. M7.1
+   (product rules, permission matrix, data model design) starts now as a documentation stage.
+
+### D-146 — M7.1 accepted; M7.2 detailed plan approved (product owner, 2026-12-10)
+**Date:** 2026-12-10 · **Status:** Accepted (product owner)
+1. The product owner wrote "I approve both, commit and start building M7.2", approving the two items asked
+   in `M7_1_DESIGN.md` §10.
+2. **M7.1 is accepted:** the product rules, platform and organisation permissions, the access matrix, the
+   states and the data model in `M7_1_DESIGN.md` v1.0. M7 migrations use the `7701xx` series and up.
+3. **The M7.2 detailed plan (§9) is approved:** individual mentor profiles, the account time zone and the
+   adult declaration, migration `770100_mentor_profiles` (applied to `ytp_test` and `ytp_e2e` only until
+   M7.2 is accepted and the D-085 gates are passed for `ytp`).
+4. Later stages (M7.3 onward) still need their own detailed plans approved (H22).
