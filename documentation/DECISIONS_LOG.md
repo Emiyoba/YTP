@@ -3503,3 +3503,21 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    verified; the archive (database `ytp`, 832 entries, 97 tables with data) was listed.
 3. The `ytp` fingerprint is unchanged by the backup (`m72-gate2-ytp-fp.txt`).
 4. Applying `2026_12_10_770100_mentor_profiles` still needs the gate 3 approval naming the file.
+
+### D-150 — M7.2 migration applied to ytp under the D-085 gates (2026-12-10)
+**Date:** 2026-12-10 · **Status:** Done
+1. **Gate 3:** the product owner wrote "Apply 2026_12_10_770100_mentor_profiles to ytp".
+2. **Before:** connected database `ytp` (environment `local`, no cached config); only `770100` pending;
+   fingerprint identical to the D-149 backup (`m72-gate3-before-ytp-fp.txt`).
+3. **Applied** (that file only, `migrate --path`) as batch 28; nothing pending afterwards.
+4. **Role sync** (`RbacSeeder`): `mentorship.mentor` on Mentor; `mentorship.settings.manage` on YTP
+   Administrator (`iaz_admin`) and Super Administrator; nothing removed; one `rbac.synced` audit entry.
+5. **After:** schema hashes (columns, constraints, triggers) equal `ytp_e2e`'s, which the M7.2 tests ran on.
+   Row counts changed only for `migrations` (50 to 51), `permissions` (31 to 33), `permission_role` (62 to
+   65), `audit_logs` (+1, the role sync), `mentor_topics` (8 seeded) and the six new empty tables. The
+   whole-row `users` fingerprint changed because every row gained the two new columns; the same hash over
+   the original columns is unchanged (`a3860c05…`, `m72-gate3-users-original-cols.txt`), so no existing
+   value changed; all 3 accounts have `time_zone` Africa/Lusaka. `failed_jobs` 0. Evidence
+   `m72-gate3-after-fp.txt`.
+6. The development screens named in D-147 item 4 now work on `ytp`. Next: the M7.3 detailed plan
+   (organisational participation), for approval before it is built (H22).
