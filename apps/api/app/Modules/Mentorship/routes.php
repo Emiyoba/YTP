@@ -1,8 +1,10 @@
 <?php
 
+use App\Modules\Mentorship\Http\Controllers\MentorAffiliationController as MentorAffiliations;
 use App\Modules\Mentorship\Http\Controllers\MentorProfileController as Profile;
 use App\Modules\Mentorship\Http\Controllers\MentorshipAccountController as Account;
 use App\Modules\Mentorship\Http\Controllers\MentorTopicController as Topics;
+use App\Modules\Mentorship\Http\Controllers\OrganisationMentorshipController as OrgMentorship;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -38,3 +40,38 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
             Route::patch('{topic}', [Topics::class, 'update'])->whereUuid('topic')->name('update');
         });
 });
+
+/*
+| M7.3 (M7_3_PLAN, D-151): organisational participation. The organisation side is in the Employer workspace
+| (members still need the Employer role, H4); each action checks the member's mentorship key. The mentor
+| side needs `mentorship.mentor`; affiliated mentors never become members (J1).
+*/
+Route::prefix('employer/organisations/{organisation}/mentorship')->name('api.v1.employer.mentorship.')
+    ->whereUuid('organisation')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.employer.access'])->group(function () {
+        Route::get('/', [OrgMentorship::class, 'show'])->name('show');
+        Route::get('permissions', [OrgMentorship::class, 'permissions'])->name('permissions');
+        Route::get('profile/preview', [OrgMentorship::class, 'preview'])->name('profile.preview');
+        Route::get('affiliations', [OrgMentorship::class, 'affiliations'])->name('affiliations');
+        Route::middleware('throttle:mentorship-writes')->group(function () {
+            Route::put('mode', [OrgMentorship::class, 'mode'])->name('mode');
+            Route::put('permissions/{member}', [OrgMentorship::class, 'setPermissions'])->whereUuid('member')->name('permissions.set');
+            Route::put('profile', [OrgMentorship::class, 'saveProfile'])->name('profile.save');
+            Route::post('profile/publish', [OrgMentorship::class, 'publish'])->name('profile.publish');
+            Route::post('profile/unpublish', [OrgMentorship::class, 'unpublish'])->name('profile.unpublish');
+            Route::post('affiliations', [OrgMentorship::class, 'invite'])->name('affiliations.invite');
+            Route::post('affiliations/{affiliation}/revoke', [OrgMentorship::class, 'revoke'])->whereUuid('affiliation')->name('affiliations.revoke');
+            Route::post('affiliations/{affiliation}/end', [OrgMentorship::class, 'end'])->whereUuid('affiliation')->name('affiliations.end');
+        });
+    });
+
+Route::prefix('mentorship/affiliations')->name('api.v1.mentorship.affiliations.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:mentorship.mentor'])->group(function () {
+        Route::get('/', [MentorAffiliations::class, 'index'])->name('index');
+        Route::middleware('throttle:mentorship-writes')->group(function () {
+            Route::post('{affiliation}/accept', [MentorAffiliations::class, 'accept'])->whereUuid('affiliation')->name('accept');
+            Route::post('{affiliation}/decline', [MentorAffiliations::class, 'decline'])->whereUuid('affiliation')->name('decline');
+            Route::post('{affiliation}/leave', [MentorAffiliations::class, 'leave'])->whereUuid('affiliation')->name('leave');
+            Route::put('{affiliation}/show', [MentorAffiliations::class, 'show'])->whereUuid('affiliation')->name('show');
+        });
+    });

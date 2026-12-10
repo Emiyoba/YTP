@@ -3,9 +3,10 @@ import { Suspense } from "react";
 
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
 import { FormMessage } from "@/components/forms/form-parts";
+import { MentorAffiliations } from "@/components/mentorship/mentor-affiliations";
 import { MentorProfileEditor } from "@/components/mentorship/mentor-profile-editor";
 import { adminGet } from "@/lib/auth/admin-data";
-import type { MentorProfileState, NamedRef, Topic } from "@/lib/mentorship";
+import type { MentorProfileState, MyAffiliation, NamedRef, Topic } from "@/lib/mentorship";
 import { workspaceContent } from "@/lib/workspaces";
 
 const content = workspaceContent.mentor;
@@ -29,11 +30,12 @@ export default function MentorWorkspacePage() {
 }
 
 async function MentorProfileLoader() {
-  const [state, topics, languages, industries] = await Promise.all([
+  const [state, topics, languages, industries, affiliations] = await Promise.all([
     adminGet<{ data: MentorProfileState }>("/mentorship/mentor-profile"),
     adminGet<{ data: Topic[] }>("/mentorship/topics"),
     adminGet<{ data: NamedRef[] }>("/reference/languages"),
     adminGet<{ data: NamedRef[] }>("/reference/industries"),
+    adminGet<{ data: MyAffiliation[]; limits: { per_mentor: number } }>("/mentorship/affiliations"),
   ]);
   if (state.status !== "ok" || topics.status !== "ok" || languages.status !== "ok" || industries.status !== "ok") {
     return (
@@ -42,5 +44,14 @@ async function MentorProfileLoader() {
       </div>
     );
   }
-  return <MentorProfileEditor initial={state.data.data} topics={topics.data.data} languages={languages.data.data} industries={industries.data.data} />;
+  return (
+    <>
+      <MentorProfileEditor initial={state.data.data} topics={topics.data.data} languages={languages.data.data} industries={industries.data.data} />
+      {affiliations.status === "ok" && (
+        <div className="mx-auto w-full max-w-3xl px-4 pb-10 sm:px-6">
+          <MentorAffiliations initial={affiliations.data.data} limit={affiliations.data.limits.per_mentor} />
+        </div>
+      )}
+    </>
+  );
 }

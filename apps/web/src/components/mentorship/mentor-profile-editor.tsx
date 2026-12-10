@@ -474,6 +474,12 @@ function Preview() {
                 <dd className="inline">{preview.available_days.map(weekdayName).join(", ")}</dd>
               </div>
             )}
+            {preview.organisations.length > 0 && (
+              <div>
+                <dt className="inline font-medium">Mentors with: </dt>
+                <dd className="inline">{preview.organisations.join(", ")}</dd>
+              </div>
+            )}
             <div>
               <dt className="inline font-medium">New mentees: </dt>
               <dd className="inline">{preview.accepting_mentees ? "Accepting" : "Not accepting"}</dd>

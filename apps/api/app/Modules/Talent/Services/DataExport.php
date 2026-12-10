@@ -9,6 +9,7 @@ use App\Modules\Cvs\Models\Cv;
 use App\Modules\Cvs\Models\CvVersion;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Entitlements\Services\Entitlements;
+use App\Modules\Mentorship\Models\MentorAffiliation;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Services\ProfilePresenter;
 use App\Modules\Opportunities\Models\JobAlertPreference;
@@ -147,6 +148,13 @@ class DataExport
                 'time_zone' => $user->time_zone,
                 'adult_declared_at' => $user->mentorship_adult_declared_at?->toIso8601ZuluString(),
                 ...app(ProfilePresenter::class)->owner($user, MentorProfile::where('user_id', $user->id)->first()),
+                // M7.3: the person's affiliations with organisations.
+                'affiliations' => MentorAffiliation::with('organisation:id,name')->where('user_id', $user->id)->orderBy('invited_at')->get()
+                    ->map(fn (MentorAffiliation $a) => [
+                        'organisation' => $a->organisation->name, 'status' => $a->status, 'show_on_profile' => $a->show_on_profile,
+                        'invited_at' => $a->invited_at->toIso8601ZuluString(), 'responded_at' => $a->responded_at?->toIso8601ZuluString(),
+                        'ended_at' => $a->ended_at?->toIso8601ZuluString(), 'end_reason' => $a->end_reason,
+                    ])->all(),
             ],
         ];
     }

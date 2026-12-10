@@ -77,3 +77,8 @@ Schedule::command('ytp:finance-reconcile')->dailyAt('04:15')->withoutOverlapping
 | M5a (D-139): allowance notices, 14 days before a higher limit ends and on the day it ends.
 */
 Schedule::command('ytp:entitlement-notices')->dailyAt('07:15')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();
+
+/*
+| M7.3 (J4, D-151): mentor affiliation invitations expire after 14 days.
+*/
+Schedule::command('ytp:mentor-affiliations-expire')->dailyAt('04:30')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();

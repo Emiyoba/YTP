@@ -3536,3 +3536,36 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    whether to show an affiliation (default yes).
 4. M7.3 is built next under the plan; migration `770200` reaches `ytp` only after acceptance and the D-085
    gates.
+
+### D-152 — M7.3 built: organisational participation in mentorship (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Built; awaiting the product owner's acceptance
+1. Built to the approved plan (`M7_3_PLAN.md` v1.0, D-151, J1 to J5): migration
+   `2026_12_10_770200_organisation_mentorship` (`organisations.mentorship_mode` none/offers/supports,
+   `organisation_member_permissions`, `organisation_mentorship_profiles` with topics and languages,
+   `mentor_affiliations`); organisation mentorship keys `mentorship.admin`, `.coordinator`,
+   `.programme_manager`, `.content_manager` and `.reporting`, given per member and never implied by
+   ownership or membership; the organisation side under
+   `/employer/organisations/{organisation}/mentorship` (mode, member keys, profile draft, publish and
+   unpublish, invite, revoke and end affiliations) in the Employer workspace, so members still need the
+   Employer role (H4); the mentor side under `/mentorship/affiliations` (accept, decline, leave, show or hide,
+   J5). Affiliated mentors never join `organisation_members` (J1).
+2. Only verified, unsuspended organisations can publish; suspension or lost verification hides the profile
+   and stops new invitations (J2, J3). Limits of 5 affiliations per mentor and 50 per organisation
+   (including open invitations) are enforced; invitations expire after 14 days through the daily scheduled
+   command `ytp:mentor-affiliations-expire` at 04:30 Africa/Lusaka (J4). Losing the Mentor role now also
+   ends the person's affiliations and revokes open invitations. Affiliations are in the data download. The
+   mentor profile preview lists the organisations the mentor chose to show while those organisations are
+   visible. The public organisation mentorship view is prepared in the presenter and is shown from M7.4.
+3. **Tests:**
+   - API, full suite: 1026 passed, 0 failed; identity and `ytp`/`ytp_e2e` fingerprints identical before
+     and after; Pint clean (`m73-full-*`). Mentorship-only runs `m73-a` and `m73-b` failed because test
+     setup broke the existing organisation verification guards (transition trigger and date check); the
+     tests were fixed, and `m73-c` passed 32. Rerun of `OrganisationMentorshipTest` on 2026-12-11: 15 passed,
+     identity and fingerprints identical (`m73-api-b-*`).
+   - Browser, on `ytp_e2e`: M7.3 spec 3 passed (`m73-e2e-b.txt`). The earlier run (`m73-e2e-a.txt`) was
+     cut off after 2 passed tests.
+   - Web lint, type-check, unit tests (333) and build pass (`m73-web.txt`).
+4. `770200` is on `ytp_test` and `ytp_e2e` only. **Until it reaches `ytp`** (after acceptance, through the
+   D-085 gates), on the development site the organisation Mentorship screens and the mentor's affiliations
+   section do not load, the mentor profile preview fails, the youth data download fails, and removing the
+   Mentor role from an account fails.
