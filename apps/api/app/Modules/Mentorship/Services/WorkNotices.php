@@ -61,6 +61,7 @@ class WorkNotices
         $when = $this->when($what === 'reschedule_requested' ? $session->reschedule_starts_at : $session->starts_at, $recipient);
         [$subject, $line] = match ($what) {
             'booked' => ['A mentorship session was booked', "{$who} has booked a mentorship session on {$when}."],
+            'group_invited' => ['You are invited to a group mentorship session', "{$who} has invited you to the group session \"{$session->title}\" on {$when}. Accept or decline it in YTP."],
             'proposed' => ['A mentorship session is proposed', "{$who} has proposed a mentorship session on {$when}. Confirm or decline it in YTP."],
             'confirmed' => ['Your mentorship session is confirmed', "{$who} has confirmed the mentorship session on {$when}."],
             'declined' => ['A proposed session was declined', "{$who} has declined the mentorship session proposed for {$when}."],

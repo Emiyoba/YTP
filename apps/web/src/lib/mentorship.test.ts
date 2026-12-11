@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { EXPERIENCE_LABEL, STATUS_LABEL, fromLocalInput, sessionLabel, toLocalInput, weekdayName, zonedTime, type SessionRow } from "./mentorship";
+import { EXPERIENCE_LABEL, STATUS_LABEL, actionOwnerLabel, fromLocalInput, openActionsLabel, sessionLabel, toLocalInput, weekdayName, zonedTime, type SessionRow } from "./mentorship";
 
 describe("mentorship labels", () => {
   it("names ISO weekdays from Monday", () => {
@@ -32,5 +32,19 @@ describe("session times (H20)", () => {
     const base = { status: "proposed", proposed_by_you: false, reschedule: null, cancellation: null } as unknown as SessionRow;
     expect(sessionLabel(base)).toBe("Waiting for you to confirm");
     expect(sessionLabel({ ...base, status: "cancelled", cancellation: { kind: "mentorship_ended", by_you: false, reason: null, late: false } })).toMatch(/mentorship ended/);
+  });
+});
+
+describe("M7.5b labels", () => {
+  it("counts open actions for the lists", () => {
+    expect(openActionsLabel(0)).toBeNull();
+    expect(openActionsLabel(1)).toBe("1 open action");
+    expect(openActionsLabel(2)).toBe("2 open actions");
+  });
+
+  it("names who owns an action from the viewer's side", () => {
+    expect(actionOwnerLabel({ owner: "mentee", mine: true })).toBe("Yours");
+    expect(actionOwnerLabel({ owner: "mentor", mine: false })).toBe("The mentor's");
+    expect(actionOwnerLabel({ owner: "mentee", mine: false })).toBe("The mentee's");
   });
 });

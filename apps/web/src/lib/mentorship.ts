@@ -234,6 +234,7 @@ export type MentorshipRow = {
   /** M7.5a: the next upcoming session's start, and milestones the mentor marked done that wait for the mentee. */
   next_session_at: string | null;
   milestones_waiting: number;
+  open_actions: number;
 };
 
 export type ProfileView = { viewed_at: string; by: string; request_id: string };
@@ -330,7 +331,7 @@ export type GoalView = {
 
 export type SessionStatus = "proposed" | "scheduled" | "reschedule_requested" | "completed" | "missed" | "cancelled" | "disputed";
 
-export type SessionAction = "confirm" | "decline" | "reschedule" | "accept-reschedule" | "decline-reschedule" | "cancel" | "outcome" | "dispute" | "link";
+export type SessionAction = "accept" | "confirm" | "decline" | "reschedule" | "accept-reschedule" | "decline-reschedule" | "cancel" | "outcome" | "dispute" | "link";
 
 export type SessionRow = {
   id: string;
@@ -348,6 +349,7 @@ export type SessionRow = {
   cancellation: { kind: "cancelled" | "declined" | "not_confirmed" | "mentorship_ended"; by_you: boolean; reason: string | null; late: boolean } | null;
   outcome_by_you: boolean | null;
   dispute_note: string | null;
+  your_response: ParticipantResponse | null;
   can: SessionAction[];
 };
 
@@ -356,8 +358,11 @@ export type SessionDetail = SessionRow & {
   meeting_link: string | null;
   provider: string | null;
   organiser_is_you: boolean;
-  participants: { name: string; role: "organiser" | "participant"; response: "invited" | "accepted" | "declined"; you: boolean }[];
+  participants: { name: string; role: "organiser" | "participant"; response: ParticipantResponse; you: boolean }[];
   mentorship: { id: string; status: MentorshipRow["status"]; other: string; role: "mentor" | "mentee" } | null;
+  agenda: AgendaItem[];
+  shared_notes: SharedNoteView[];
+  tools: ("agenda" | "note")[];
 };
 
 export type MentorshipWork = MentorshipRow & {
@@ -370,6 +375,9 @@ export type MentorshipWork = MentorshipRow & {
   can: ("pause" | "resume" | "end" | "propose-agreement" | "book" | "propose-session")[];
   session_minutes: number;
   default_ground_rules: string;
+  actions: ActionItemView[];
+  reflections: ReflectionView[];
+  tools: ("add-action" | "reflect" | "summary")[];
 };
 
 export type FreeTime = { starts_at: string; ends_at: string };
@@ -446,4 +454,68 @@ export function fromLocalInput(value: string, timeZone: string): string {
 /** A date and time in Africa/Lusaka, for lists that have no viewer time zone to hand. */
 export function shortDateTime(iso: string): string {
   return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lusaka" }).format(new Date(iso)) + " (Lusaka time)";
+}
+
+/* M7.5b (M7_5_PLAN §4.5, D-161): between sessions. */
+
+export type ParticipantResponse = "invited" | "accepted" | "declined" | "removed";
+
+export type AgendaItem = { id: string; text: string; done: boolean; yours: boolean; author: string };
+
+export type SharedNoteView = {
+  id: string;
+  body: string;
+  yours: boolean;
+  version: number;
+  author: string;
+  locked: boolean;
+  editable_until: string;
+  updated_at: string;
+};
+
+export type ActionItemView = {
+  id: string;
+  title: string;
+  owner: "mentor" | "mentee";
+  mine: boolean;
+  due_on: string | null;
+  done_at: string | null;
+  session_id: string | null;
+};
+
+export type ReflectionView = { id: string; body: string; shared: boolean; session_id: string | null; created_at: string; yours: boolean };
+
+export type PrivateNote = { id: string; body: string; mentorship_id: string | null; session_id: string | null; created_at: string; updated_at: string };
+
+export type TimelineItem = { at: string; kind: string; text: string };
+
+export type MentorshipSummary = {
+  mentee: string;
+  mentor: string;
+  organisation: string | null;
+  started_at: string;
+  ended_at: string | null;
+  status: "completed" | "ended early";
+  agreement: { frequency: Frequency; expected_months: number } | null;
+  goals: { title: string; achieved: { title: string; on: string | null }[] }[];
+  sessions_held: number;
+  session_dates: string[];
+  actions_done: number;
+  disclaimer: string;
+  can_download: boolean;
+};
+
+export const GROUP_MIN = 2;
+export const GROUP_MAX = 20;
+
+/** "2 open actions" for the mentorship lists. */
+export function openActionsLabel(count: number): string | null {
+  if (count <= 0) return null;
+  return `${count} open ${count === 1 ? "action" : "actions"}`;
+}
+
+/** Who an action belongs to, from the viewer's side. */
+export function actionOwnerLabel(a: Pick<ActionItemView, "owner" | "mine">): string {
+  if (a.mine) return "Yours";
+  return a.owner === "mentor" ? "The mentor's" : "The mentee's";
 }

@@ -5,11 +5,15 @@ namespace App\Modules\Mentorship\Services;
 use App\Models\User;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\MentorshipActionItem as Action;
+use App\Modules\Mentorship\Models\MentorshipAgendaItem as AgendaItem;
 use App\Modules\Mentorship\Models\MentorshipAgreement as Agreement;
 use App\Modules\Mentorship\Models\MentorshipGoal;
 use App\Modules\Mentorship\Models\MentorshipMilestone as Milestone;
+use App\Modules\Mentorship\Models\MentorshipReflection as Reflection;
 use App\Modules\Mentorship\Models\MentorshipSession as Session;
 use App\Modules\Mentorship\Models\MentorshipSessionParticipant as Participant;
+use App\Modules\Mentorship\Models\MentorshipSharedNote as SharedNote;
 
 /**
  * What the mentor and the mentee see of their work together (M7.5a, D-161). The meeting link appears only in
@@ -51,6 +55,22 @@ class WorkPresenter
             ])),
             'session_minutes' => (int) (MentorProfile::where('user_id', $mentorship->mentor_id)->value('session_minutes') ?? 60),
             'default_ground_rules' => Agreement::DEFAULT_GROUND_RULES,
+            // M7.5b: action items, and reflections (the mentee sees all of theirs; the mentor only shared ones).
+            'actions' => Action::where('mentorship_id', $mentorship->id)->orderByRaw('done_at IS NOT NULL')->orderBy('due_on')->orderBy('created_at')->get()
+                ->map(fn (Action $a) => [
+                    'id' => $a->id, 'title' => $a->title, 'owner' => $a->owner, 'mine' => $a->owner === ($isMentee ? 'mentee' : 'mentor'),
+                    'due_on' => $a->due_on?->toDateString(), 'done_at' => $a->done_at?->toIso8601ZuluString(), 'session_id' => $a->session_id,
+                ])->values(),
+            'reflections' => Reflection::where('mentorship_id', $mentorship->id)->when(! $isMentee, fn ($q) => $q->where('shared', true))->orderByDesc('created_at')->get()
+                ->map(fn (Reflection $r) => [
+                    'id' => $r->id, 'body' => $r->body, 'shared' => $r->shared, 'session_id' => $r->session_id,
+                    'created_at' => $r->created_at->toIso8601ZuluString(), 'yours' => $isMentee,
+                ])->values(),
+            'tools' => array_values(array_filter([
+                $mentorship->isOpen() ? 'add-action' : null,
+                $isMentee ? 'reflect' : null,
+                ! $mentorship->isOpen() ? 'summary' : null,
+            ])),
         ];
     }
 
@@ -115,8 +135,12 @@ class WorkPresenter
     }
 
     /** A session in a list: never the meeting link. @return array<string, mixed> */
-    public function session(Session $session, ?Mentorship $mentorship, User $viewer): array
+    public function session(Session $session, ?Mentorship $mentorship, User $viewer, ?string $response = null): array
     {
+        if ($session->kind === Session::GROUP && $response === null) {
+            $response = Participant::where('session_id', $session->id)->where('user_id', $viewer->id)->value('response');
+        }
+
         return [
             'id' => $session->id,
             'mentorship_id' => $session->mentorship_id,
@@ -139,7 +163,8 @@ class WorkPresenter
             ],
             'outcome_by_you' => $session->outcome_by === null ? null : $session->outcome_by === $viewer->id,
             'dispute_note' => $session->dispute_note,
-            'can' => Sessions::allowed($session, $mentorship, $viewer->id),
+            'your_response' => $response,
+            'can' => Sessions::allowed($session, $mentorship, $viewer->id, $response),
         ];
     }
 
@@ -147,11 +172,27 @@ class WorkPresenter
     public function sessionDetail(Session $session, User $viewer): array
     {
         $mentorship = $session->mentorship_id ? Mentorship::with(['mentor', 'mentee'])->find($session->mentorship_id) : null;
-        $participants = Participant::with('user:id,first_name,last_name')->where('session_id', $session->id)->get();
+        $participants = Participant::with('user:id,first_name,last_name')->where('session_id', $session->id)->where('response', '<>', 'removed')->get();
         $mine = $participants->firstWhere('user_id', $viewer->id);
         $seesLink = $mine !== null && $mine->response === 'accepted' && $session->isUpcoming();
+        $taking = in_array($mine?->response, ['invited', 'accepted'], true);
+        $notes = app(SessionNotes::class);
 
-        return $this->session($session, $mentorship, $viewer) + [
+        return $this->session($session, $mentorship, $viewer, $mine?->response) + [
+            // M7.5b: the agenda and shared notes (in a group, nothing from a participant the viewer has a block with).
+            'agenda' => $notes->items($viewer, $session)->map(fn (AgendaItem $i) => [
+                'id' => $i->id, 'text' => $i->text, 'done' => $i->done, 'yours' => $i->author_id === $viewer->id,
+                'author' => $i->author_id === null ? 'Deleted account' : ($participants->firstWhere('user_id', $i->author_id)?->user?->full_name ?? 'A participant'),
+            ])->values(),
+            'shared_notes' => $notes->notes($viewer, $session)->map(fn (SharedNote $n) => [
+                'id' => $n->id, 'body' => $n->body, 'yours' => $n->author_id === $viewer->id, 'version' => $n->version,
+                'author' => $n->author_id === null ? 'Deleted account' : ($participants->firstWhere('user_id', $n->author_id)?->user?->full_name ?? 'A participant'),
+                'locked' => $n->isLocked(), 'editable_until' => $n->editable_until->toIso8601ZuluString(), 'updated_at' => $n->updated_at->toIso8601ZuluString(),
+            ])->values(),
+            'tools' => array_values(array_filter([
+                $taking && $session->isUpcoming() ? 'agenda' : null,
+                $taking && ! $session->starts_at->isFuture() && $session->status !== Session::CANCELLED ? 'note' : null,
+            ])),
             'objectives' => $session->objectives,
             'meeting_link' => $seesLink ? $session->meeting_link : null,
             'provider' => $session->meeting_link !== null ? $session->provider?->name : null,

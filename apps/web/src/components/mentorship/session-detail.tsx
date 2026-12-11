@@ -12,11 +12,13 @@ import {
   fromLocalInput,
   sessionLabel,
   zonedTime,
+  type PrivateNote,
   type SessionDetail,
 } from "@/lib/mentorship";
 
 import { Section } from "./mentee-mentorship";
 import { useWork } from "./mentorship-work";
+import { PrivateNotes, SessionTools } from "./mentorship-tools";
 
 const input = "h-11 w-full rounded-md border bg-background px-3 text-sm";
 
@@ -24,9 +26,11 @@ const input = "h-11 w-full rounded-md border bg-background px-3 text-sm";
 export function SessionDetailView({
   initial,
   timeZone,
+  privateNotes,
 }: {
   initial: SessionDetail;
   timeZone: string;
+  privateNotes: PrivateNote[] | null;
 }) {
   const [s, setS] = useState(initial);
   const { result, pending, errors, run } = useWork();
@@ -139,7 +143,7 @@ export function SessionDetailView({
             {s.participants
               .map(
                 (p) =>
-                  `${p.you ? "You" : p.name} (${p.role === "organiser" ? "mentor" : "mentee"}${p.response === "invited" ? ", not yet confirmed" : ""})`,
+                  `${p.you ? "You" : p.name} (${p.role === "organiser" ? "mentor" : "mentee"}${p.response === "invited" ? ", not yet confirmed" : p.response === "declined" ? ", declined" : ""})`,
               )
               .join(", ")}
           </dd>
@@ -217,6 +221,22 @@ export function SessionDetailView({
         </div>
 
         <div className="mt-5 flex flex-wrap gap-3">
+          {s.can.includes("accept") && (
+            <Button
+              type="button"
+              className="min-h-11"
+              disabled={pending}
+              onClick={() =>
+                call(
+                  "respond",
+                  { accept: true },
+                  "You have accepted. The meeting link shows here once the mentor adds it.",
+                )
+              }
+            >
+              Accept the invitation
+            </Button>
+          )}
           {s.can.includes("confirm") && (
             <Button
               type="button"
@@ -298,14 +318,20 @@ export function SessionDetailView({
                   className="min-h-11"
                   disabled={pending}
                   onClick={() =>
-                    call(
-                      "decline",
-                      { note: note || null },
-                      "You declined the proposed time.",
-                    )
+                    s.kind === "group"
+                      ? call(
+                          "respond",
+                          { accept: false },
+                          "You will not take part in this group session.",
+                        )
+                      : call(
+                          "decline",
+                          { note: note || null },
+                          "You declined the proposed time.",
+                        )
                   }
                 >
-                  Decline this time
+                  {s.kind === "group" ? "Decline the invitation" : "Decline this time"}
                 </Button>
               )}
               {s.can.includes("cancel") && (
@@ -439,6 +465,8 @@ export function SessionDetailView({
           </p>
         )}
       </Section>
+      <SessionTools session={s} onChange={setS} timeZone={timeZone} />
+      <PrivateNotes target={{ session_id: s.id }} initial={privateNotes} />
     </div>
   );
 }

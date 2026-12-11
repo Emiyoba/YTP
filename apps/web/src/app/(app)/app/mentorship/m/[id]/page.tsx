@@ -11,11 +11,16 @@ import { FormMessage } from "@/components/forms/form-parts";
 import { MentorshipWorkView } from "@/components/mentorship/mentorship-work";
 import { adminGet } from "@/lib/auth/admin-data";
 import { requireUser } from "@/lib/auth/session";
-import type { MentorshipWork } from "@/lib/mentorship";
+import type {
+  MentorshipSummary,
+  MentorshipWork,
+  PrivateNote,
+  TimelineItem,
+} from "@/lib/mentorship";
 
 export const metadata: Metadata = { title: "Mentorship" };
 
-/** One mentorship, for its mentor and mentee (M7.5a, D-161). */
+/** One mentorship, for its mentor and mentee (M7.5a and M7.5b, D-161). */
 export default function MentorshipPage({
   params,
 }: PageProps<"/app/mentorship/m/[id]">) {
@@ -34,12 +39,18 @@ async function Work({
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   await requireUser({ next: `/app/mentorship/m/${id}` });
-  const [work, zone] = await Promise.all([
-    adminGet<{ data: MentorshipWork }>(
-      `/mentorship/mentorships/${encodeURIComponent(id)}`,
-    ),
+  const key = encodeURIComponent(id);
+  const [work, zone, notes, timeline] = await Promise.all([
+    adminGet<{ data: MentorshipWork }>(`/mentorship/mentorships/${key}`),
     adminGet<{ data: { time_zone: string } }>("/me/time-zone"),
+    adminGet<{ data: PrivateNote[] }>(`/mentorship/private-notes?mentorship=${key}`),
+    adminGet<{ data: TimelineItem[] }>(`/mentorship/mentorships/${key}/timeline`),
   ]);
+  // The summary exists only once the mentorship has ended (M7.5b, D-166).
+  const summary =
+    work.status === "ok" && work.data.data.tools.includes("summary")
+      ? await adminGet<{ data: MentorshipSummary }>(`/mentorship/mentorships/${key}/summary`)
+      : null;
   if (work.status === "not_found") notFound();
 
   return (
@@ -70,6 +81,11 @@ async function Work({
             timeZone={
               zone.status === "ok" ? zone.data.data.time_zone : "Africa/Lusaka"
             }
+            tools={{
+              privateNotes: notes.status === "ok" ? notes.data.data : null,
+              timeline: timeline.status === "ok" ? timeline.data.data : null,
+              summary: summary?.status === "ok" ? summary.data.data : null,
+            }}
           />
         ) : (
           <FormMessage tone="error">

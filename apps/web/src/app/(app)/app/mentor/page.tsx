@@ -7,15 +7,16 @@ import { MentorAffiliations } from "@/components/mentorship/mentor-affiliations"
 import { MentorBookingSettings, type BookingSettings } from "@/components/mentorship/mentor-booking-settings";
 import { MentorProfileEditor } from "@/components/mentorship/mentor-profile-editor";
 import { MentorRequests } from "@/components/mentorship/mentor-requests";
+import { GroupSessions } from "@/components/mentorship/mentorship-tools";
 import { adminGet } from "@/lib/auth/admin-data";
-import type { MentorProfileState, MentorRequest, MentorshipRow, MyAffiliation, NamedRef, Topic } from "@/lib/mentorship";
+import type { MentorProfileState, MentorRequest, MentorshipRow, MyAffiliation, NamedRef, SessionRow, Topic } from "@/lib/mentorship";
 import { workspaceContent } from "@/lib/workspaces";
 
 const content = workspaceContent.mentor;
 
 export const metadata: Metadata = { title: content.title };
 
-/** The Mentor workspace (M7.2, M7.4, M7.5a): requests, mentees, the mentor's own profile and booking settings. */
+/** The Mentor workspace (M7.2, M7.4, M7.5a, M7.5b): requests, mentees, group sessions, the mentor's own profile and booking settings. */
 export default function MentorWorkspacePage() {
   return (
     <Suspense fallback={<WorkspaceLoading />}>
@@ -32,7 +33,7 @@ export default function MentorWorkspacePage() {
 }
 
 async function MentorProfileLoader() {
-  const [state, topics, languages, industries, affiliations, received, mentees, booking] = await Promise.all([
+  const [state, topics, languages, industries, affiliations, received, mentees, booking, zone, groups] = await Promise.all([
     adminGet<{ data: MentorProfileState }>("/mentorship/mentor-profile"),
     adminGet<{ data: Topic[] }>("/mentorship/topics"),
     adminGet<{ data: NamedRef[] }>("/reference/languages"),
@@ -41,6 +42,8 @@ async function MentorProfileLoader() {
     adminGet<{ data: MentorRequest[] }>("/mentorship/requests/received"),
     adminGet<{ data: MentorshipRow[]; capacity: { used: number; max: number } }>("/mentorship/mentorships?as=mentor"),
     adminGet<{ data: BookingSettings }>("/mentorship/mentor-profile/booking"),
+    adminGet<{ data: { time_zone: string } }>("/me/time-zone"),
+    adminGet<{ data: SessionRow[] }>("/mentorship/group-sessions"),
   ]);
   if (state.status !== "ok" || topics.status !== "ok" || languages.status !== "ok" || industries.status !== "ok") {
     return (
@@ -54,6 +57,11 @@ async function MentorProfileLoader() {
       {received.status === "ok" && mentees.status === "ok" && (
         <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-10 sm:px-6">
           <MentorRequests initial={received.data.data} mentorships={mentees.data.data} capacity={mentees.data.capacity} />
+          <GroupSessions
+            timeZone={zone.status === "ok" ? zone.data.data.time_zone : "Africa/Lusaka"}
+            mentees={mentees.data.data.filter((m) => m.role === "mentor" && m.status === "active")}
+            initial={groups.status === "ok" ? groups.data.data : []}
+          />
         </div>
       )}
       <MentorProfileEditor initial={state.data.data} topics={topics.data.data} languages={languages.data.data} industries={industries.data.data} />

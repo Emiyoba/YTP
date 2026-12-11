@@ -5,6 +5,7 @@ namespace App\Modules\Mentorship\Services;
 use App\Models\User;
 use App\Modules\Cvs\Services\CvSnapshotBuilder;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\MentorshipActionItem;
 use App\Modules\Mentorship\Models\MentorshipMilestone;
 use App\Modules\Mentorship\Models\MentorshipProfileView;
 use App\Modules\Mentorship\Models\MentorshipRequest as Req;
@@ -148,6 +149,9 @@ class RequestPresenter
                     ->orderBy('starts_at')->first(['starts_at'])?->starts_at->toIso8601ZuluString() : null,
             'milestones_waiting' => $mentorship->isOpen()
                 ? MentorshipMilestone::where('mentorship_id', $mentorship->id)->where('status', MentorshipMilestone::MARKED_DONE)->count() : 0,
+            // M7.5b: open action items.
+            'open_actions' => $mentorship->isOpen()
+                ? MentorshipActionItem::where('mentorship_id', $mentorship->id)->whereNull('done_at')->count() : 0,
         ];
     }
 

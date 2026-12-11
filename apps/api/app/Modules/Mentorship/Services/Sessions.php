@@ -25,10 +25,10 @@ class Sessions
 
     public function __construct(private readonly MentorshipWork $work, private readonly FreeTimes $free, private readonly WorkNotices $notices) {}
 
-    /** The session, if the user takes part in it; otherwise 404. */
+    /** The session, if the user takes part in it (a participant removed from a group session no longer does); otherwise 404. */
     public function session(User $user, string $sessionId, bool $lock = false): Session
     {
-        $query = Session::whereKey($sessionId)->whereIn('id', Participant::where('user_id', $user->id)->select('session_id'));
+        $query = Session::whereKey($sessionId)->whereIn('id', Participant::where('user_id', $user->id)->where('response', '<>', 'removed')->select('session_id'));
         $session = ($lock ? $query->lockForUpdate() : $query)->first();
         abort_if($session === null, 404);
 
@@ -183,6 +183,9 @@ class Sessions
             if (! in_array($session->status, Session::UPCOMING, true) || ! $session->starts_at->isFuture()) {
                 throw ValidationException::withMessages(['session' => 'Only a session that has not started can be cancelled.']);
             }
+            if ($session->kind === Session::GROUP && $session->organiser_id !== $user->id) {
+                throw ValidationException::withMessages(['session' => 'Only the mentor cancels a group session. You can decline it instead.']);
+            }
             $this->cancelRow($session, $user, 'cancelled', $reason);
             $this->work->sessionEvent($session, $user, 'cancelled', $reason);
 
@@ -200,6 +203,9 @@ class Sessions
             if ($session->status !== Session::SCHEDULED || $session->ends_at->isFuture()) {
                 throw ValidationException::withMessages(['session' => 'The outcome can be recorded once the session has ended.']);
             }
+            if ($session->kind === Session::GROUP && $session->organiser_id !== $user->id) {
+                throw ValidationException::withMessages(['session' => 'The mentor records the outcome of a group session.']);
+            }
             $session->forceFill(['status' => $outcome === 'completed' ? Session::COMPLETED : Session::MISSED, 'outcome_by' => $user->id, 'outcome_at' => now()])->save();
             $this->work->sessionEvent($session, $user, $outcome);
 
@@ -211,7 +217,7 @@ class Sessions
     {
         return DB::transaction(function () use ($user, $sessionId, $note) {
             $session = $this->session($user, $sessionId, true);
-            if (! in_array($session->status, [Session::COMPLETED, Session::MISSED], true) || $session->outcome_by === $user->id
+            if ($session->kind === Session::GROUP || ! in_array($session->status, [Session::COMPLETED, Session::MISSED], true) || $session->outcome_by === $user->id
                 || $session->outcome_at === null || $session->outcome_at->lt(now()->subDays(Session::DISPUTE_DAYS))) {
                 throw ValidationException::withMessages(['session' => 'Only the other person can dispute the outcome, within '.Session::DISPUTE_DAYS.' days.']);
             }
@@ -256,6 +262,14 @@ class Sessions
             $this->cancelRow($session, $actor, 'mentorship_ended', null);
             $this->work->sessionEvent($session, $actor, 'cancelled_mentorship_ended');
             $cancelled[] = $session;
+        }
+        // The mentee also leaves the mentor's upcoming group sessions (L8); nobody else is told.
+        if ($mentorship->mentor_id !== null && $mentorship->mentee_id !== null) {
+            $groups = Session::where('kind', Session::GROUP)->where('organiser_id', $mentorship->mentor_id)->upcoming()->pluck('id');
+            foreach (Participant::whereIn('session_id', $groups)->where('user_id', $mentorship->mentee_id)->where('response', '<>', 'removed')->get() as $p) {
+                $p->forceFill(['response' => 'removed'])->save();
+                $this->work->sessionEvent(Session::findOrFail($p->session_id), $actor, 'participant_removed');
+            }
         }
         DB::afterCommit(function () use ($cancelled, $tell) {
             foreach ($cancelled as $session) {
@@ -320,12 +334,24 @@ class Sessions
     }
 
     /** What the viewer may do with a session now. @return list<string> */
-    public static function allowed(Session $session, ?Mentorship $mentorship, string $viewerId): array
+    public static function allowed(Session $session, ?Mentorship $mentorship, string $viewerId, ?string $response = null): array
     {
-        $active = $mentorship !== null && $mentorship->status === Mentorship::ACTIVE;
         $future = $session->starts_at->isFuture();
         $ended = ! $session->ends_at->isFuture();
         $s = $session->status;
+        if ($session->kind === Session::GROUP) {
+            $organiser = $session->organiser_id === $viewerId;
+            $open = in_array($s, Session::UPCOMING, true);
+
+            return array_values(array_filter([
+                ! $organiser && $open && $future && $response === 'invited' ? 'accept' : null,
+                ! $organiser && $open && $future && in_array($response, ['invited', 'accepted'], true) ? 'decline' : null,
+                $organiser && $open && $future ? 'cancel' : null,
+                $organiser && $s === Session::SCHEDULED && $ended ? 'outcome' : null,
+                $organiser && $session->isUpcoming() ? 'link' : null,
+            ]));
+        }
+        $active = $mentorship !== null && $mentorship->status === Mentorship::ACTIVE;
 
         return array_values(array_filter([
             $s === Session::PROPOSED && $future && $session->proposed_by !== $viewerId && $active ? 'confirm' : null,
@@ -370,7 +396,7 @@ class Sessions
         }
     }
 
-    private function checkedStart(string $value, string $field): CarbonImmutable
+    public function checkedStart(string $value, string $field): CarbonImmutable
     {
         $start = CarbonImmutable::parse($value)->setTimezone('UTC')->startOfMinute();
         if ($start->lt(CarbonImmutable::now()->addHours(Session::MIN_HOURS_AHEAD)) || $start->gt(CarbonImmutable::now()->addDays(Session::MAX_DAYS_AHEAD))) {
@@ -422,7 +448,7 @@ class Sessions
     /** Everyone else in the session is told (after the transaction). */
     private function tell(Session $session, string $what, User $actor, ?string $note = null): void
     {
-        $others = User::whereIn('id', Participant::where('session_id', $session->id)->where('user_id', '<>', $actor->id)->where('response', '<>', 'declined')->select('user_id'))->get();
+        $others = User::whereIn('id', Participant::where('session_id', $session->id)->where('user_id', '<>', $actor->id)->whereIn('response', ['invited', 'accepted'])->select('user_id'))->get();
         foreach ($others as $person) {
             $this->notices->session($session, $what, $actor, $person, $note);
         }

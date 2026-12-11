@@ -10,6 +10,7 @@ use App\Modules\Mentorship\Http\Controllers\MentorshipAccountController as Accou
 use App\Modules\Mentorship\Http\Controllers\MentorshipBlockController as Blocks;
 use App\Modules\Mentorship\Http\Controllers\MentorshipDiscoveryController as Discovery;
 use App\Modules\Mentorship\Http\Controllers\MentorshipSessionController as Sessions;
+use App\Modules\Mentorship\Http\Controllers\MentorshipToolsController as Tools;
 use App\Modules\Mentorship\Http\Controllers\MentorshipWorkController as Work;
 use App\Modules\Mentorship\Http\Controllers\MentorTopicController as Topics;
 use App\Modules\Mentorship\Http\Controllers\OrganisationMentorshipController as OrgMentorship;
@@ -173,3 +174,37 @@ Route::prefix('admin/mentorship/meeting-providers')->name('api.v1.admin.mentorsh
         Route::post('/', [MeetingProviders::class, 'store'])->name('store');
         Route::put('{provider}', [MeetingProviders::class, 'update'])->whereUuid('provider')->name('update');
     });
+
+/*
+| M7.5b (M7_5_PLAN §4.5, D-161): between sessions. Each service checks that the user takes part. Private notes
+| are read and changed only through their author's own routes (H30).
+*/
+Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
+    Route::get('mentorships/{mentorship}/timeline', [Tools::class, 'timeline'])->whereUuid('mentorship')->name('mentorships.timeline');
+    Route::get('mentorships/{mentorship}/summary', [Tools::class, 'summary'])->whereUuid('mentorship')->name('mentorships.summary');
+    Route::get('mentorships/{mentorship}/summary.pdf', [Tools::class, 'summaryPdf'])->whereUuid('mentorship')->name('mentorships.summary-pdf');
+    Route::get('shared-notes/{note}/versions', [Tools::class, 'sharedNoteVersions'])->whereUuid('note')->name('shared-notes.versions');
+    Route::get('private-notes', [Tools::class, 'privateNotes'])->name('private-notes.index');
+    Route::get('group-sessions', [Tools::class, 'groupSessions'])->name('group-sessions.index');
+
+    Route::middleware('throttle:mentorship-writes')->group(function () {
+        Route::post('sessions/{session}/agenda', [Tools::class, 'addAgendaItem'])->whereUuid('session')->name('agenda.store');
+        Route::post('agenda-items/{item}/tick', [Tools::class, 'tickAgendaItem'])->whereUuid('item')->name('agenda.tick');
+        Route::delete('agenda-items/{item}', [Tools::class, 'removeAgendaItem'])->whereUuid('item')->name('agenda.destroy');
+        Route::put('sessions/{session}/shared-note', [Tools::class, 'saveSharedNote'])->whereUuid('session')->name('shared-notes.save');
+        Route::post('sessions/{session}/respond', [Tools::class, 'respond'])->whereUuid('session')->name('sessions.respond');
+
+        Route::post('private-notes', [Tools::class, 'addPrivateNote'])->name('private-notes.store');
+        Route::put('private-notes/{note}', [Tools::class, 'updatePrivateNote'])->whereUuid('note')->name('private-notes.update');
+        Route::delete('private-notes/{note}', [Tools::class, 'deletePrivateNote'])->whereUuid('note')->name('private-notes.destroy');
+
+        Route::post('mentorships/{mentorship}/actions', [Tools::class, 'addAction'])->whereUuid('mentorship')->name('actions.store');
+        Route::post('actions/{action}/done', [Tools::class, 'actionDone'])->whereUuid('action')->name('actions.done');
+        Route::post('actions/{action}/reopen', [Tools::class, 'actionReopen'])->whereUuid('action')->name('actions.reopen');
+        Route::post('mentorships/{mentorship}/reflections', [Tools::class, 'addReflection'])->whereUuid('mentorship')->name('reflections.store');
+        Route::put('reflections/{reflection}', [Tools::class, 'updateReflection'])->whereUuid('reflection')->name('reflections.update');
+        Route::delete('reflections/{reflection}', [Tools::class, 'deleteReflection'])->whereUuid('reflection')->name('reflections.destroy');
+
+        Route::post('group-sessions', [Tools::class, 'createGroupSession'])->middleware('can:mentorship.mentor')->name('group-sessions.store');
+    });
+});

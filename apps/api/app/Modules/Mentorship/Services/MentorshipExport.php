@@ -4,13 +4,18 @@ namespace App\Modules\Mentorship\Services;
 
 use App\Models\User;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\MentorshipActionItem;
+use App\Modules\Mentorship\Models\MentorshipAgendaItem;
 use App\Modules\Mentorship\Models\MentorshipAgreement;
 use App\Modules\Mentorship\Models\MentorshipBlock;
 use App\Modules\Mentorship\Models\MentorshipGoal;
 use App\Modules\Mentorship\Models\MentorshipMilestone;
+use App\Modules\Mentorship\Models\MentorshipPrivateNote;
 use App\Modules\Mentorship\Models\MentorshipProfileView;
+use App\Modules\Mentorship\Models\MentorshipReflection;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\MentorshipSession;
+use App\Modules\Mentorship\Models\MentorshipSharedNote;
 use App\Modules\Mentorship\Models\MentorTopic;
 
 /**
@@ -68,10 +73,23 @@ class MentorshipExport
                         'duration_minutes' => $s->duration_minutes, 'status' => $s->status, 'cancel_kind' => $s->cancel_kind,
                         'cancel_reason' => $s->cancel_kind === 'mentorship_ended' ? null : $s->cancel_reason, 'dispute_note' => $s->dispute_note,
                     ])->all(),
+                    // M7.5b (D-161): action items, and the person's own reflections (a mentee) — never the other person's unshared ones.
+                    'action_items' => MentorshipActionItem::where('mentorship_id', $m->id)->orderBy('created_at')->get()->map(fn (MentorshipActionItem $a) => [
+                        'title' => $a->title, 'owner' => $a->owner, 'due_on' => $a->due_on?->toDateString(), 'done_at' => $a->done_at?->toIso8601ZuluString(),
+                    ])->all(),
+                    'reflections' => MentorshipReflection::where('mentorship_id', $m->id)->where('mentee_id', $user->id)->orderBy('created_at')->get()
+                        ->map(fn (MentorshipReflection $r) => ['body' => $r->body, 'shared' => $r->shared, 'written_at' => $r->created_at->toIso8601ZuluString()])->all(),
                 ])->all(),
             'shared_profile_views' => MentorshipProfileView::with(['viewer:id,first_name,last_name', 'organisation:id,name'])
                 ->whereIn('mentorship_request_id', MentorshipRequest::where('mentee_id', $user->id)->select('id'))->orderBy('viewed_at')->get()
                 ->map(fn (MentorshipProfileView $v) => app(RequestPresenter::class)->view($v))->all(),
+            // M7.5b (D-161): agenda items and shared notes the person wrote, and their own private notes (H30: the author only).
+            'agenda_items' => MentorshipAgendaItem::where('author_id', $user->id)->orderBy('created_at')->get()
+                ->map(fn (MentorshipAgendaItem $i) => ['session_id' => $i->session_id, 'text' => $i->text, 'done' => $i->done])->all(),
+            'shared_notes' => MentorshipSharedNote::where('author_id', $user->id)->orderBy('created_at')->get()
+                ->map(fn (MentorshipSharedNote $n) => ['session_id' => $n->session_id, 'body' => $n->body, 'version' => $n->version, 'updated_at' => $n->updated_at->toIso8601ZuluString()])->all(),
+            'private_notes' => MentorshipPrivateNote::where('author_id', $user->id)->orderBy('created_at')->get()
+                ->map(fn (MentorshipPrivateNote $n) => ['mentorship_id' => $n->mentorship_id, 'session_id' => $n->session_id, 'body' => $n->body, 'written_at' => $n->created_at->toIso8601ZuluString()])->all(),
             'blocks_made' => MentorshipBlock::where('blocker_id', $user->id)->orderBy('created_at')->get()
                 ->map(fn (MentorshipBlock $b) => [
                     'blocked' => User::whereKey($b->blocked_id)->first(['id', 'first_name', 'last_name'])?->full_name,

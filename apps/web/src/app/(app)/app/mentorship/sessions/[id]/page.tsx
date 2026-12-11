@@ -10,7 +10,7 @@ import { FormMessage } from "@/components/forms/form-parts";
 import { SessionDetailView } from "@/components/mentorship/session-detail";
 import { adminGet } from "@/lib/auth/admin-data";
 import { requireUser } from "@/lib/auth/session";
-import type { SessionDetail } from "@/lib/mentorship";
+import type { PrivateNote, SessionDetail } from "@/lib/mentorship";
 
 export const metadata: Metadata = { title: "Mentorship session" };
 
@@ -33,11 +33,14 @@ async function Session({
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   await requireUser({ next: `/app/mentorship/sessions/${id}` });
-  const [session, zone] = await Promise.all([
+  const [session, zone, notes] = await Promise.all([
     adminGet<{ data: SessionDetail }>(
       `/mentorship/sessions/${encodeURIComponent(id)}`,
     ),
     adminGet<{ data: { time_zone: string } }>("/me/time-zone"),
+    adminGet<{ data: PrivateNote[] }>(
+      `/mentorship/private-notes?session=${encodeURIComponent(id)}`,
+    ),
   ]);
   if (session.status === "not_found") notFound();
 
@@ -54,6 +57,7 @@ async function Session({
             timeZone={
               zone.status === "ok" ? zone.data.data.time_zone : "Africa/Lusaka"
             }
+            privateNotes={notes.status === "ok" ? notes.data.data : null}
           />
         ) : (
           <FormMessage tone="error">

@@ -3989,3 +3989,92 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 5. **Rollback,** if ever needed, is the D-164 backup (`ytp-before-ytp-before-m75a-20261211T030900Z.dump`).
 6. **The development screens listed in D-162 §6 work again.** M7.5a is complete. M7.5b (migration `770410`)
    may now be built under the approved plan (D-161, L1).
+
+### D-166 — M7.5b built: between sessions (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Built and tested; awaiting the product owner's acceptance
+1. **Built to the approved plan** (`M7_5_PLAN.md` §4.5, D-161, L1 and L8), second part.
+   - **Migration `2026_12_11_770410_mentorship_tools`** creates:
+     - `mentorship_session_agenda_items` (at most 30 per session);
+     - `mentorship_shared_notes`, one per session and author. A trigger refuses any change to the text or
+       the edit window once `editable_until` (48 hours after the first save) has passed;
+     - `mentorship_shared_note_versions`, append-only under the shared history guard (D-162);
+     - `mentorship_private_notes`, on exactly one of a mentorship or a session (check);
+     - `mentorship_action_items`, owned by the mentor or the mentee (check);
+     - `mentorship_reflections`. An insert trigger requires the author to be that mentorship's mentee.
+   - Participants' responses may now also be `removed`. `down()` turns `removed` back into `declined`.
+   - No address, location, contact or link columns. No role or permission changes.
+2. **Behaviour:**
+   - **Agenda:** participants who have not declined add items until the session ends, and tick them off.
+     Each removes only their own.
+   - **Shared notes:** open once the session has started (the plan says "after a session"; writing during it
+     is allowed too). Each save is a version; only the author sees earlier versions.
+   - **Private notes (H30):** read and changed through the author's own routes only; at most 50 per
+     mentorship or session. A code-scan test fails if any other file reads the table. They are in the
+     author's data download only, and are deleted with the author's account.
+   - **Action items:** either person adds and ticks them while the mentorship is open; history goes to
+     `mentorship_events`. The lists show "N open actions".
+   - **Reflections:** the mentee writes, shares, unshares, edits and deletes them. The mentor sees shared
+     ones only. They are deleted with the mentee's account.
+   - **Group sessions (L8):**
+     - the mentor invites 2 to 20 of their active mentees with `POST /mentorship/group-sessions`. This is a
+       separate route rather than the plan's `POST /mentorship/sessions`, so that one-to-one booking stays
+       unchanged;
+     - at most 4 upcoming group sessions per mentor, and clash checks for the mentor and for each invitee
+       who accepts;
+     - invitees answer with `…/sessions/{id}/respond`, and only those who accepted see the link;
+     - only the mentor cancels a group session or records its outcome; outcomes cannot be disputed;
+     - when a mentorship ends for any reason, including a block, the mentee is set to `removed` in the
+       mentor's upcoming group sessions and no longer sees them;
+     - between two participants with a block, neither sees the other's agenda items. Their shared notes are
+       hidden too, which is stricter than the plan.
+   - **Timeline** (`GET …/timeline`) lists the start, agreement versions accepted, past sessions and their
+     outcomes, achieved milestones, actions done, shared reflections, pauses and resumes, and the end.
+   - **Summary** (`GET …/summary`, `…/summary.pdf`) is shown once the mentorship has ended. Its PDF comes
+     from the CV renderer's locked-down Dompdf options (`resources/views/mentorship/summary.blade.php`), and
+     only the mentee can download it. It states that it records participation and is not a certificate or a
+     judgement of skills. It never includes private notes, unshared reflections or links.
+   - **Data download** adds the person's agenda items, shared notes and private notes, the action items, and
+     the mentee's own reflections.
+   - **Online-only warning** applies to agenda items, shared notes, action items, reflections and group
+     session titles.
+3. **Web:**
+   - The mentorship page gains Action items, Reflections, My private notes, Progress timeline and Mentorship
+     summary.
+   - The session page gains the agenda and shared notes, group accept and decline, and private notes.
+   - The mentor workspace gains Group sessions, with a create-and-invite form. The mentee page lists group
+     invitations, and the mentorship lists show open actions.
+4. **Tests:**
+   - **API:**
+     - `MentorshipToolsTest` (11 tests) covers the 48-hour lock with versions, the H30 code scan, reflection
+       sharing, group limits, answers and removal, blocks between participants, the timeline and summary
+       content and wording, the PDF, the data download, account deletion and the database guards;
+     - the Mentorship folder passed 76 (`m75b-b`). A first run, `m75b-a`, failed 2 because of test and
+       template faults that were then fixed: the lock test used Laravel's clock while the trigger uses the
+       database clock, and the Blade template used inline `@if`;
+     - the full suite passed 1070 (`m75b-full`);
+     - every run reported IDENTITY-SAME and FP-SAME.
+   - **Web:** lint and typecheck are clean; 338 unit tests pass; the build passes.
+   - **Browser (`ytp_e2e`):**
+     - `e2e/m7-5b-tools.spec.ts` passed 4/4 (`m75b-e2e-b`). A first run, `m75b-e2e-a`, failed because
+       Playwright's `check()` was used on checkboxes that change only after the server replies;
+     - **G7 (`m75b-e2e-g7`) was stopped after 3 passing tests:** Claude Code ended it because the machine was
+       low on memory. It is not a test failure. The runner was stopped before its clean-up, so the
+       development API was left on `ytp_e2e`. It was switched back with the runner's own step
+       (`docker compose up -d api queue scheduler`, then restarting nginx), and the connected database was
+       confirmed as `ytp`;
+     - **G7 re-run (`m75b-e2e-g7b`, at the owner's request): 16/16 passed.**
+     - **G1 (`m75b-e2e-g1`): 21 passed, 1 failed,** in the M1 workspace-switching test. It logged out on the
+       mentor workspace, then opened `/login` and was still signed in. Cause: the new Group sessions section
+       fetched its list from the browser as the page loaded. A request still running at logout writes the
+       old session back when it finishes, and returns the old session cookie. **Fix:** every M7.5b section
+       now gets its first data from the server page (group sessions, private notes, the timeline and the
+       summary). The browser fetches again only after the person changes something.
+     - **After the fix:** G1 passed 25/25 (`m75b-e2e-g1b`, including M7.5a and M7.5b), and G7 passed 16/16
+       (`m75b-e2e-g7c`). Web lint, typecheck, 338 unit tests and the build passed again. Every run ended
+       with the API connected to `ytp`.
+5. **Until `770410` is on `ytp`,** the development screens that read the new tables fail against `ytp`:
+   - the mentorship page (`/app/mentorship/m/{id}`), which needs action items and reflections;
+   - every session page (`/app/mentorship/sessions/{id}`), which needs the agenda and shared notes;
+   - the mentorship lists on `/app/mentorship` and `/app/mentor` (open actions) and the group sessions
+     lists;
+   - the data download (`/me/data-export`) for every user, because it always queries the new tables.

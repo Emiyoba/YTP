@@ -75,7 +75,7 @@ class FreeTimes
     /** @param list<?string> $userIds @return Collection<int, array{0: CarbonImmutable, 1: CarbonImmutable}> */
     private function busy(array $userIds, ?string $ignoreSessionId, bool $fixedOnly = false): Collection
     {
-        $sessionIds = MentorshipSessionParticipant::whereIn('user_id', array_filter($userIds))->where('response', '<>', 'declined')->select('session_id');
+        $sessionIds = MentorshipSessionParticipant::whereIn('user_id', array_filter($userIds))->whereIn('response', ['invited', 'accepted'])->select('session_id');
         $sessions = Session::whereIn('id', $sessionIds)->whereIn('status', $fixedOnly ? Session::FIXED : Session::UPCOMING)->where('ends_at', '>', now())
             ->when($ignoreSessionId, fn ($q) => $q->whereKeyNot($ignoreSessionId))->get();
 

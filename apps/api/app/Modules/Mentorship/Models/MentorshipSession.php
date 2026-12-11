@@ -81,6 +81,17 @@ class MentorshipSession extends Model
 
     public const DISPUTE_DAYS = 7;
 
+    public const ONE_TO_ONE = 'one_to_one';
+
+    public const GROUP = 'group';
+
+    /** Group sessions (L8): 2 to 20 invited mentees; at most this many upcoming per mentor. */
+    public const GROUP_MIN = 2;
+
+    public const GROUP_MAX = 20;
+
+    public const GROUP_MAX_UPCOMING = 4;
+
     protected $fillable = ['mentorship_id', 'kind', 'organiser_id', 'title', 'objectives', 'starts_at', 'duration_minutes', 'ends_at', 'status', 'booked', 'proposed_by'];
 
     protected function casts(): array

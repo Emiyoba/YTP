@@ -23,10 +23,20 @@ import {
   type MentorshipWork,
   type MilestoneAction,
   type MilestoneView,
+  type MentorshipSummary,
+  type PrivateNote,
   type SessionRow,
+  type TimelineItem,
 } from "@/lib/mentorship";
 
 import { Section } from "./mentee-mentorship";
+import {
+  ActionItems,
+  PrivateNotes,
+  Reflections,
+  Summary,
+  Timeline,
+} from "./mentorship-tools";
 
 type Result = { tone: "success" | "error"; text: string } | null;
 const FIELDS = [
@@ -81,13 +91,20 @@ export function useWork() {
 
 type Payload = { data: MentorshipWork; online_only_warning?: string | null };
 
-/** One mentorship for its mentor and mentee (M7.5a, D-161): the agreement, goals and milestones, and sessions. */
+/** One mentorship for its mentor and mentee (M7.5a and M7.5b, D-161): the agreement, goals and milestones, sessions, and the work between sessions. */
 export function MentorshipWorkView({
   initial,
   timeZone,
+  tools,
 }: {
   initial: MentorshipWork;
   timeZone: string;
+  /** First data for the M7.5b sections, loaded by the server page (D-166). */
+  tools: {
+    privateNotes: PrivateNote[] | null;
+    timeline: TimelineItem[] | null;
+    summary: MentorshipSummary | null;
+  };
 }) {
   const [m, setM] = useState(initial);
   const [warning, setWarning] = useState<string | null>(null);
@@ -172,6 +189,21 @@ export function MentorshipWorkView({
         onWarning={setWarning}
         reload={reload}
       />
+      <ActionItems m={m} onChange={apply} />
+      <Reflections m={m} onChange={apply} />
+      <PrivateNotes
+        target={{ mentorship_id: m.id }}
+        initial={tools.privateNotes}
+      />
+      <Timeline
+        mentorshipId={m.id}
+        timeZone={timeZone}
+        version={`${m.status}-${m.actions.filter((a) => a.done_at).length}-${m.reflections.filter((r) => r.shared).length}`}
+        initial={tools.timeline}
+      />
+      {m.tools.includes("summary") && (
+        <Summary mentorshipId={m.id} initial={tools.summary} />
+      )}
     </div>
   );
 }

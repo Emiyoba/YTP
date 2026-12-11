@@ -12,6 +12,7 @@ import {
   MENTORSHIP_STATUS_LABEL,
   menteeRequestLabel,
   shortDate,
+  openActionsLabel,
   shortDateTime,
   type BlockRow,
   type ExperienceBand,
@@ -406,6 +407,7 @@ export function MyMentorships({ initial, as = "mentee" }: { initial: MentorshipR
                     {m.milestones_waiting} {m.milestones_waiting === 1 ? "milestone is" : "milestones are"} waiting for the mentee to confirm
                   </p>
                 )}
+                {openActionsLabel(m.open_actions) && <p>{openActionsLabel(m.open_actions)}</p>}
                 <div className="flex flex-wrap gap-3">
                   <Link href={`/app/mentorship/m/${m.id}`} className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground">
                     Open mentorship with {m.other}
