@@ -4480,3 +4480,45 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 5. **Rollback,** if ever needed, is the D-177 backup (`ytp-before-ytp-before-m76b-20261211T103349Z.dump`).
 6. **The development screens listed in D-175 §5 work again.** M7.6b is complete, and with it M7.6 (D-170).
    Nothing beyond M7.6 is approved.
+
+### D-179 — M7.7 detailed plan approved, with decisions P1 to P15 (product owner, 2026-12-11)
+**Date:** 2026-12-11 · **Status:** Accepted (product owner)
+1. The product owner wrote "I approve P1 to P15 as recommended and the plan" in reply to `M7_7_PLAN.md`
+   v1.0. The plan is approved with decisions P1 to P15 as recommended. The estimate is not a commitment.
+2. **The decisions:**
+   - **P1:** M7.7 is built in two parts, each tested, accepted and migrated separately. **M7.7a**
+     (programmes and places) uses migration `770600`; **M7.7b** (running a programme) uses `770610` and
+     starts after M7.7a is accepted.
+   - **P2:** a `mentorship.programme_manager` holder creates a programme and becomes its first manager, can
+     add other key holders, and controls only the programmes they manage; `mentorship.admin` holders see
+     all programmes and add or remove managers.
+   - **P3:** people join by application only, in "reviewed" or "first come" mode; no invitations or
+     referrals.
+   - **P4:** eligibility is plain text (at most 8 points) that the applicant confirms; nothing is checked
+     automatically.
+   - **P5:** an accepted applicant confirms their place within 7 days, which is their acceptance; a
+     coordinator offers them to a programme mentor, who accepts or declines as in K2.
+   - **P6:** only affiliated mentors who accept a programme invitation can be offered participants; normal
+     capacity applies, plus an optional per-programme limit.
+   - **P7:** places 1 to 500; at most 20 non-archived programmes per organisation; at most 3 waiting
+     applications per person; fixed limits, not entitlements.
+   - **P8:** a programme's mentorships complete with it (`programme_completed`), with an email 14 days
+     before; the end summary is available as usual.
+   - **P9:** when a programme mentor leaves the programme, loses the affiliation or the Mentor role, their
+     programme mentorships end (`mentor_left_programme`) and each participant returns to waiting for a
+     mentor; nothing private moves to a new mentor.
+   - **P10:** managers attach published organisation modules and materials; they are assigned to each
+     programme mentorship automatically through the M7.6 tables and withdrawn together.
+   - **P11:** programme sessions (kind `programme`) by a manager or programme mentor, at most 50 people (a
+     setting); participants see the organiser and the count, not each other's names.
+   - **P12:** managers write milestone templates; a programme mentor adopts one into a goal, where it is a
+     normal milestone confirmed by the mentee (H23).
+   - **P13:** supporting organisations are invited and accept; they show a statement and stated sponsored
+     places; contributions are links only, reviewed by a content manager; no supporter files or session
+     attendance.
+   - **P14:** managers see per-mentorship counts and states for their programmes; reporting officers see
+     totals only; no private content; each opening audited. Flags, nudges and check-ins stay in M7.9.
+   - **P15:** emails under the N11 pattern for applicants, mentors and session invitees; managers are not
+     emailed per application; the rest in M7.8.
+3. **Scope of the approval:** building M7.7a, then M7.7b after M7.7a is accepted. No role sync is expected.
+   Migrations reach `ytp_test` and `ytp_e2e` with the test runs, and `ytp` only after the D-085 gates.
