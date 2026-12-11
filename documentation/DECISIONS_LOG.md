@@ -3761,3 +3761,25 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    (`m74-gate2-backup.txt`).
 3. The `ytp` fingerprint is unchanged by the backup (`m74-gate2-ytp-fp.txt`).
 4. Applying `2026_12_11_770300_mentorship_requests` still needs the gate 3 approval naming the file.
+
+### D-160 — M7.4 migration applied to ytp under the D-085 gates (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. The product owner wrote "I approve that 2026_12_11_770300_mentorship_requests be migrated" (gate 3).
+2. **Before applying:**
+   - Connected database `ytp`, environment `local`, no cached config.
+   - The only pending migration was `770300`.
+   - The fingerprint was identical to the one taken after the D-159 backup.
+   - Evidence: `m74-gate3-conn.txt`, `m74-gate3-pending-before.txt`, `m74-gate3-fp-before.txt`.
+3. **Applied** with `php artisan migrate --force --path=database/migrations/2026_12_11_770300_mentorship_requests.php`
+   as **batch 30** (377 ms). No migration is pending (`m74-gate3-migrate.txt`, `m74-gate3-pending-after.txt`).
+4. **After applying** (`m74-gate3-fp-after.txt`, `m74-gate3-checks.txt`):
+   - There are 53 migrations.
+   - The six new tables exist and are empty.
+   - The guard triggers `mentorship_request_events_guard` and `mentorship_profile_views_guard` exist.
+   - `entitlement_definitions` now holds `employer.invitations` and `mentorship.requests` (person, limit,
+     month, free 10, maximum 50).
+   - The definitions guard trigger is enabled again, and `failed_jobs` is 0.
+   - Every other table's row count, the users hash and the audit hash are unchanged.
+   - The `ytp` schema, constraint and trigger hashes now equal those of the tested `ytp_e2e`.
+   - No role sync was needed (D-158).
+5. **Rollback,** if ever needed, is the D-159 backup (`ytp-before-m74-20261211T013542Z.dump`).
