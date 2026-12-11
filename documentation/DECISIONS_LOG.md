@@ -4246,3 +4246,68 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 5. **Until `770500` is on `ytp`,** the development screens that read the new tables fail against `ytp`:
    the mentor workspace (`/app/mentor`, which loads the library) and every mentorship page
    (`/app/mentorship/m/{id}`, which loads materials and evidence).
+
+### D-172 — M7.6a accepted; D-085 gate 1 inspection for 770500 (product owner, 2026-12-11)
+**Date:** 2026-12-11 · **Status:** Accepted (product owner)
+1. The product owner wrote "I accept M7.6a": M7.6a (D-171, `ddeef84`) is accepted. The block rule for
+   milestone evidence (D-171 §2) was reported to the owner and has not been changed.
+2. **D-085 gate 1** (read-only):
+   - Connected database `ytp`, environment `local`, no cached config (evidence `m76a-gate1-conn.txt`).
+   - The only pending migration is `2026_12_12_770500_mentorship_materials` (`m76a-gate1-pending.txt`).
+   - The `ytp` fingerprint is identical to the one taken after the last M7.6a API run
+     (`m76a-mentorship-fp-after.txt`; evidence `m76a-gate1-ytp-fp.txt`, reference `m76a-gate1-ref.txt`).
+   - From `m76a-gate1-checks.txt`:
+     - `failed_jobs` is 0; there are 55 migrations, and the last batch is 32.
+     - None of the five new tables exists, and neither do the functions `mentorship_file_guard` and
+       `mentorship_milestone_evidence_guard`. The M7.5 function `mentorship_history_guard`, which the new
+       version trigger uses, exists.
+     - The documents purpose check allows `evidence`, `cv`, `organisation_logo` and
+       `organisation_evidence`. The 6 documents on `ytp` are 2 `evidence`, 2 `organisation_evidence` and 2
+       `organisation_logo`, which the widened checks still allow.
+     - There are 0 mentorships, 0 milestones, 8 mentor topics and 3 users.
+3. **What the migration does:**
+   - It replaces the three `documents` purpose, extension and MIME checks with versions that also allow the
+     purpose `mentorship` (PDF, JPG or PNG). Every existing row still passes.
+   - It creates `mentorship_materials`, `mentorship_material_versions`, `mentorship_material_shares`,
+     `mentorship_material_progress` and `mentorship_milestone_evidence`, with their checks, the one-open-share
+     index, the version history trigger, the file-ownership trigger and the evidence trigger.
+   - It inserts no rows and changes no other existing table or row.
+4. **No role sync is needed:** `ddeef84` changes neither `config/rbac.php` nor the seeders.
+5. **Next:** the `ytp` backup (gate 2) needs its own approval. Applying `770500` then needs the gate 3
+   approval naming the file.
+
+### D-173 — ytp backup before M7.6a taken (D-085 gate 2) (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. The product owner wrote "I approve the ytp backup".
+2. Backup `ytp-before-m76a-20261211T070905Z.dump` (700,329 bytes, sha256 `dee294cb…65cd24c1`), checksum
+   verified. The archive (database `ytp`, 1100 entries, 131 tables with data) was listed
+   (`m76a-gate2-backup.txt`).
+3. The `ytp` fingerprint is unchanged by the backup (`m76a-gate2-ytp-fp.txt`, compared with
+   `m76a-gate1-ytp-fp.txt`).
+4. Applying `2026_12_12_770500_mentorship_materials` still needs the gate 3 approval naming the file.
+
+### D-174 — M7.6a migration applied to ytp under the D-085 gates (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. The product owner wrote "I approve that 2026_12_12_770500_mentorship_materials be migrated" (gate 3).
+2. **Before applying:**
+   - Connected database `ytp`, environment `local`, no cached config.
+   - The only pending migration was `770500`.
+   - The fingerprint was identical to the one taken after the D-173 backup.
+   - Evidence: `m76a-gate3-conn.txt`, `m76a-gate3-pending-before.txt`, `m76a-gate3-fp-before.txt`.
+3. **Applied** with `php artisan migrate --force --path=database/migrations/2026_12_12_770500_mentorship_materials.php`
+   as **batch 33** (294 ms). No migration is pending (`m76a-gate3-migrate.txt`, `m76a-gate3-pending-after.txt`).
+4. **After applying** (`m76a-gate3-fp-after.txt`, `m76a-gate3-checks.txt`):
+   - There are 56 migrations.
+   - The five new tables exist and are empty.
+   - The functions `mentorship_file_guard` and `mentorship_milestone_evidence_guard` exist; the triggers
+     `mentorship_material_versions_guard`, `mentorship_material_versions_file_guard`,
+     `mentorship_milestone_evidence_file_guard` and `mentorship_milestone_evidence_guard` are enabled; the
+     one-open-share index exists.
+   - The documents purpose check now allows `mentorship`, and `failed_jobs` is 0.
+   - Every other table's row count, the users hash and the audit hash are unchanged.
+   - The `ytp` schema, constraint and trigger hashes now equal those of the tested `ytp_e2e`
+     (`m76a-gate3-e2e-fp.txt`).
+   - No role sync was needed (D-172).
+5. **Rollback,** if ever needed, is the D-173 backup (`ytp-before-m76a-20261211T070905Z.dump`).
+6. **The development screens listed in D-171 §5 work again.** M7.6a is complete. M7.6b (migration `770510`)
+   may now be built under the approved plan (D-170, N1).
