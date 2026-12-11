@@ -4631,3 +4631,64 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    Talent mentorship section, the mentor workspace, the organisation mentorship page, the profile-views
    list, ending a mentorship, removing a mentor role, ending an affiliation, account and organisation
    deletion, and the data download.
+
+### D-181 — M7.7a accepted; D-085 gate 1 inspection for 770600 (product owner, 2026-12-11)
+**Date:** 2026-12-11 · **Status:** Accepted (product owner)
+1. The product owner wrote "commit, then accept M7.7a": M7.7a (D-180, `e2b9e90`) is committed and accepted.
+   The two choices D-180 §2 left for the owner to confirm (matching waits until the programme is active; the
+   programme page shows mentees neither the managers' nor the mentors' names) were reported and have not
+   been changed.
+2. **D-085 gate 1** (read-only):
+   - Connected database `ytp`, environment `local`, no cached config (evidence `m77a-gate1-conn.txt`).
+   - The only pending migration is `2026_12_14_770600_mentorship_programmes` (`m77a-gate1-pending.txt`).
+   - The `ytp` fingerprint is identical to the one taken after the last M7.7a browser run
+     (`m77a-after-g1-fp.txt`; evidence `m77a-gate1-ytp-fp.txt`, reference `m77a-gate1-ref.txt`).
+   - From `m77a-gate1-checks.txt`:
+     - `failed_jobs` is 0; there are 57 migrations, and the last batch is 34.
+     - None of the seven `mentorship_programme*` tables exists, neither new column
+       (`mentorships.programme_id`, `mentorship_profile_views.programme_application_id`) exists, and the
+       function `mentorship_programme_events_guard` does not exist. The function the migration replaces,
+       `mentorship_request_log_guard`, exists.
+     - `mentorships_end_reason_check` and `mentorships.end_reason` (`varchar(20)`) are exactly what the
+       migration's `down()` restores; `mentorship_profile_views.mentorship_request_id` is NOT NULL and
+       `mentorship_profile_views_source_check` does not exist.
+     - There are 0 mentorships, 0 profile views, 1 organisation and 3 users, so the new checks hold for
+       every row.
+3. **What the migration does:**
+   - It creates `mentorship_programmes`, `mentorship_programme_topics`, `mentorship_programme_managers`,
+     `mentorship_programme_mentors`, `mentorship_programme_applications`, `mentorship_programme_members` and
+     `mentorship_programme_events`, with their checks, one-open indexes and the append-only events trigger.
+   - It adds the nullable `mentorships.programme_id` (SET NULL) and widens `end_reason` to `varchar(24)` with
+     the five programme reasons.
+   - It adds the nullable `mentorship_profile_views.programme_application_id`, makes `mentorship_request_id`
+     nullable with a one-source check, and replaces `mentorship_request_log_guard` so openings are kept while
+     their application exists.
+   - It inserts no rows and changes no existing row.
+4. **No role sync is needed:** `e2b9e90` changes neither `config/rbac.php` nor the seeders.
+
+### D-182 — ytp backup before M7.7a taken (D-085 gate 2) (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. Asked what "approve both" covered, the product owner chose "Gate 2: ytp backup" and "Gate 3: apply 770600".
+2. Backup `ytp-before-m77a-20261211T174012Z.dump` (748,586 bytes, sha256 `ea547891…2d06bdeb`), checksum
+   verified. The archive (database `ytp`, 1187 entries, 140 tables with data) was listed
+   (`m77a-gate2-backup.txt`).
+3. The `ytp` fingerprint is unchanged by the backup (`m77a-gate3-before-fp.txt`, compared with
+   `m77a-gate1-ytp-fp.txt`).
+
+### D-183 — M7.7a migration applied to ytp under the D-085 gates (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. The product owner approved applying `2026_12_14_770600_mentorship_programmes` to `ytp` (gate 3, D-182 §1).
+2. **Before applying:** connected database `ytp`, environment `local`, no cached config; the only pending
+   migration was `770600` (D-181); the fingerprint was identical to gate 1's (`m77a-gate3-before-fp.txt`).
+3. **Applied** with `php artisan migrate --path=database/migrations/2026_12_14_770600_mentorship_programmes.php`
+   as **batch 35** (192 ms). No migration is pending (`m77a-gate3-migrate.txt`, `m77a-gate3-pending-after.txt`).
+4. **After applying** (`m77a-gate3-after-fp.txt`, `m77a-gate3-checks-after.txt`):
+   - There are 58 migrations, and `failed_jobs` is 0.
+   - The seven `mentorship_programme*` tables exist and are empty; `mentorships.programme_id` and
+     `mentorship_profile_views.programme_application_id` exist.
+   - `mentorship_programme_events_guard` (function and trigger) exists; `mentorships.end_reason` is
+     `varchar(24)` with the five programme reasons; `mentorship_profile_views.mentorship_request_id` is
+     nullable and `mentorship_profile_views_source_check` exists.
+   - Compared with the fingerprint before, only the seven new empty tables and the migration count changed;
+     the users and audit hashes are identical. No role sync was needed (D-181 §4).
+5. The development screens listed in D-180 §5 work against `ytp` again. M7.7a is complete.
