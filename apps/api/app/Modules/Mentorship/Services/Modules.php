@@ -219,6 +219,9 @@ class Modules
         return DB::transaction(function () use ($mentor, $assignmentId) {
             $assignment = Assignment::whereKey($assignmentId)->whereIn('mentorship_id', Mentorship::where('mentor_id', $mentor->id)->select('id'))->lockForUpdate()->first();
             abort_if($assignment === null, 404);
+            if ($assignment->programme_resource_id !== null && $assignment->withdrawn_at === null) {
+                throw ValidationException::withMessages(['module' => 'This module comes from the programme. Only its managers can remove it.']);
+            }
             if ($assignment->withdrawn_at === null) {
                 $assignment->forceFill(['withdrawn_at' => now(), 'withdrawn_by' => $mentor->id, 'withdraw_kind' => 'withdrawn'])->save();
                 $this->work->mentorshipEvent(Mentorship::findOrFail($assignment->mentorship_id), $mentor, 'module_withdrawn', null, ['module_id' => $assignment->module_id]);
@@ -310,6 +313,7 @@ class Modules
                 'objectives' => $a->module?->objectives,
                 'estimated_minutes' => $a->module?->estimated_minutes,
                 'from_organisation' => $a->module?->owner_organisation_id !== null,
+                'from_programme' => $a->programme_resource_id !== null,
                 'assigned_at' => $a->assigned_at->toIso8601ZuluString(),
                 'withdrawn' => ! $a->isOpen(),
                 'progress' => ['done' => $done, 'required' => $required->count()],
@@ -331,7 +335,7 @@ class Modules
                         ])),
                     ];
                 })->values()->all(),
-                'can' => array_values(array_filter([! $asMentee && $a->isOpen() && $mentorship->isOpen() ? 'withdraw' : null])),
+                'can' => array_values(array_filter([! $asMentee && $a->isOpen() && $mentorship->isOpen() && $a->programme_resource_id === null ? 'withdraw' : null])),
             ];
         })->values()->all();
     }

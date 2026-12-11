@@ -78,6 +78,7 @@ class WorkNotices
         [$subject, $line] = match ($what) {
             'booked' => ['A mentorship session was booked', "{$who} has booked a mentorship session on {$when}."],
             'group_invited' => ['You are invited to a group mentorship session', "{$who} has invited you to the group session \"{$session->title}\" on {$when}. Accept or decline it in YTP."],
+            'programme_invited' => ['You are invited to a programme session', "{$who} has invited you to the programme session \"{$session->title}\" on {$when}. Accept or decline it in YTP. Other participants do not see your name."],
             'proposed' => ['A mentorship session is proposed', "{$who} has proposed a mentorship session on {$when}. Confirm or decline it in YTP."],
             'confirmed' => ['Your mentorship session is confirmed', "{$who} has confirmed the mentorship session on {$when}."],
             'declined' => ['A proposed session was declined', "{$who} has declined the mentorship session proposed for {$when}."],

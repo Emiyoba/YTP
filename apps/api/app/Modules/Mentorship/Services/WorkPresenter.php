@@ -10,10 +10,13 @@ use App\Modules\Mentorship\Models\MentorshipAgendaItem as AgendaItem;
 use App\Modules\Mentorship\Models\MentorshipAgreement as Agreement;
 use App\Modules\Mentorship\Models\MentorshipGoal;
 use App\Modules\Mentorship\Models\MentorshipMilestone as Milestone;
+use App\Modules\Mentorship\Models\MentorshipProgramme;
+use App\Modules\Mentorship\Models\MentorshipProgrammeMilestoneTemplate as Template;
 use App\Modules\Mentorship\Models\MentorshipReflection as Reflection;
 use App\Modules\Mentorship\Models\MentorshipSession as Session;
 use App\Modules\Mentorship\Models\MentorshipSessionParticipant as Participant;
 use App\Modules\Mentorship\Models\MentorshipSharedNote as SharedNote;
+use Illuminate\Support\Collection;
 
 /**
  * What the mentor and the mentee see of their work together (M7.5a, D-161). The meeting link appears only in
@@ -75,7 +78,35 @@ class WorkPresenter
                 $isMentee ? 'reflect' : null,
                 ! $mentorship->isOpen() ? 'summary' : null,
             ])),
+            // M7.7b (P12): the programme's suggested milestones, for the mentor to adopt into a goal.
+            'suggested_milestones' => $this->suggestions($mentorship, $viewer, $goals),
+            // M7.7b (§4.17): what the programme's organisation sees of a programme mentorship.
+            'programme_transparency' => $mentorship->programme_id === null ? null : self::PROGRAMME_TRANSPARENCY,
         ];
+    }
+
+    public const PROGRAMME_TRANSPARENCY = 'This mentorship is part of a programme. The programme\'s managers see its state, the number of sessions held and missed, '
+        .'milestone progress, modules completed and when you were last active. They never see your notes, agendas, reflections, messages or answers.';
+
+    /**
+     * Templates of the mentorship's programme, for its mentor while it is open; each says whether it is already
+     * adopted here (a milestone that is not dropped records it).
+     *
+     * @param  Collection<int, MentorshipGoal>  $goals
+     * @return list<array<string, mixed>>
+     */
+    private function suggestions(Mentorship $mentorship, User $viewer, $goals): array
+    {
+        if ($mentorship->programme_id === null || $mentorship->mentor_id !== $viewer->id || ! $mentorship->isOpen()) {
+            return [];
+        }
+        $adopted = Milestone::where('mentorship_id', $mentorship->id)->whereNotNull('template_id')->where('status', '<>', Milestone::DROPPED)->pluck('template_id')->all();
+
+        return Template::where('programme_id', $mentorship->programme_id)->whereNull('archived_at')->orderBy('position')->orderBy('created_at')->limit(50)->get()
+            ->map(fn (Template $t) => [
+                'id' => $t->id, 'title' => $t->title, 'done_means' => $t->done_means, 'suggested_week' => $t->suggested_week,
+                'adopted' => in_array($t->id, $adopted, true),
+            ])->values()->all();
     }
 
     /** @return array<string, mixed> */
@@ -134,6 +165,7 @@ class WorkPresenter
             'acknowledged' => $milestone->acknowledged_at !== null,
             'drop_reason' => $milestone->drop_reason,
             'suggested_by_mentee' => $milestone->created_by !== null && $milestone->created_by === $mentorship->mentee_id,
+            'from_programme' => $milestone->template_id !== null,
             'can' => Milestones::allowed($milestone, $mentorship, $viewer->id),
             // M7.6a (N10): file and link evidence, at most 3.
             'evidence' => $evidence = MilestoneEvidence::forMilestone($milestone, $mentorship, $viewer->id),
@@ -145,13 +177,14 @@ class WorkPresenter
     /** A session in a list: never the meeting link. @return array<string, mixed> */
     public function session(Session $session, ?Mentorship $mentorship, User $viewer, ?string $response = null): array
     {
-        if ($session->kind === Session::GROUP && $response === null) {
+        if (in_array($session->kind, Session::MANY, true) && $response === null) {
             $response = Participant::where('session_id', $session->id)->where('user_id', $viewer->id)->value('response');
         }
 
         return [
             'id' => $session->id,
             'mentorship_id' => $session->mentorship_id,
+            'programme_id' => $session->programme_id,
             'kind' => $session->kind,
             'title' => $session->title,
             'starts_at' => $session->starts_at->toIso8601ZuluString(),
@@ -185,16 +218,23 @@ class WorkPresenter
         $seesLink = $mine !== null && $mine->response === 'accepted' && $session->isUpcoming();
         $taking = in_array($mine?->response, ['invited', 'accepted'], true);
         $notes = app(SessionNotes::class);
+        // M7.7b (P11): in a programme session, people who have not met see only the organiser and the number
+        // attending; other participants' names never reach them, also not as authors of agenda items or notes.
+        $hideOthers = $session->kind === Session::PROGRAMME && $session->organiser_id !== $viewer->id;
+        $name = fn (?string $authorId) => $authorId === null ? 'Deleted account'
+            : ($hideOthers && $authorId !== $viewer->id && $authorId !== $session->organiser_id ? 'A participant'
+                : ($participants->firstWhere('user_id', $authorId)?->user?->full_name ?? 'A participant'));
+        $shown = $hideOthers ? $participants->filter(fn (Participant $p) => $p->user_id === $viewer->id || $p->role === Participant::ORGANISER) : $participants;
 
         return $this->session($session, $mentorship, $viewer, $mine?->response) + [
             // M7.5b: the agenda and shared notes (in a group, nothing from a participant the viewer has a block with).
             'agenda' => $notes->items($viewer, $session)->map(fn (AgendaItem $i) => [
                 'id' => $i->id, 'text' => $i->text, 'done' => $i->done, 'yours' => $i->author_id === $viewer->id,
-                'author' => $i->author_id === null ? 'Deleted account' : ($participants->firstWhere('user_id', $i->author_id)?->user?->full_name ?? 'A participant'),
+                'author' => $name($i->author_id),
             ])->values(),
             'shared_notes' => $notes->notes($viewer, $session)->map(fn (SharedNote $n) => [
                 'id' => $n->id, 'body' => $n->body, 'yours' => $n->author_id === $viewer->id, 'version' => $n->version,
-                'author' => $n->author_id === null ? 'Deleted account' : ($participants->firstWhere('user_id', $n->author_id)?->user?->full_name ?? 'A participant'),
+                'author' => $name($n->author_id),
                 'locked' => $n->isLocked(), 'editable_until' => $n->editable_until->toIso8601ZuluString(), 'updated_at' => $n->updated_at->toIso8601ZuluString(),
             ])->values(),
             'tools' => array_values(array_filter([
@@ -205,9 +245,13 @@ class WorkPresenter
             'meeting_link' => $seesLink ? $session->meeting_link : null,
             'provider' => $session->meeting_link !== null ? $session->provider?->name : null,
             'organiser_is_you' => $session->organiser_id === $viewer->id,
-            'participants' => $participants->map(fn (Participant $p) => [
+            'participants' => $shown->map(fn (Participant $p) => [
                 'name' => $p->user?->full_name ?? 'Deleted account', 'role' => $p->role, 'response' => $p->response, 'you' => $p->user_id === $viewer->id,
             ])->values(),
+            'names_hidden' => $hideOthers,
+            'attending' => $participants->where('response', 'accepted')->count(),
+            'programme' => $session->programme_id === null ? null
+                : ['id' => $session->programme_id, 'title' => MentorshipProgramme::whereKey($session->programme_id)->value('title')],
             'mentorship' => $mentorship === null ? null : [
                 'id' => $mentorship->id, 'status' => $mentorship->status,
                 'other' => ($mentorship->mentor_id === $viewer->id ? $mentorship->mentee : $mentorship->mentor)?->full_name ?? 'Deleted account',

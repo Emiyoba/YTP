@@ -19,12 +19,13 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $withdrawn_at
  * @property ?string $withdrawn_by
  * @property ?string $withdraw_kind
+ * @property ?string $programme_resource_id
  */
 class MentorshipModuleAssignment extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['module_id', 'mentorship_id', 'assigned_by', 'assigned_at', 'withdrawn_at', 'withdrawn_by', 'withdraw_kind'];
+    protected $fillable = ['module_id', 'mentorship_id', 'assigned_by', 'assigned_at', 'withdrawn_at', 'withdrawn_by', 'withdraw_kind', 'programme_resource_id'];
 
     protected function casts(): array
     {

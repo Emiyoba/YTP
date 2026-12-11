@@ -627,6 +627,11 @@ function Goals({
           : "You can suggest milestones. A milestone counts as achieved only when you confirm it."
       }
     >
+      {m.programme_transparency && (
+        <p className="mb-4 text-sm text-muted-foreground">
+          {m.programme_transparency}
+        </p>
+      )}
       {active.length === 0 ? (
         <p className="text-sm">
           Goals appear here once you both accept an agreement.
@@ -640,7 +645,105 @@ function Goals({
           ))}
         </ul>
       )}
+      {m.role === "mentor" && (m.suggested_milestones ?? []).length > 0 && active.length > 0 && (
+        <ProgrammeSuggestions m={m} goals={active} onChange={onChange} />
+      )}
     </Section>
+  );
+}
+
+/** M7.7b (P12): the programme's suggested milestones. The mentor adopts one into a goal; the mentee still confirms it (H23). */
+function ProgrammeSuggestions({
+  m,
+  goals,
+  onChange,
+}: {
+  m: MentorshipWork;
+  goals: GoalView[];
+  onChange: (p: Payload) => void;
+}) {
+  const { result, pending, errors, run } = useWork();
+  const open = (m.suggested_milestones ?? []).filter((s) => !s.adopted);
+  function adopt(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const goal = String(data.get("goal_id") ?? "");
+    void run(async () => {
+      await api.post(`/mentorship/goals/${goal}/milestones/adopt`, {
+        template_id: data.get("template_id") || null,
+      });
+      onChange(await api.get<Payload>(`/mentorship/mentorships/${m.id}`));
+      return "Milestone added from the programme. Your mentee confirms it when it is done.";
+    });
+  }
+  return (
+    <div className="mt-5 space-y-3 rounded-lg border p-4 text-sm">
+      <h3 className="font-medium">Suggested by the programme</h3>
+      {result && <FormMessage tone={result.tone}>{result.text}</FormMessage>}
+      <ul className="space-y-1">
+        {(m.suggested_milestones ?? []).map((s) => (
+          <li key={s.id} className="break-words">
+            {s.title}
+            {s.suggested_week !== null && <> · week {s.suggested_week}</>}
+            {s.adopted && <> · added</>}
+            {s.done_means && (
+              <span className="block text-muted-foreground">
+                Done means: {s.done_means}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {open.length > 0 && (
+        <form
+          aria-label="Add a suggested milestone to a goal"
+          onSubmit={adopt}
+          className="space-y-3"
+          noValidate
+        >
+          <div className="space-y-1">
+            <label htmlFor={`adopt-template-${m.id}`} className="font-medium">
+              Suggested milestone
+            </label>
+            <select
+              id={`adopt-template-${m.id}`}
+              name="template_id"
+              className={input}
+              defaultValue={open[0]?.id}
+            >
+              {open.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.title}
+                </option>
+              ))}
+            </select>
+            {errors?.field("template_id") && (
+              <p className="text-destructive">{errors.field("template_id")}</p>
+            )}
+          </div>
+          <div className="space-y-1">
+            <label htmlFor={`adopt-goal-${m.id}`} className="font-medium">
+              Goal
+            </label>
+            <select
+              id={`adopt-goal-${m.id}`}
+              name="goal_id"
+              className={input}
+              defaultValue={goals[0]?.id}
+            >
+              {goals.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.title}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button type="submit" className="min-h-11" disabled={pending}>
+            Add to the goal
+          </Button>
+        </form>
+      )}
+    </div>
   );
 }
 
@@ -789,6 +892,7 @@ function Milestone({
         <span className="font-medium break-words">{ms.title}</span> ·{" "}
         {MILESTONE_STATUS_LABEL[ms.status]}
         {ms.due_on && <> · by {shortDate(ms.due_on)}</>}
+        {ms.from_programme && <> · suggested by the programme</>}
       </p>
       {ms.done_means && (
         <p className="break-words text-muted-foreground">

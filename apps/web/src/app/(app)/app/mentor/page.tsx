@@ -63,7 +63,7 @@ async function MentorProfileLoader() {
       {received.status === "ok" && mentees.status === "ok" && (
         <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-10 sm:px-6">
           <MentorRequests initial={received.data.data} mentorships={mentees.data.data} capacity={mentees.data.capacity} />
-          {programmes.status === "ok" && <MentorProgrammes initial={programmes.data.data} />}
+          {programmes.status === "ok" && <MentorProgrammes initial={programmes.data.data} timeZone={zone.status === "ok" ? zone.data.data.time_zone : undefined} />}
           <GroupSessions
             timeZone={zone.status === "ok" ? zone.data.data.time_zone : "Africa/Lusaka"}
             mentees={mentees.data.data.filter((m) => m.role === "mentor" && m.status === "active")}

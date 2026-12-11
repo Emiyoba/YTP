@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $confirmed_at
  * @property ?Carbon $acknowledged_at
  * @property ?string $drop_reason
+ * @property ?string $template_id
  */
 class MentorshipMilestone extends Model
 {
@@ -45,7 +46,7 @@ class MentorshipMilestone extends Model
 
     public const MAX_PER_GOAL = 10;
 
-    protected $fillable = ['mentorship_id', 'goal_id', 'title', 'done_means', 'due_on', 'status', 'created_by', 'position'];
+    protected $fillable = ['mentorship_id', 'goal_id', 'title', 'done_means', 'due_on', 'status', 'created_by', 'position', 'template_id'];
 
     protected function casts(): array
     {

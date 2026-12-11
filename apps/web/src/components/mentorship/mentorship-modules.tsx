@@ -460,6 +460,7 @@ export function AssignedModules({
               <p className="break-words">
                 <span className="font-medium">{a.title}</span>
                 {a.from_organisation && " · from the organisation"}
+                {a.from_programme && " · from the programme"}
                 {a.estimated_minutes !== null && ` · about ${moduleDuration(a.estimated_minutes)}`}
                 {!a.available && " · No longer available"}
               </p>

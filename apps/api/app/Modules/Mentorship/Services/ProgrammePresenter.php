@@ -8,6 +8,7 @@ use App\Modules\Mentorship\Models\MentorshipProgrammeApplication as Application;
 use App\Modules\Mentorship\Models\MentorshipProgrammeManager as Manager;
 use App\Modules\Mentorship\Models\MentorshipProgrammeMember as Member;
 use App\Modules\Mentorship\Models\MentorshipProgrammeMentor as ProgrammeMentor;
+use App\Modules\Mentorship\Models\MentorshipProgrammeSupporter;
 use App\Modules\Mentorship\Models\MentorTopic;
 use App\Modules\Mentorship\Models\OrganisationMemberPermission as Key;
 use App\Modules\Opportunities\Models\OrganisationMember;
@@ -57,6 +58,8 @@ class ProgrammePresenter
             'waiting_for_mentor' => Member::where('programme_id', $p->id)->where('status', Member::WAITING)->count(),
             'matched' => Member::where('programme_id', $p->id)->where('status', Member::MATCHED)->count(),
             'you_manage' => $this->programmes->manages($viewer, $p),
+            // §4.4: a manager's account went with no other manager left; an administrator adds one.
+            'has_manager' => Manager::where('programme_id', $p->id)->exists(),
         ];
     }
 
@@ -134,6 +137,13 @@ class ProgrammePresenter
         return $this->card($p) + [
             'description' => $p->description, 'objectives' => $p->objectives, 'eligibility' => array_values($p->eligibility ?? []),
             'your_application' => $mine === null ? null : $this->forApplicant($mine),
+            // M7.7b (P13): supporting organisations, with their statement and sponsored places.
+            'supporters' => MentorshipProgrammeSupporter::with('organisation:id,name')->where('programme_id', $p->id)->where('status', MentorshipProgrammeSupporter::ACTIVE)
+                ->orderBy('responded_at')->get()->map(fn (MentorshipProgrammeSupporter $s) => [
+                    'name' => $s->organisation?->name, 'statement' => $s->statement, 'sponsored_places' => $s->sponsored_places,
+                ])->values(),
+            // M7.7b (§4.17): what the organisation sees of participants.
+            'transparency' => WorkPresenter::PROGRAMME_TRANSPARENCY,
         ];
     }
 

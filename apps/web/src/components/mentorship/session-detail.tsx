@@ -106,6 +106,7 @@ export function SessionDetailView({
         description={
           <>
             {s.mentorship ? <>With {s.mentorship.other} · </> : null}
+            {s.programme ? <>{s.programme.title ?? "Programme"} · </> : null}
             {sessionLabel(s)}
           </>
         }
@@ -143,9 +144,14 @@ export function SessionDetailView({
             {s.participants
               .map(
                 (p) =>
-                  `${p.you ? "You" : p.name} (${p.role === "organiser" ? "mentor" : "mentee"}${p.response === "invited" ? ", not yet confirmed" : p.response === "declined" ? ", declined" : ""})`,
+                  `${p.you ? "You" : p.name} (${p.role === "organiser" ? (s.kind === "programme" ? "organiser" : "mentor") : s.kind === "programme" ? "participant" : "mentee"}${p.response === "invited" ? ", not yet confirmed" : p.response === "declined" ? ", declined" : ""})`,
               )
               .join(", ")}
+            {s.names_hidden && (
+              <span className="block text-muted-foreground">
+                {s.attending ?? 0} people have accepted. Other participants&apos; names are not shown, and they do not see yours.
+              </span>
+            )}
           </dd>
           {s.cancellation?.reason && (
             <>
@@ -181,7 +187,7 @@ export function SessionDetailView({
                 ? "Confirm the session to see the meeting link."
                 : s.organiser_is_you
                   ? "Add the link to your online meeting below."
-                  : "Your mentor adds the meeting link before the session."}
+                  : s.kind === "programme" ? "The organiser adds the meeting link before the session." : "Your mentor adds the meeting link before the session."}
             </p>
           )}
           <p className="mt-2">
@@ -230,7 +236,7 @@ export function SessionDetailView({
                 call(
                   "respond",
                   { accept: true },
-                  "You have accepted. The meeting link shows here once the mentor adds it.",
+                  s.kind === "programme" ? "You have accepted. The meeting link shows here once the organiser adds it." : "You have accepted. The meeting link shows here once the mentor adds it.",
                 )
               }
             >
@@ -318,11 +324,11 @@ export function SessionDetailView({
                   className="min-h-11"
                   disabled={pending}
                   onClick={() =>
-                    s.kind === "group"
+                    s.kind !== "one_to_one"
                       ? call(
                           "respond",
                           { accept: false },
-                          "You will not take part in this group session.",
+                          s.kind === "group" ? "You will not take part in this group session." : "You will not take part in this session.",
                         )
                       : call(
                           "decline",
@@ -331,7 +337,7 @@ export function SessionDetailView({
                         )
                   }
                 >
-                  {s.kind === "group" ? "Decline the invitation" : "Decline this time"}
+                  {s.kind !== "one_to_one" ? "Decline the invitation" : "Decline this time"}
                 </Button>
               )}
               {s.can.includes("cancel") && (

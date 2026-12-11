@@ -183,8 +183,8 @@ class Sessions
             if (! in_array($session->status, Session::UPCOMING, true) || ! $session->starts_at->isFuture()) {
                 throw ValidationException::withMessages(['session' => 'Only a session that has not started can be cancelled.']);
             }
-            if ($session->kind === Session::GROUP && $session->organiser_id !== $user->id) {
-                throw ValidationException::withMessages(['session' => 'Only the mentor cancels a group session. You can decline it instead.']);
+            if (in_array($session->kind, Session::MANY, true) && $session->organiser_id !== $user->id) {
+                throw ValidationException::withMessages(['session' => 'Only the organiser cancels this session. You can decline it instead.']);
             }
             $this->cancelRow($session, $user, 'cancelled', $reason);
             $this->work->sessionEvent($session, $user, 'cancelled', $reason);
@@ -203,8 +203,8 @@ class Sessions
             if ($session->status !== Session::SCHEDULED || $session->ends_at->isFuture()) {
                 throw ValidationException::withMessages(['session' => 'The outcome can be recorded once the session has ended.']);
             }
-            if ($session->kind === Session::GROUP && $session->organiser_id !== $user->id) {
-                throw ValidationException::withMessages(['session' => 'The mentor records the outcome of a group session.']);
+            if (in_array($session->kind, Session::MANY, true) && $session->organiser_id !== $user->id) {
+                throw ValidationException::withMessages(['session' => 'The organiser records the outcome of this session.']);
             }
             $session->forceFill(['status' => $outcome === 'completed' ? Session::COMPLETED : Session::MISSED, 'outcome_by' => $user->id, 'outcome_at' => now()])->save();
             $this->work->sessionEvent($session, $user, $outcome);
@@ -217,7 +217,7 @@ class Sessions
     {
         return DB::transaction(function () use ($user, $sessionId, $note) {
             $session = $this->session($user, $sessionId, true);
-            if ($session->kind === Session::GROUP || ! in_array($session->status, [Session::COMPLETED, Session::MISSED], true) || $session->outcome_by === $user->id
+            if (in_array($session->kind, Session::MANY, true) || ! in_array($session->status, [Session::COMPLETED, Session::MISSED], true) || $session->outcome_by === $user->id
                 || $session->outcome_at === null || $session->outcome_at->lt(now()->subDays(Session::DISPUTE_DAYS))) {
                 throw ValidationException::withMessages(['session' => 'Only the other person can dispute the outcome, within '.Session::DISPUTE_DAYS.' days.']);
             }
@@ -339,7 +339,7 @@ class Sessions
         $future = $session->starts_at->isFuture();
         $ended = ! $session->ends_at->isFuture();
         $s = $session->status;
-        if ($session->kind === Session::GROUP) {
+        if (in_array($session->kind, Session::MANY, true)) {
             $organiser = $session->organiser_id === $viewerId;
             $open = in_array($s, Session::UPCOMING, true);
 

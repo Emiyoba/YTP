@@ -77,7 +77,7 @@ class GroupSessions
         return DB::transaction(function () use ($user, $sessionId, $accept) {
             $session = $this->sessions->session($user, $sessionId, true);
             $mine = Participant::where('session_id', $session->id)->where('user_id', $user->id)->lockForUpdate()->first();
-            if ($session->kind !== Session::GROUP || $session->organiser_id === $user->id || ! in_array($session->status, Session::UPCOMING, true)
+            if (! in_array($session->kind, Session::MANY, true) || $session->organiser_id === $user->id || ! in_array($session->status, Session::UPCOMING, true)
                 || ! $session->starts_at->isFuture() || ! in_array($mine?->response, $accept ? ['invited'] : ['invited', 'accepted'], true)) {
                 throw ValidationException::withMessages(['session' => 'This invitation cannot be answered now.']);
             }
@@ -94,7 +94,7 @@ class GroupSessions
     /** The group sessions the user organises or is invited to, newest first (removed participants excluded). @return Collection<int, Session> */
     public function forUser(User $user): Collection
     {
-        return Session::where('kind', Session::GROUP)
+        return Session::whereIn('kind', Session::MANY)
             ->whereIn('id', Participant::where('user_id', $user->id)->where('response', '<>', 'removed')->select('session_id'))
             ->where('starts_at', '>', now()->subDays(60))->orderByDesc('starts_at')->limit(50)->get();
     }

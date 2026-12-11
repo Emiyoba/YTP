@@ -289,6 +289,8 @@ class ProgrammeParticipants
                 throw ValidationException::withMessages(['offer' => 'You cannot take this participant now: your places may be full, or you are no longer in the programme.']);
             }
             $mentorship = $this->mentorships->startFromProgramme($programme, $member->mentee_id, $mentor);
+            // M7.7b (P10): the programme's resources arrive with the match, in this transaction.
+            app(ProgrammeDelivery::class)->applyTo($mentorship, $mentor);
             $member->forceFill(['status' => Member::MATCHED, 'offered_mentor_id' => null, 'offered_at' => null, 'offer_expires_at' => null, 'mentorship_id' => $mentorship->id])->save();
             $this->programmes->event($programme, 'member', $member->id, Member::OFFERED, Member::MATCHED, 'matched', $mentor);
 
@@ -486,7 +488,10 @@ class ProgrammeParticipants
         }
         $member->forceFill(['status' => $to, 'offered_mentor_id' => null, 'offered_at' => null, 'offer_expires_at' => null,
             'ended_at' => now(), 'removal_reason' => $reason ?: null])->save();
-        $this->programmes->event(Programme::findOrFail($member->programme_id), 'member', $member->id, $from, $to, $event, $actor);
+        $programme = Programme::findOrFail($member->programme_id);
+        $this->programmes->event($programme, 'member', $member->id, $from, $to, $event, $actor);
+        // M7.7b (P11): a participant who is no longer in the programme leaves its upcoming sessions.
+        app(ProgrammeSessions::class)->removePerson($programme, $member->mentee_id, $actor);
     }
 
     /** @param array<string, mixed> $fields */

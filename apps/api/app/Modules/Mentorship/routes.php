@@ -17,6 +17,7 @@ use App\Modules\Mentorship\Http\Controllers\MentorshipToolsController as Tools;
 use App\Modules\Mentorship\Http\Controllers\MentorshipWorkController as Work;
 use App\Modules\Mentorship\Http\Controllers\MentorTopicController as Topics;
 use App\Modules\Mentorship\Http\Controllers\OrganisationMentorshipController as OrgMentorship;
+use App\Modules\Mentorship\Http\Controllers\ProgrammeDeliveryController as Delivery;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -357,5 +358,46 @@ Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanct
             Route::post('programme-offers/{member}/{answer}', [Programmes::class, 'answerOffer'])->whereUuid('member')
                 ->whereIn('answer', ['accept', 'decline'])->name('programme-offers.answer');
         });
+    });
+});
+
+/*
+| M7.7b (M7_7_PLAN §4.5, D-179, P10 to P14): running a programme. Resources, suggested milestones, programme
+| sessions and supporters are changed by the programme's managers; the dashboard is for its managers (names) and
+| reporting officers or administrators (totals). Supporting organisations answer invitations and offer links on
+| their own mentorship page; the programme's content managers review the links. Programme mentors organise
+| programme sessions and adopt suggested milestones with `mentorship.mentor`.
+*/
+Route::prefix('employer/organisations/{organisation}/mentorship')->name('api.v1.employer.mentorship.')->whereUuid('organisation')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.employer.access'])->group(function () {
+        Route::get('programmes/{programme}/delivery', [Delivery::class, 'delivery'])->whereUuid('programme')->name('programmes.delivery');
+        Route::get('programmes/{programme}/dashboard', [Delivery::class, 'programmeDashboard'])->whereUuid('programme')->name('programmes.dashboard');
+        Route::get('programmes/{programme}/supporter-candidates', [Delivery::class, 'supporterCandidates'])->whereUuid('programme')->name('programmes.supporter-candidates');
+        Route::get('programme-dashboard', [Delivery::class, 'organisationDashboard'])->name('programme-dashboard');
+        Route::get('programme-contributions', [Delivery::class, 'contributions'])->name('programme-contributions.index');
+        Route::get('supported-programmes', [Delivery::class, 'supported'])->name('supported-programmes.index');
+        Route::middleware('throttle:mentorship-writes')->group(function () {
+            Route::post('programmes/{programme}/resources', [Delivery::class, 'attachResource'])->whereUuid('programme')->name('programmes.resources.store');
+            Route::delete('programmes/{programme}/resources/{resource}', [Delivery::class, 'removeResource'])->whereUuid(['programme', 'resource'])->name('programmes.resources.destroy');
+            Route::post('programmes/{programme}/milestone-templates', [Delivery::class, 'saveTemplate'])->whereUuid('programme')->name('programmes.templates.store');
+            Route::put('programmes/{programme}/milestone-templates/{template}', [Delivery::class, 'saveTemplate'])->whereUuid(['programme', 'template'])->name('programmes.templates.update');
+            Route::post('programmes/{programme}/milestone-templates/{template}/{action}', [Delivery::class, 'templateAction'])->whereUuid(['programme', 'template'])
+                ->whereIn('action', ['archive', 'up', 'down'])->name('programmes.templates.action');
+            Route::post('programmes/{programme}/sessions', [Delivery::class, 'createSession'])->whereUuid('programme')->name('programmes.sessions.store');
+            Route::post('programmes/{programme}/supporters', [Delivery::class, 'inviteSupporter'])->whereUuid('programme')->name('programmes.supporters.store');
+            Route::post('programmes/{programme}/supporters/{supporter}/end', [Delivery::class, 'endSupporter'])->whereUuid(['programme', 'supporter'])->name('programmes.supporters.end');
+            Route::post('programme-contributions/{contribution}/{decision}', [Delivery::class, 'reviewContribution'])->whereUuid('contribution')
+                ->whereIn('decision', ['accept', 'decline'])->name('programme-contributions.review');
+            Route::post('supported-programmes/{supporter}/contributions', [Delivery::class, 'contribute'])->whereUuid('supporter')->name('supported-programmes.contribute');
+            Route::post('supported-programmes/{supporter}/{answer}', [Delivery::class, 'answerSupport'])->whereUuid('supporter')
+                ->whereIn('answer', ['accept', 'decline', 'end'])->name('supported-programmes.answer');
+        });
+    });
+
+Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanctum', 'active', 'verified', 'can:mentorship.mentor'])->group(function () {
+    Route::get('programme-mentoring/{programme}/sessions', [Delivery::class, 'mentorSessions'])->whereUuid('programme')->name('programme-mentoring.sessions');
+    Route::middleware('throttle:mentorship-writes')->group(function () {
+        Route::post('programme-mentoring/{programme}/sessions', [Delivery::class, 'mentorCreateSession'])->whereUuid('programme')->name('programme-mentoring.sessions.store');
+        Route::post('goals/{goal}/milestones/adopt', [Delivery::class, 'adopt'])->whereUuid('goal')->name('milestones.adopt');
     });
 });

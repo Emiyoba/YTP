@@ -12,6 +12,7 @@ use App\Modules\Mentorship\Models\MentorshipMaterial;
 use App\Modules\Mentorship\Models\MentorshipModule;
 use App\Modules\Mentorship\Services\Mentorships;
 use App\Modules\Mentorship\Services\Programmes;
+use App\Modules\Mentorship\Services\ProgrammeSessions;
 use App\Modules\Opportunities\Models\Application;
 use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Models\OrganisationEvidence;
@@ -147,6 +148,8 @@ class AccountDeletionService
             // organisation requests offered to this person go back to the coordinators. Their own requests,
             // blocks and request history go with the account (cascade).
             app(Mentorships::class)->closeForDeletedAccount($userId, $actor);
+            // M7.7b (P11): programme sessions this person organises are cancelled for the people invited.
+            app(ProgrammeSessions::class)->cancelForOrganiser($userId, $actor);
 
             // M3.8: the person's notifications (no foreign key: Laravel's polymorphic table).
             DB::table('notifications')->where('notifiable_type', User::class)->where('notifiable_id', $userId)->delete();

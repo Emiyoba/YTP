@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { FormMessage } from "@/components/forms/form-parts";
 import { Section } from "@/components/mentorship/mentee-mentorship";
 import { SharedProfile } from "@/components/mentorship/mentor-requests";
+import { MentorProgrammeSessions, ProgrammeDeliveryPanel } from "@/components/mentorship/programme-delivery";
 import { Button } from "@/components/ui/button";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import {
@@ -380,7 +381,7 @@ function MemberCard({ base, m, canOffer, canRemove, onChange }: { base: string; 
   );
 }
 
-function ProgrammePanel({ base, initial, topics, meta, onListChange }: { base: string; initial: ProgrammeFull; topics: Topic[]; meta: ProgrammesMeta; onListChange: () => Promise<void> }) {
+function ProgrammePanel({ base, initial, topics, meta, onListChange, timeZone }: { base: string; initial: ProgrammeFull; topics: Topic[]; meta: ProgrammesMeta; onListChange: () => Promise<void>; timeZone: string }) {
   const { result, pending, errors, run } = useRun();
   const [p, setP] = useState(initial);
   const [editing, setEditing] = useState(false);
@@ -606,11 +607,13 @@ function ProgrammePanel({ base, initial, topics, meta, onListChange }: { base: s
           <p className="text-xs text-muted-foreground">Participants are matched with mentors once the programme has started.</p>
         )}
       </div>
+
+      {p.status !== "draft" && <ProgrammeDeliveryPanel base={base} programmeId={p.id} title={p.title} timeZone={timeZone} />}
     </div>
   );
 }
 
-function ProgrammeListItem({ base, row, topics, meta, onListChange }: { base: string; row: ProgrammeRow; topics: Topic[]; meta: ProgrammesMeta; onListChange: () => Promise<void> }) {
+function ProgrammeListItem({ base, row, topics, meta, onListChange, timeZone }: { base: string; row: ProgrammeRow; topics: Topic[]; meta: ProgrammesMeta; onListChange: () => Promise<void>; timeZone: string }) {
   const { result, pending, run } = useRun();
   const [full, setFull] = useState<ProgrammeFull | null>(null);
   function open() {
@@ -633,14 +636,14 @@ function ProgrammeListItem({ base, row, topics, meta, onListChange }: { base: st
           Open {row.title}
         </Button>
       ) : (
-        <ProgrammePanel base={base} initial={full} topics={topics} meta={meta} onListChange={onListChange} />
+        <ProgrammePanel base={base} initial={full} topics={topics} meta={meta} onListChange={onListChange} timeZone={timeZone} />
       )}
     </article>
   );
 }
 
 /** The organisation's programmes (P2): managers see their own; admins and coordinators see all. */
-export function OrgProgrammes({ organisationId, initial, meta, topics }: { organisationId: string; initial: ProgrammeRow[]; meta: ProgrammesMeta; topics: Topic[] }) {
+export function OrgProgrammes({ organisationId, initial, meta, topics, timeZone = "Africa/Lusaka" }: { organisationId: string; initial: ProgrammeRow[]; meta: ProgrammesMeta; topics: Topic[]; timeZone?: string }) {
   const base = `/employer/organisations/${organisationId}/mentorship/programmes`;
   const { result, pending, errors, run } = useRun();
   const [rows, setRows] = useState(initial);
@@ -681,7 +684,7 @@ export function OrgProgrammes({ organisationId, initial, meta, topics }: { organ
         <ul className="space-y-3">
           {running.map((r) => (
             <li key={r.id}>
-              <ProgrammeListItem base={base} row={r} topics={topics} meta={meta} onListChange={reload} />
+              <ProgrammeListItem base={base} row={r} topics={topics} meta={meta} onListChange={reload} timeZone={timeZone} />
             </li>
           ))}
         </ul>
@@ -692,7 +695,7 @@ export function OrgProgrammes({ organisationId, initial, meta, topics }: { organ
           <ul className="mt-2 space-y-3">
             {past.map((r) => (
               <li key={r.id}>
-                <ProgrammeListItem base={base} row={r} topics={topics} meta={meta} onListChange={reload} />
+                <ProgrammeListItem base={base} row={r} topics={topics} meta={meta} onListChange={reload} timeZone={timeZone} />
               </li>
             ))}
           </ul>
@@ -794,6 +797,21 @@ export function ProgrammeView({ initial }: { initial: ProgrammeDetail }) {
           {p.objectives && <p className="whitespace-pre-line">Objectives: {p.objectives}</p>}
           <p>{programmeDates(p)}</p>
           {p.topics.length > 0 && <p className="text-muted-foreground">{p.topics.join(", ")}</p>}
+          {(p.supporters ?? []).length > 0 && (
+            <div>
+              <p className="font-medium">Supported by</p>
+              <ul className="list-disc pl-5">
+                {(p.supporters ?? []).map((s, i) => (
+                  <li key={`${s.name}-${i}`} className="break-words">
+                    {s.name ?? "An organisation"}
+                    {s.sponsored_places ? ` (sponsors ${s.sponsored_places} places)` : ""}
+                    {s.statement ? `: ${s.statement}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {p.transparency && <p className="text-muted-foreground">{p.transparency}</p>}
           <p>{p.admission === "first_come" ? `Places are given in the order people apply${p.places_left !== null ? ` (${p.places_left} left)` : ""}.` : "The organisation reviews each application."}</p>
           {p.eligibility.length > 0 && (
             <div>
@@ -923,7 +941,7 @@ export function MyProgrammes({ initial }: { initial: MyProgrammeApplication[] })
 /* Mentors --------------------------------------------------------------------------------------- */
 
 /** Programme invitations and participants offered to the mentor (P5, P6). */
-export function MentorProgrammes({ initial }: { initial: { invitations: ProgrammeInvitation[]; offers: ProgrammeOffer[] } }) {
+export function MentorProgrammes({ initial, timeZone = "Africa/Lusaka" }: { initial: { invitations: ProgrammeInvitation[]; offers: ProgrammeOffer[] }; timeZone?: string }) {
   const { result, pending, run } = useRun();
   const [data, setData] = useState(initial);
   function answer(id: string, a: "accept" | "decline" | "leave") {
@@ -997,6 +1015,7 @@ export function MentorProgrammes({ initial }: { initial: { invitations: Programm
                   </Button>
                 )}
               </div>
+              {i.status === "active" && i.programme.status === "active" && <MentorProgrammeSessions programmeId={i.programme.id} title={i.programme.title} timeZone={timeZone} />}
             </article>
           </li>
         ))}

@@ -558,6 +558,7 @@ export function SharedMaterials({
                   <>
                     {" "}· {s.kind === "link" ? "Link" : "File"}
                     {s.from_organisation && " · from the organisation"}
+                    {s.from_programme && " · from the programme"}
                     {s.updated_at && ` · version of ${shortDate(s.updated_at)}`}
                   </>
                 ) : (

@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  *
  * @property string $id
  * @property ?string $mentorship_id
+ * @property ?string $programme_id
  * @property string $kind
  * @property ?string $organiser_id
  * @property string $title
@@ -85,6 +86,17 @@ class MentorshipSession extends Model
 
     public const GROUP = 'group';
 
+    /** A programme-wide session (M7.7b, P11): for a programme, never a mentorship; names hidden from participants. */
+    public const PROGRAMME = 'programme';
+
+    /** At most this many people in a programme session, the organiser included. */
+    public const PROGRAMME_MAX = 50;
+
+    public const PROGRAMME_MAX_UPCOMING = 10;
+
+    /** Kinds with an organiser and invitees who accept or decline (group and programme sessions). */
+    public const MANY = [self::GROUP, self::PROGRAMME];
+
     /** Group sessions (L8): 2 to 20 invited mentees; at most this many upcoming per mentor. */
     public const GROUP_MIN = 2;
 
@@ -92,7 +104,7 @@ class MentorshipSession extends Model
 
     public const GROUP_MAX_UPCOMING = 4;
 
-    protected $fillable = ['mentorship_id', 'kind', 'organiser_id', 'title', 'objectives', 'starts_at', 'duration_minutes', 'ends_at', 'status', 'booked', 'proposed_by'];
+    protected $fillable = ['mentorship_id', 'programme_id', 'kind', 'organiser_id', 'title', 'objectives', 'starts_at', 'duration_minutes', 'ends_at', 'status', 'booked', 'proposed_by'];
 
     protected function casts(): array
     {

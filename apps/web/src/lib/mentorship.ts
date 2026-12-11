@@ -318,6 +318,8 @@ export type MilestoneView = {
   acknowledged: boolean;
   drop_reason: string | null;
   suggested_by_mentee: boolean;
+  /** M7.7b: adopted from a suggested milestone of the programme. */
+  from_programme?: boolean;
   can: MilestoneAction[];
   evidence: EvidenceView[];
   can_add_evidence: boolean;
@@ -340,7 +342,9 @@ export type SessionAction = "accept" | "confirm" | "decline" | "reschedule" | "a
 export type SessionRow = {
   id: string;
   mentorship_id: string | null;
-  kind: "one_to_one" | "group";
+  kind: "one_to_one" | "group" | "programme";
+  /** M7.7b: the programme a programme session belongs to. */
+  programme_id?: string | null;
   title: string;
   starts_at: string;
   ends_at: string;
@@ -367,6 +371,10 @@ export type SessionDetail = SessionRow & {
   agenda: AgendaItem[];
   shared_notes: SharedNoteView[];
   tools: ("agenda" | "note")[];
+  /** M7.7b: in a programme session, other participants' names are hidden from all but the organiser. */
+  names_hidden?: boolean;
+  attending?: number;
+  programme?: { id: string; title: string | null } | null;
 };
 
 export type MentorshipWork = MentorshipRow & {
@@ -385,6 +393,9 @@ export type MentorshipWork = MentorshipRow & {
   materials: SharedMaterialView[];
   /** M7.6b: modules assigned in this mentorship. */
   modules: AssignedModuleView[];
+  /** M7.7b: the programme's suggested milestones (shown to the mentor) and what the organisation sees. */
+  suggested_milestones?: SuggestedMilestone[];
+  programme_transparency?: string | null;
 };
 
 export type FreeTime = { starts_at: string; ends_at: string };
@@ -574,6 +585,8 @@ export type SharedMaterialView = {
   kind: "file" | "link" | null;
   /** M7.6b: shared from the organisation the mentorship came through. */
   from_organisation?: boolean;
+  /** M7.7b: given by the programme; only its managers remove it. */
+  from_programme?: boolean;
   version: number | null;
   updated_at: string | null;
   shared_at: string;
@@ -641,6 +654,7 @@ export type AssignedModuleView = {
   objectives: string | null;
   estimated_minutes: number | null;
   from_organisation: boolean;
+  from_programme?: boolean;
   assigned_at: string;
   withdrawn: boolean;
   progress: { done: number; required: number };
@@ -846,6 +860,9 @@ export type ProgrammeDetail = ProgrammeCard & {
   eligibility: string[];
   your_application: MyProgrammeApplication | null;
   has_talent_profile: boolean;
+  /** M7.7b: supporting organisations and what the organisation sees of participants. */
+  supporters?: { name: string | null; statement: string | null; sponsored_places: number | null }[];
+  transparency?: string;
 };
 
 export type ProgrammeInvitation = {
@@ -934,3 +951,140 @@ export function myProgrammeLabel(a: Pick<MyProgrammeApplication, "status" | "par
   }
   return APPLICATION_STATUS_LABEL[a.status];
 }
+
+/* M7.7b: running a programme (M7_7_PLAN §4.3 to §4.7, D-179, P10 to P14) ------------------------------ */
+
+export type SuggestedMilestone = { id: string; title: string; done_means: string | null; suggested_week: number | null; adopted: boolean };
+
+export type ProgrammeResource = { id: string; kind: "module" | "material"; title: string; item_status: string | null; added_at: string };
+
+export type MilestoneTemplate = { id: string; title: string; done_means: string | null; suggested_week: number | null; position: number };
+
+export type ProgrammeSessionRow = {
+  id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  duration_minutes: number;
+  status: SessionStatus;
+  organiser: string | null;
+  organised_by_you: boolean;
+  invited: number;
+  attending: number;
+  you_take_part: boolean;
+};
+
+export type SessionInvitees = { participants: { member_id: string; name: string | null }[]; mentors: number };
+
+export type SupporterStatus = "invited" | "active" | "declined" | "ended";
+
+export type ProgrammeSupporterRow = {
+  id: string;
+  organisation: { id: string; name: string | null };
+  status: SupporterStatus;
+  statement: string | null;
+  sponsored_places: number | null;
+  invited_at: string;
+  responded_at: string | null;
+  ended_at: string | null;
+  ended_side: "programme" | "supporter" | null;
+};
+
+export type ProgrammeDelivery = {
+  you_manage: boolean;
+  resources: ProgrammeResource[];
+  resource_options: { modules: { id: string; title: string }[]; materials: { id: string; title: string; kind: "file" | "link" }[] } | null;
+  templates: MilestoneTemplate[];
+  sessions: ProgrammeSessionRow[];
+  session_invitees: SessionInvitees | null;
+  supporters: ProgrammeSupporterRow[];
+  limits: { resources: number; templates: number; session_people: number; upcoming_sessions: number; supporters: number; durations: number[] };
+};
+
+export type MentorProgrammeSessions = {
+  programme: { id: string; title: string; status: ProgrammeStatus };
+  sessions: ProgrammeSessionRow[];
+  session_invitees: SessionInvitees;
+  limits: { session_people: number; durations: number[] };
+};
+
+export type ContributionStatus = "submitted" | "accepted" | "declined";
+
+export type ProgrammeContribution = {
+  id: string;
+  title: string;
+  description: string | null;
+  url: string;
+  usage: string;
+  licence: string | null;
+  status: ContributionStatus;
+  review_message: string | null;
+  submitted_at: string;
+  reviewed_at: string | null;
+};
+
+export type ContributionForReview = ProgrammeContribution & { programme: { id: string; title: string | null }; supporter: string | null };
+
+export type SupportedProgramme = ProgrammeSupporterRow & {
+  programme: (ProgrammeCard & { description: string; objectives: string | null }) | null;
+  contributions: ProgrammeContribution[];
+};
+
+export type SupportedMeta = { usages: string[]; max_waiting: number };
+
+export type DashboardTotals = {
+  applications_waiting: number;
+  participants: number;
+  waiting_for_mentor: number;
+  participants_completed: number;
+  mentorships_active: number;
+  mentorships_paused: number;
+  mentorships_completed: number;
+  mentorships_quiet: number;
+  sessions_held: number;
+  sessions_missed: number;
+  milestones_achieved: number;
+  milestones_overdue: number;
+  milestones_awaiting_confirmation: number;
+  modules_completed: number;
+};
+
+export type DashboardMentorship = {
+  mentor: string;
+  mentee: string;
+  status: MentorshipRow["status"];
+  started_at: string;
+  ended_at: string | null;
+  sessions_held: number;
+  sessions_missed: number;
+  milestones_achieved: number;
+  milestones_overdue: number;
+  milestones_awaiting_confirmation: number;
+  modules_completed: number;
+  days_since_activity: number | null;
+  quiet: boolean;
+};
+
+export type ProgrammeDashboardView = DashboardTotals & {
+  programme: { id: string; title: string; status: ProgrammeStatus; places: number };
+  quiet_days: number;
+  mentorships: DashboardMentorship[];
+};
+
+export type OrganisationDashboardView = {
+  managed: ({ id: string; title: string; status: ProgrammeStatus; places: number } & DashboardTotals)[];
+  totals: (DashboardTotals & { programmes: number; programmes_running: number }) | null;
+};
+
+export const SUPPORTER_STATUS_LABEL: Record<SupporterStatus, string> = {
+  invited: "Invited",
+  active: "Supporting",
+  declined: "Declined",
+  ended: "Ended",
+};
+
+export const CONTRIBUTION_STATUS_LABEL: Record<ContributionStatus, string> = {
+  submitted: "Waiting for review",
+  accepted: "Accepted into the library",
+  declined: "Declined",
+};

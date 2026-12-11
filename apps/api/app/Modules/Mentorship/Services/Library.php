@@ -11,6 +11,7 @@ use App\Modules\Mentorship\Models\MentorshipMaterialProgress as Progress;
 use App\Modules\Mentorship\Models\MentorshipMaterialShare as Share;
 use App\Modules\Mentorship\Models\MentorshipMaterialVersion as Version;
 use App\Modules\Mentorship\Models\MentorshipModuleItem;
+use App\Modules\Mentorship\Models\MentorshipProgrammeResource;
 use App\Modules\Mentorship\Support\ContentOwner;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
@@ -140,6 +141,9 @@ class Library
             if (MentorshipModuleItem::where('material_id', $material->id)->exists()) {
                 throw ValidationException::withMessages(['material' => 'This item is used in a module, so it is kept. Archive it instead.']);
             }
+            if (MentorshipProgrammeResource::where('material_id', $material->id)->exists()) {
+                throw ValidationException::withMessages(['material' => 'This item has been part of a programme, so it is kept. Archive it instead.']);
+            }
             $ids = Version::where('material_id', $material->id)->whereNotNull('document_id')->pluck('document_id')->all();
             $material->delete();
 
@@ -218,6 +222,9 @@ class Library
         return DB::transaction(function () use ($mentor, $shareId) {
             $share = Share::whereKey($shareId)->whereIn('mentorship_id', Mentorship::where('mentor_id', $mentor->id)->select('id'))->lockForUpdate()->first();
             abort_if($share === null, 404);
+            if ($share->programme_resource_id !== null && $share->withdrawn_at === null) {
+                throw ValidationException::withMessages(['share' => 'This item comes from the programme. Only its managers can remove it.']);
+            }
             if ($share->withdrawn_at === null) {
                 $share->forceFill(['withdrawn_at' => now(), 'withdrawn_by' => $mentor->id, 'withdraw_kind' => 'withdrawn'])->save();
                 $m = Mentorship::findOrFail($share->mentorship_id);
@@ -335,6 +342,7 @@ class Library
                 'description' => $available ? $s->material->description : null,
                 'kind' => $s->material?->kind,
                 'from_organisation' => $s->material?->owner_organisation_id !== null,
+                'from_programme' => $s->programme_resource_id !== null,
                 'version' => $available ? $s->material->version : null,
                 'updated_at' => $current?->created_at?->toIso8601ZuluString(),
                 'shared_at' => $s->shared_at->toIso8601ZuluString(),
@@ -344,7 +352,7 @@ class Library
                 'can' => array_values(array_filter([
                     $available ? 'open' : null,
                     $available && ! $asMentor ? ($p?->done_at ? 'undone' : 'done') : null,
-                    $asMentor && $s->isOpen() ? 'withdraw' : null,
+                    $asMentor && $s->isOpen() && $s->programme_resource_id === null ? 'withdraw' : null,
                 ])),
             ];
         })->values()->all();

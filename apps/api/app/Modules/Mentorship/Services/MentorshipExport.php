@@ -23,11 +23,14 @@ use App\Modules\Mentorship\Models\MentorshipPrivateNote;
 use App\Modules\Mentorship\Models\MentorshipProfileView;
 use App\Modules\Mentorship\Models\MentorshipProgramme;
 use App\Modules\Mentorship\Models\MentorshipProgrammeApplication;
+use App\Modules\Mentorship\Models\MentorshipProgrammeContribution;
 use App\Modules\Mentorship\Models\MentorshipProgrammeMember;
 use App\Modules\Mentorship\Models\MentorshipProgrammeMentor;
+use App\Modules\Mentorship\Models\MentorshipProgrammeMilestoneTemplate;
 use App\Modules\Mentorship\Models\MentorshipReflection;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\MentorshipSession;
+use App\Modules\Mentorship\Models\MentorshipSessionParticipant;
 use App\Modules\Mentorship\Models\MentorshipSharedNote;
 use App\Modules\Mentorship\Models\MentorTopic;
 
@@ -159,6 +162,20 @@ class MentorshipExport
             'programmes_created' => MentorshipProgramme::with('organisation:id,name')->where('created_by', $user->id)->orderBy('created_at')->get()
                 ->map(fn (MentorshipProgramme $p) => ['title' => $p->title, 'organisation' => $p->organisation?->name, 'status' => $p->status,
                     'created_at' => $p->created_at->toIso8601ZuluString()])->all(),
+            // M7.7b (D-179): programme sessions the person was invited to or organised (never the link), the suggested
+            // milestones they wrote as a manager, and the links they offered for a supporting organisation.
+            'programme_sessions' => MentorshipSession::where('kind', MentorshipSession::PROGRAMME)
+                ->whereIn('id', MentorshipSessionParticipant::where('user_id', $user->id)->select('session_id'))->orderBy('starts_at')->get()
+                ->map(fn (MentorshipSession $s) => ['programme' => MentorshipProgramme::whereKey($s->programme_id)->value('title'), 'title' => $s->title,
+                    'starts_at' => $s->starts_at->toIso8601ZuluString(), 'status' => $s->status, 'organised_by_you' => $s->organiser_id === $user->id,
+                    'your_response' => MentorshipSessionParticipant::where('session_id', $s->id)->where('user_id', $user->id)->value('response')])->all(),
+            'programme_milestone_templates' => MentorshipProgrammeMilestoneTemplate::where('created_by', $user->id)->orderBy('created_at')->get()
+                ->map(fn (MentorshipProgrammeMilestoneTemplate $t) => ['programme' => MentorshipProgramme::whereKey($t->programme_id)->value('title'), 'title' => $t->title,
+                    'done_means' => $t->done_means, 'suggested_week' => $t->suggested_week, 'archived_at' => $t->archived_at?->toIso8601ZuluString()])->all(),
+            'programme_contributions' => MentorshipProgrammeContribution::with('organisation:id,name')->where('submitted_by', $user->id)->orderBy('created_at')->get()
+                ->map(fn (MentorshipProgrammeContribution $c) => ['programme' => MentorshipProgramme::whereKey($c->programme_id)->value('title'),
+                    'for_organisation' => $c->organisation?->name, 'title' => $c->title, 'url' => $c->url, 'status' => $c->status,
+                    'submitted_at' => $c->created_at->toIso8601ZuluString()])->all(),
             'shared_profile_views' => MentorshipProfileView::with(['viewer:id,first_name,last_name', 'organisation:id,name'])
                 ->where(fn ($q) => $q->whereIn('mentorship_request_id', MentorshipRequest::where('mentee_id', $user->id)->select('id'))
                     ->orWhereIn('programme_application_id', MentorshipProgrammeApplication::where('applicant_id', $user->id)->select('id')))->orderBy('viewed_at')->get()

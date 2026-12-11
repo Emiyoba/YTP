@@ -149,7 +149,7 @@ class SessionNotes
     /** In a group session, the other participants the viewer has a block with. @return list<string> */
     private function hiddenAuthors(User $viewer, Session $session): array
     {
-        if ($session->kind !== Session::GROUP) {
+        if (! in_array($session->kind, Session::MANY, true)) {
             return [];
         }
 

@@ -4692,3 +4692,100 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    - Compared with the fingerprint before, only the seven new empty tables and the migration count changed;
      the users and audit hashes are identical. No role sync was needed (D-181 §4).
 5. The development screens listed in D-180 §5 work against `ytp` again. M7.7a is complete.
+
+### D-184 — M7.7b built: running a programme (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Built and tested; awaiting the product owner's acceptance
+1. **Built to the approved plan** (`M7_7_PLAN.md` §4.3 to §4.7, D-179, P10 to P14), second of two parts, after
+   the product owner wrote "approve both and move to the next stage" (D-182, D-183).
+   - **Migration `2026_12_15_770610_programme_delivery`:**
+     - `mentorship_programme_resources`: programme (CASCADE), exactly one of a module or a library item
+       (check), who added and removed it and when; one open row per item; at most 30 per programme (service).
+     - `mentorship_module_assignments` and `mentorship_material_shares` gain `programme_resource_id`
+       (SET NULL); their withdraw checks allow `resource_removed`.
+     - `mentorship_sessions` gains `programme_id` (CASCADE); kind `programme` needs a programme and no
+       mentorship (`mentorship_sessions_programme_check`); cancel kind `programme_ended`.
+     - `mentorship_programme_milestone_templates` (title, what done means, suggested week 1 to 78, position,
+       archived); `mentorship_milestones.template_id` (SET NULL).
+     - `mentorship_programme_supporters` (invited, active, declined, ended; statement; sponsored places 0 to
+       500; which side ended it; one open row per organisation and programme).
+     - `mentorship_programme_contributions` (links only, `https` check; submitted, accepted, declined; review
+       message; the library item made on acceptance) and `mentorship_materials.contributed_by_organisation_id`.
+     - The programme events subject check gains resource, session, template, supporter and contribution.
+     - It inserts no rows and changes no existing row. `down()` reverses it.
+   - **Resources (P10):** a programme's managers attach published organisation modules and usable library
+     items while the programme runs; every open programme mentorship gets them, and so does each new match.
+     Mentors cannot withdraw them; removing one withdraws it everywhere (`resource_removed`). An item that has
+     been part of a programme cannot be deleted from the library (archive it instead).
+   - **Programme sessions (P11):** managers (organisation page) and programme mentors (Mentor workspace)
+     arrange online sessions for all or chosen participants, optionally with the other mentors: at most 50
+     people and 10 upcoming per programme, only while the programme is active. Participants see the organiser
+     and how many accepted, never other participants' names (author names show as "A participant"); only the
+     organiser cancels or records the outcome. Leaving or being removed from the programme leaves its
+     sessions; completing the programme cancels them (`programme_ended`); a deleted organiser's are cancelled.
+   - **Suggested milestones (P12):** managers keep up to 30, in order; the mentor of an open programme
+     mentorship sees them and adopts one into a goal (once each; due on the start date plus the suggested
+     week if still to come). H23 still holds: only the mentee confirms a milestone.
+   - **Supporters (P13):** managers search verified organisations in "supports" mode and invite them; the
+     supporter's mentorship administrator accepts with a statement (and optional sponsored places) or
+     declines; either side ends it. Active supporters are named on the programme's public page. Supporters
+     see the programme's public details only, never participants, mentors or managers. Their administrators
+     and content managers offer links (at most 10 waiting); the programme organisation's content managers
+     accept (a link item in its library, marked as contributed) or decline with a message.
+   - **Dashboard (P14):** a programme's managers see states and counts per programme mentorship with names
+     (sessions held and missed, milestones achieved, overdue and waiting, modules completed, quiet after 21
+     days); reporting officers and administrators see organisation totals without names. Every view is audited
+     (`mentorship.programme.dashboard_viewed`). It reads explicit columns only and never notes, agendas,
+     reflections, session events or module answers (checked by a query test). The organisation page loads the
+     dashboard on a click, so visiting the page writes no audit entry.
+   - **Transparency (§4.17):** the programme page and programme mentorships say what the organisation sees.
+   - **Data download** adds programme sessions, suggested milestones created and contributions submitted.
+     **Deletion:** account deletion cancels the person's organised programme sessions; organisation deletion
+     clears resource links before the cascades meet.
+2. **Web:** "Run the programme" on each published programme (Resources, Sessions, Suggested milestones,
+   Supporters, Dashboard), the organisation "Programme dashboard", "Links offered by supporters", "Programmes
+   you support", programme sessions under the mentor's programmes, "Suggested by the programme" with adoption
+   on the mentorship page, "from the programme" on items and milestones, programme sessions on the session page
+   (names hidden, "organiser" wording), and supporters on the public programme page. First data comes from the
+   server pages or a click (D-166).
+3. **Tests:**
+   - **API:** `ProgrammeDeliveryTest` (6 tests) covers resources and their withdrawal, programme sessions and
+     hidden names, adoption with H23, supporters and contributions, the dashboard's query check and audit, the
+     data download, deletion and the database guards.
+     - `m77b-prog` (1 failed): the test expected 4 dashboard audit entries; the two refused views are
+       correctly not logged (3). `m77b-prog2`: 6 passed.
+     - `m77b-full`: 1105 passed, 1 failed. The H30 code scan found `mentorship_private_notes` named in
+       `ProgrammeDashboard`'s list of tables it must never read. The list moved into the test, so the H30
+       allow-list is unchanged; `m77b-fix` (tools and delivery tests) passed 17/17. Pint clean.
+     - The identity and `ytp` fingerprint files were identical before and after every run.
+   - **Web:** lint and typecheck are clean; 348 unit tests pass; the build passes.
+   - **Browser (`ytp_e2e`):** `e2e/m7-7b-programme-delivery.spec.ts`, with axe and 44 px checks at 390 px.
+     Two runs failed on the spec's own locators (text found twice); the third passed 3/3. G7 (with `M7\.7b:`)
+     passed 28, failed 1 and did not run 1: a real regression, the group-session decline message had been
+     reworded; it is restored for group sessions, and M7.5b then passed 4/4. G1, now including `M7.7b:`, passed 39/39 (`m77b-g1`).
+     Every run ended with the API connected to `ytp`, and the `ytp` fingerprint was unchanged (`m77b-after-g1-fp.txt`); `770610` is pending on `ytp`.
+4. **Until `770610` is on `ytp`,** the development screens that read the new tables or columns fail against
+   `ytp`: every mentorship page and session page (programme fields, suggested milestones), the mentor
+   workspace and group-session lists, the library and module lists in a mentorship, the organisation
+   mentorship page's programmes, the public programme page (supporters), accepting a programme offer, ending
+   or completing a programme or a place in it, account and organisation deletion, and the data download.
+
+### D-185 — M7.7b accepted; D-085 gate 1 inspection for 770610 (product owner, 2026-12-11)
+**Date:** 2026-12-11 · **Status:** Accepted (product owner)
+1. The product owner wrote "I accept it, then run the D-085 gates for 2026_12_15_770610_programme_delivery":
+   M7.7b (D-184) is accepted. The one choice D-184 reported (the organisation dashboard loads on a click, so a
+   page visit writes no audit entry) has not been changed. M7.7b is not yet committed; the migration file's
+   sha256 is `083eba70…9181232` (`m77b-gate1-migration-sha.txt`), last commit `37d3898`.
+2. **Gate 1 (read-only, `ytp`):**
+   - Connected database `ytp`, environment `local`, no cached config (`m77b-gate1-conn.txt`).
+   - The only pending migration is `2026_12_15_770610_programme_delivery` (`m77b-gate1-pending.txt`); there are
+     58 migrations, last batch 35, and `failed_jobs` is 0.
+   - The fingerprint is identical to the one taken after the M7.7b browser runs (`m77b-gate1-ytp-fp.txt`).
+   - None of the four new tables or five new columns exist. The five checks the migration replaces
+     (`mentorship_module_assignments_withdraw_check`, `mentorship_material_shares_withdraw_check`,
+     `mentorship_sessions_kind_check`, `mentorship_sessions_cancel_check`,
+     `mentorship_programme_events_subject_check`) have their M7.6/M7.7a definitions, and
+     `mentorship_programme_events_guard` exists (`m77b-gate1-checks.txt`).
+   - There are 0 sessions, assignments, shares, milestones, materials, programmes and programme events, 1
+     organisation and 3 users, so every widened or new check holds for every row.
+3. **What the migration does:** D-184 §1. It inserts no rows and changes no existing row. No role sync is
+   needed: M7.7b changes neither `config/rbac.php` nor the seeders.

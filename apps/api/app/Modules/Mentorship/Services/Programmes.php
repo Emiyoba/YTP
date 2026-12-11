@@ -342,6 +342,7 @@ class Programmes
         $programme = Programme::findOrFail($row->programme_id);
         $this->event($programme, 'mentor', $row->id, $from, ProgrammeMentor::LEFT, 'mentor_left', $actor);
         app(ProgrammeParticipants::class)->releaseMentor($programme, $row->user_id, $actor);
+        app(ProgrammeSessions::class)->removePerson($programme, $row->user_id, $actor);
     }
 
     public function leaveAsMentor(User $mentor, string $rowId): void
@@ -374,6 +375,7 @@ class Programmes
             $programme = Programme::findOrFail($row->programme_id);
             $this->event($programme, 'mentor', $row->id, $from, ProgrammeMentor::LEFT, 'mentor_left', $actor);
             app(ProgrammeParticipants::class)->releaseMentor($programme, $userId, $actor);
+            app(ProgrammeSessions::class)->removePerson($programme, $userId, $actor);
         }
     }
 
@@ -446,6 +448,8 @@ class Programmes
     {
         $programme->forceFill(['status_note' => $note ?: null]);
         $this->move($programme, Programme::COMPLETED, 'completed', $actor, ['completed_at' => now()]);
+        // M7.7b (P11): its upcoming sessions are cancelled (`programme_ended`).
+        app(ProgrammeSessions::class)->cancelForProgramme($programme, $actor);
         app(ProgrammeParticipants::class)->endAll($programme, $actor, 'programme_completed', Member::COMPLETED);
         foreach (ProgrammeMentor::where('programme_id', $programme->id)->whereIn('status', [ProgrammeMentor::INVITED, ProgrammeMentor::ACTIVE])->lockForUpdate()->get() as $row) {
             $from = $row->status;
@@ -463,6 +467,8 @@ class Programmes
         // The mentorships stay with both people; their programme link goes now, before the organisation's
         // cascades, so the `organisation_id` and `programme_id` actions do not meet on one row.
         Mentorship::whereIn('programme_id', Programme::where('organisation_id', $organisationId)->select('id'))->update(['programme_id' => null]);
+        // M7.7b: assignments and shares lose their resource link before the resources go, for the same reason.
+        ProgrammeDelivery::clearForOrganisation($organisationId);
     }
 
     /* Internals -------------------------------------------------------------------------------- */

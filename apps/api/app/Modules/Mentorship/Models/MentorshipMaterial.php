@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?string $licence
  * @property string $status
  * @property int $version
+ * @property ?string $contributed_by_organisation_id
  */
 class MentorshipMaterial extends Model
 {
@@ -39,7 +40,7 @@ class MentorshipMaterial extends Model
 
     public const MAX_PER_OWNER = 200;
 
-    protected $fillable = ['owner_user_id', 'owner_organisation_id', 'created_by', 'kind', 'title', 'description', 'topic_id', 'usage', 'licence', 'status', 'version'];
+    protected $fillable = ['owner_user_id', 'owner_organisation_id', 'created_by', 'kind', 'title', 'description', 'topic_id', 'usage', 'licence', 'status', 'version', 'contributed_by_organisation_id'];
 
     protected function casts(): array
     {
