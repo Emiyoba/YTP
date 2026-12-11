@@ -3925,3 +3925,67 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    - **Not working:** the new mentorship, session and meeting-services pages, and the mentor's Booking
      section (hidden).
    - **Errors:** the `ytp:mentorship-sessions` job, if the scheduler runs.
+
+### D-163 — M7.5a accepted; D-085 gate 1 inspection for 770400 (product owner, 2026-12-11)
+**Date:** 2026-12-11 · **Status:** Accepted (product owner)
+1. The product owner wrote "I accept M7.5a": M7.5a (D-162, `6f18d13`) is accepted.
+2. **D-085 gate 1** (read-only):
+   - Connected database `ytp`, environment `local`, no cached config (evidence `m75a-gate1-conn.txt`).
+   - The only pending migration is `2026_12_11_770400_mentorship_sessions` (`m75a-gate1-pending.txt`).
+   - The `ytp` fingerprint is identical to the one taken after the M7.5a full API run (`m75a-full-fp-after.txt`;
+     evidence `m75a-gate1-ytp-fp.txt`, reference `m75a-gate1-ref.txt`).
+   - From `m75a-gate1-checks.txt`:
+     - `failed_jobs` is 0; there are 53 migrations, and the last batch is 30.
+     - None of the ten new tables exists, and neither do the functions `mentorship_history_guard` and
+       `mentorship_milestone_achieved_guard`.
+     - `mentor_profiles` has no `session_minutes` column.
+     - There are 0 mentor profiles, 0 availability rules, 0 mentorships, 0 mentorship requests, no Mentor
+       role holders and 3 users.
+3. **What the migration does:**
+   - It creates `mentorship_events`, `mentorship_agreements`, `mentorship_goals`, `mentorship_milestones`,
+     `mentorship_milestone_events`, `meeting_providers`, `mentor_days_off`, `mentorship_sessions`,
+     `mentorship_session_participants` and `mentorship_session_events`, with their checks, partial unique
+     indexes, the history guard and the milestone guard.
+   - It inserts **three rows** into `meeting_providers`: Google Meet (`meet.google.com`), Zoom (`zoom.us`)
+     and Microsoft Teams (`teams.microsoft.com`, `teams.live.com`).
+   - It adds `mentor_profiles.session_minutes` (default 60, check 30/45/60). With 0 mentor profiles on
+     `ytp`, no existing row gets a value.
+   - It changes no other existing table or row.
+4. **No role sync is needed:** M7.5a changes neither `config/rbac.php` nor the seeders.
+5. **Next:** the `ytp` backup (gate 2) needs its own approval. Applying `770400` then needs the gate 3
+   approval naming the file.
+
+### D-164 — ytp backup before M7.5a taken (D-085 gate 2) (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. The product owner wrote "I approve the ytp backup".
+2. Backup `ytp-before-ytp-before-m75a-20261211T030900Z.dump` (631,025 bytes, sha256 `e8a92f57…58b72023`),
+   checksum verified. The archive (database `ytp`, 960 entries, 115 tables with data) was listed
+   (`m75a-gate2-backup.txt`). The name repeats `ytp-before` because the tag passed to the backup script
+   already began with it; the content is unaffected.
+3. The `ytp` fingerprint is unchanged by the backup (`m75a-gate2-ytp-fp.txt`).
+4. Applying `2026_12_11_770400_mentorship_sessions` still needs the gate 3 approval naming the file.
+
+### D-165 — M7.5a migration applied to ytp under the D-085 gates (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. The product owner wrote "I approve that 2026_12_11_770400_mentorship_sessions be migrated" (gate 3).
+2. **Before applying:**
+   - Connected database `ytp`, environment `local`, no cached config.
+   - The only pending migration was `770400`.
+   - The fingerprint was identical to the one taken after the D-164 backup.
+   - Evidence: `m75a-gate3-conn.txt`, `m75a-gate3-pending-before.txt`, `m75a-gate3-fp-before.txt`.
+3. **Applied** with `php artisan migrate --force --path=database/migrations/2026_12_11_770400_mentorship_sessions.php`
+   as **batch 31** (580 ms). No migration is pending (`m75a-gate3-migrate.txt`, `m75a-gate3-pending-after.txt`).
+4. **After applying** (`m75a-gate3-fp-after.txt`, `m75a-gate3-checks.txt`):
+   - There are 54 migrations.
+   - The ten new tables exist. All are empty except `meeting_providers`, which holds Google Meet, Zoom and
+     Microsoft Teams, all active.
+   - The functions `mentorship_history_guard` and `mentorship_milestone_achieved_guard` exist, and the four
+     guard triggers are enabled.
+   - `mentor_profiles.session_minutes` exists, and `failed_jobs` is 0.
+   - Every other table's row count, the users hash and the audit hash are unchanged.
+   - The `ytp` schema, constraint and trigger hashes now equal those of the tested `ytp_e2e`
+     (`m75a-gate3-e2e-fp.txt`).
+   - No role sync was needed (D-163).
+5. **Rollback,** if ever needed, is the D-164 backup (`ytp-before-ytp-before-m75a-20261211T030900Z.dump`).
+6. **The development screens listed in D-162 §6 work again.** M7.5a is complete. M7.5b (migration `770410`)
+   may now be built under the approved plan (D-161, L1).
