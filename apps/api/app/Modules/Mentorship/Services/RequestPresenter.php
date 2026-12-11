@@ -5,8 +5,10 @@ namespace App\Modules\Mentorship\Services;
 use App\Models\User;
 use App\Modules\Cvs\Services\CvSnapshotBuilder;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\MentorshipMilestone;
 use App\Modules\Mentorship\Models\MentorshipProfileView;
 use App\Modules\Mentorship\Models\MentorshipRequest as Req;
+use App\Modules\Mentorship\Models\MentorshipSession;
 use App\Modules\Mentorship\Models\MentorTopic;
 use App\Modules\Opportunities\Services\Applications;
 use App\Modules\Talent\Models\TalentProfile;
@@ -140,6 +142,12 @@ class RequestPresenter
             'ended_by_you' => $mentorship->ended_at !== null ? $endedByViewer : null,
             'end_note' => $mentorship->status === Mentorship::COMPLETED ? $mentorship->end_note : null,
             'request_id' => $mentorship->request_id,
+            // M7.5a (D-161): what the lists show of the work together.
+            'next_session_at' => $mentorship->isOpen()
+                ? MentorshipSession::where('mentorship_id', $mentorship->id)->whereIn('status', MentorshipSession::FIXED)->where('starts_at', '>', now())
+                    ->orderBy('starts_at')->first(['starts_at'])?->starts_at->toIso8601ZuluString() : null,
+            'milestones_waiting' => $mentorship->isOpen()
+                ? MentorshipMilestone::where('mentorship_id', $mentorship->id)->where('status', MentorshipMilestone::MARKED_DONE)->count() : 0,
         ];
     }
 

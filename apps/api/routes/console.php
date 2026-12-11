@@ -88,3 +88,9 @@ Schedule::command('ytp:mentor-affiliations-expire')->dailyAt('04:30')->timezone(
 | go back to the coordinators.
 */
 Schedule::command('ytp:mentorship-requests-expire')->dailyAt('04:35')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();
+
+/*
+| M7.5a (L7, D-161): proposals not confirmed before they begin lapse, and each scheduled session gets one
+| reminder about 24 hours before it starts (email only, never the meeting link).
+*/
+Schedule::command('ytp:mentorship-sessions')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

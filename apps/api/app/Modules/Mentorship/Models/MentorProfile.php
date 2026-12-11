@@ -56,7 +56,7 @@ class MentorProfile extends Model
 
     public const MAX_AVAILABILITY_RULES = 14;
 
-    protected $fillable = ['user_id', 'headline', 'bio', 'experience_band', 'max_active_mentees', 'accepting_mentees', 'discoverable'];
+    protected $fillable = ['user_id', 'headline', 'bio', 'experience_band', 'max_active_mentees', 'accepting_mentees', 'discoverable', 'session_minutes'];
 
     protected $attributes = ['status' => self::DRAFT, 'max_active_mentees' => 3, 'accepting_mentees' => true, 'discoverable' => false];
 
@@ -64,6 +64,7 @@ class MentorProfile extends Model
     {
         return [
             'max_active_mentees' => 'integer',
+            'session_minutes' => 'integer',
             'accepting_mentees' => 'boolean',
             'discoverable' => 'boolean',
             'published_at' => 'datetime',
@@ -104,5 +105,11 @@ class MentorProfile extends Model
     public function availability(): HasMany
     {
         return $this->hasMany(MentorAvailabilityRule::class)->orderBy('weekday')->orderBy('starts_at');
+    }
+
+    /** @return HasMany<MentorDayOff, $this> */
+    public function daysOff(): HasMany
+    {
+        return $this->hasMany(MentorDayOff::class)->orderBy('day');
     }
 }

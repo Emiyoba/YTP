@@ -45,6 +45,11 @@ export default function AdminWorkspacePage() {
               title: "Content moderation",
               description: "Restrict exact wordings in custom entries and decide review requests from users.",
             },
+            hasPermission(user, "mentorship.settings.manage") && {
+              href: "/app/admin/mentorship/meeting-providers",
+              title: "Meeting services",
+              description: "Choose the online meeting services mentors may use for session links.",
+            },
             hasPermission(user, "talent.registry.view") && {
               href: "/app/admin/registry",
               title: "Talent registry",

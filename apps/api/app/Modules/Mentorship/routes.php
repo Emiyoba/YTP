@@ -1,12 +1,16 @@
 <?php
 
+use App\Modules\Mentorship\Http\Controllers\MeetingProviderController as MeetingProviders;
 use App\Modules\Mentorship\Http\Controllers\MenteeRequestController as MenteeRequests;
 use App\Modules\Mentorship\Http\Controllers\MentorAffiliationController as MentorAffiliations;
+use App\Modules\Mentorship\Http\Controllers\MentorBookingController as Booking;
 use App\Modules\Mentorship\Http\Controllers\MentorProfileController as Profile;
 use App\Modules\Mentorship\Http\Controllers\MentorRequestController as MentorRequests;
 use App\Modules\Mentorship\Http\Controllers\MentorshipAccountController as Account;
 use App\Modules\Mentorship\Http\Controllers\MentorshipBlockController as Blocks;
 use App\Modules\Mentorship\Http\Controllers\MentorshipDiscoveryController as Discovery;
+use App\Modules\Mentorship\Http\Controllers\MentorshipSessionController as Sessions;
+use App\Modules\Mentorship\Http\Controllers\MentorshipWorkController as Work;
 use App\Modules\Mentorship\Http\Controllers\MentorTopicController as Topics;
 use App\Modules\Mentorship\Http\Controllers\OrganisationMentorshipController as OrgMentorship;
 use Illuminate\Support\Facades\Route;
@@ -122,4 +126,50 @@ Route::prefix('employer/organisations/{organisation}/mentorship/requests')->name
             Route::post('{mentorshipRequest}/offer', [OrgMentorship::class, 'offer'])->whereUuid('mentorshipRequest')->name('offer');
             Route::post('{mentorshipRequest}/decline', [OrgMentorship::class, 'declineRequest'])->whereUuid('mentorshipRequest')->name('decline');
         });
+    });
+
+/*
+| M7.5a (M7_5_PLAN, D-161): working together. Every route checks in its service that the user is the
+| mentorship's mentor or mentee, or takes part in the session. The meeting link is returned only by the
+| session detail route, to participants who accepted (M7_PLAN §4.4).
+*/
+Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
+    Route::get('mentorships/{mentorship}', [Work::class, 'show'])->whereUuid('mentorship')->name('mentorships.show');
+    Route::get('mentorships/{mentorship}/free-times', [Sessions::class, 'freeTimes'])->whereUuid('mentorship')->name('mentorships.free-times');
+    Route::get('sessions/{session}', [Sessions::class, 'show'])->whereUuid('session')->name('sessions.show');
+    Route::get('sessions/{session}/calendar.ics', [Sessions::class, 'calendar'])->whereUuid('session')->name('sessions.calendar');
+
+    Route::middleware('throttle:mentorship-writes')->group(function () {
+        Route::post('mentorships/{mentorship}/pause', [Work::class, 'pause'])->whereUuid('mentorship')->name('mentorships.pause');
+        Route::post('mentorships/{mentorship}/resume', [Work::class, 'resume'])->whereUuid('mentorship')->name('mentorships.resume');
+        Route::post('mentorships/{mentorship}/agreements', [Work::class, 'proposeAgreement'])->whereUuid('mentorship')->name('agreements.propose');
+        Route::post('agreements/{agreement}/accept', [Work::class, 'acceptAgreement'])->whereUuid('agreement')->name('agreements.accept');
+        Route::post('agreements/{agreement}/request-changes', [Work::class, 'requestChanges'])->whereUuid('agreement')->name('agreements.request-changes');
+        Route::post('goals/{goal}/milestones', [Work::class, 'createMilestone'])->whereUuid('goal')->name('milestones.store');
+        Route::post('milestones/{milestone}/{action}', [Work::class, 'milestoneAction'])->whereUuid('milestone')
+            ->whereIn('action', ['accept-suggestion', 'start', 'mark-done', 'confirm', 'return', 'acknowledge', 'drop'])->name('milestones.action');
+
+        Route::post('mentorships/{mentorship}/sessions', [Sessions::class, 'store'])->whereUuid('mentorship')->name('sessions.store');
+        Route::post('sessions/{session}/confirm', [Sessions::class, 'confirm'])->whereUuid('session')->name('sessions.confirm');
+        Route::post('sessions/{session}/decline', [Sessions::class, 'decline'])->whereUuid('session')->name('sessions.decline');
+        Route::post('sessions/{session}/reschedule', [Sessions::class, 'reschedule'])->whereUuid('session')->name('sessions.reschedule');
+        Route::post('sessions/{session}/accept-reschedule', [Sessions::class, 'acceptReschedule'])->whereUuid('session')->name('sessions.accept-reschedule');
+        Route::post('sessions/{session}/decline-reschedule', [Sessions::class, 'declineReschedule'])->whereUuid('session')->name('sessions.decline-reschedule');
+        Route::post('sessions/{session}/cancel', [Sessions::class, 'cancel'])->whereUuid('session')->name('sessions.cancel');
+        Route::post('sessions/{session}/outcome', [Sessions::class, 'outcome'])->whereUuid('session')->name('sessions.outcome');
+        Route::post('sessions/{session}/dispute', [Sessions::class, 'dispute'])->whereUuid('session')->name('sessions.dispute');
+        Route::put('sessions/{session}/link', [Sessions::class, 'link'])->whereUuid('session')->name('sessions.link');
+    });
+
+    Route::middleware('can:mentorship.mentor')->prefix('mentor-profile/booking')->name('profile.booking.')->group(function () {
+        Route::get('/', [Booking::class, 'show'])->name('show');
+        Route::put('/', [Booking::class, 'update'])->middleware('throttle:mentorship-writes')->name('update');
+    });
+});
+
+Route::prefix('admin/mentorship/meeting-providers')->name('api.v1.admin.mentorship.meeting-providers.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.admin.access', 'can:mentorship.settings.manage'])->group(function () {
+        Route::get('/', [MeetingProviders::class, 'index'])->name('index');
+        Route::post('/', [MeetingProviders::class, 'store'])->name('store');
+        Route::put('{provider}', [MeetingProviders::class, 'update'])->whereUuid('provider')->name('update');
     });

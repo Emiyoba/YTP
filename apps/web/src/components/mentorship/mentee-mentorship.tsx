@@ -12,6 +12,7 @@ import {
   MENTORSHIP_STATUS_LABEL,
   menteeRequestLabel,
   shortDate,
+  shortDateTime,
   type BlockRow,
   type ExperienceBand,
   type MenteeRequestsPayload,
@@ -379,7 +380,7 @@ export function MyMentorships({ initial, as = "mentee" }: { initial: MentorshipR
     <Section
       id={as === "mentor" ? "mentees" : "mentorships"}
       title={as === "mentor" ? "My mentees" : "My mentorships"}
-      description="Sessions, goals and milestones come in a later update. Either of you can end a mentorship at any time."
+      description="Open a mentorship for its agreement, goals, milestones and sessions. Either of you can end a mentorship at any time."
     >
       {result && (
         <div className="mb-4">
@@ -398,7 +399,17 @@ export function MyMentorships({ initial, as = "mentee" }: { initial: MentorshipR
                   {m.organisation && <> · through {m.organisation}</>} · since {shortDate(m.started_at)}
                 </p>
                 {m.topics.length > 0 && <p className="text-muted-foreground">{m.topics.join(", ")}</p>}
+                {m.status === "paused" && <p>Paused</p>}
+                {m.next_session_at && <p>Next session: {shortDateTime(m.next_session_at)}</p>}
+                {m.milestones_waiting > 0 && (
+                  <p>
+                    {m.milestones_waiting} {m.milestones_waiting === 1 ? "milestone is" : "milestones are"} waiting for the mentee to confirm
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-3">
+                  <Link href={`/app/mentorship/m/${m.id}`} className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground">
+                    Open mentorship with {m.other}
+                  </Link>
                   <Button type="button" variant="outline" className="min-h-11" disabled={pending} onClick={() => end(m)}>
                     End mentorship with {m.other}
                   </Button>

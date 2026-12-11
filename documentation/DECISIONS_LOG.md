@@ -3805,3 +3805,123 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
      link.
    - **L8:** group sessions of 2 to 20 of the mentor's own active mentees (in M7.5b).
 3. **Next:** M7.5a is built now. Each migration reaches `ytp` only after acceptance and the D-085 gates.
+
+### D-162 — M7.5a built: agreement, milestones and online sessions (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Built; awaiting the product owner's acceptance
+1. **Built to the approved plan** (`M7_5_PLAN.md`, D-161, L1 to L8), first part (L1).
+   - **Migration `2026_12_11_770400_mentorship_sessions`** creates these tables:
+     - `mentorship_events`, `mentorship_milestone_events` and `mentorship_session_events`, append-only. A
+       shared guard lets an update only clear `actor_id` (account deletion), and lets a row be deleted only
+       once its parent row is gone;
+     - `mentorship_agreements` (versions), `mentorship_goals` and `mentorship_milestones`;
+     - `meeting_providers`, seeded with Google Meet (`meet.google.com`), Zoom (`zoom.us`) and Microsoft
+       Teams (`teams.microsoft.com`, `teams.live.com`);
+     - `mentor_days_off`, plus `mentor_profiles.session_minutes` (30, 45 or 60; default 60);
+     - `mentorship_sessions` and `mentorship_session_participants`.
+   - **Database rules:**
+     - one accepted and one open agreement per mentorship;
+     - a milestone cannot be inserted as achieved, can become achieved only when `confirmed_by` is the
+       mentee, and cannot leave achieved;
+     - a dropped milestone needs a reason;
+     - a link needs `https` and a provider;
+     - durations are 30, 45, 60 or 90 minutes;
+     - one organiser cannot have two fixed sessions starting at the same time.
+   - It has no address, location or contact columns. No role or permission changes; meeting providers use
+     the existing `mentorship.settings.manage`.
+   - **Scheduled job:** `ytp:mentorship-sessions` runs every five minutes. It handles the lapses below and
+     sends one reminder per participant about 24 hours before a session (L7).
+2. **Decisions taken while building:**
+   - **Agreements:**
+     - The mentor proposes the first version; after that either person may propose one.
+     - The proposer's acceptance is recorded with the proposal. The other person accepts it or asks for
+       changes (a status `changes_requested` was added).
+     - A new proposal withdraws an open one, except one waiting for the proposer's own answer.
+     - Goals travel in the version (one to five). On acceptance they become goal rows: goals with an id are
+       updated, new ones are created, and goals left out are dropped, never deleted.
+   - **Milestones (H23, L6):**
+     - The mentor creates milestones; the mentee may suggest one, which the mentor accepts.
+     - When the mentor marks one done, the mentee confirms it or sends it back with a comment.
+     - When the mentee marks one done, that is their confirmation, and the mentor acknowledges it.
+     - At most 10 per goal, not counting dropped ones. Each change runs under a row lock and writes history.
+   - **Free times (L3):** made from the M7.2 weekly times in the mentor's own zone, in steps of the session
+     length, 24 hours to 28 days ahead. Days off are left out, and so is any upcoming session of the mentor
+     or the mentee, including a proposed new time.
+   - **Sessions (L4, L5):**
+     - The mentee books a free time and it is scheduled at once. Either person may propose any time (24
+       hours to 90 days ahead) for the other to confirm.
+     - Booking, confirming and rescheduling lock both people's rows in id order and check for overlaps. The
+       unique index is a backstop.
+     - At most 4 upcoming sessions per mentorship.
+     - A paused mentorship arranges nothing new: no booking, proposal, confirmation or new time. Cancelling
+       is still possible.
+     - Sessions do not wait for an agreement.
+   - **Lapses:**
+     - A proposal not confirmed by its start is cancelled as "not confirmed", and the proposer is told.
+     - A request for a new time that is not answered before either time passes lapses back to the
+       scheduled time.
+   - **Outcome:**
+     - Either person records it after the end (completed or missed).
+     - Only the other person may dispute it, within 7 days.
+     - Cancelling less than 24 hours before is recorded as late.
+   - **The link (H9, L2):**
+     - The organiser (the mentor) adds or changes it. It must be `https`, with no user name in it, and its
+       host must be a listed host or a subdomain of one, on an active provider.
+     - It is shown only on the session page, and only to participants who have accepted, until the session
+       ends.
+     - Lists say only whether a link exists. History, audit, emails, the calendar file and the data download
+       never contain it.
+   - **Ending:** when a mentorship ends (by either person, a block, losing the Mentor role or a deleted
+     account), its upcoming sessions are cancelled. The other person is told only that the session was
+     cancelled.
+   - **Online-only warning:** the in-person phrase check ignores phrases that rule an in-person meeting out
+     ("never arrange to meet in person"). Without this, the default ground rules triggered it.
+   - **Coordinators:** they see no mentorship work in M7.5a; monitoring is M7.9.
+3. **API:**
+   - `GET /mentorship/mentorships/{id}`; pause and resume.
+   - Agreements: propose, accept, request changes.
+   - Milestones: create, then accept-suggestion, start, mark-done, confirm, return, acknowledge and drop.
+   - Sessions: `free-times`; book or propose; session detail; confirm, decline, reschedule, accept or
+     decline a new time, cancel, outcome, dispute; `PUT link`; `calendar.ics`.
+   - `GET`/`PUT /mentorship/mentor-profile/booking`, for session length and days off.
+   - Admin `/admin/mentorship/meeting-providers`.
+   - Mentorship lists gain `next_session_at` and `milestones_waiting`.
+   - **Calendar file:** UTC times, a stable UID, and a SEQUENCE that rises with each reschedule. It links to
+     the session page and does not contain the meeting link.
+   - **Data download:** adds agreement versions, goals, milestones and sessions, without links.
+4. **Web:**
+   - `/app/mentorship/m/{id}`: overview with pause and resume; the agreement (propose, accept, ask for
+     changes, earlier versions); goals and milestones; sessions (free times, book, propose, upcoming and
+     past).
+   - `/app/mentorship/sessions/{id}`: times in the viewer's own zone, named; the link (organiser form, join
+     link); confirm, decline, new time, cancel, outcome, dispute; and "Add to my calendar".
+   - The mentee and mentor lists link to each mentorship and show the next session and milestones waiting.
+   - The Mentor workspace gains Booking (session length and days away).
+   - Admin gains Meeting services (`/app/admin/mentorship/meeting-providers`).
+5. **Tests:**
+   - **API, full suite:** 1059 passed, 0 failed. Identity and `ytp`/`ytp_e2e` fingerprints were identical
+     before and after, and Pint is clean (`m75a-full-*`).
+   - **API, Mentorship folder:** 65 passed (`m75a-a`). That includes the new `MentorshipSessionsTest` (11)
+     and two new concurrency tests:
+     - three simultaneous bookings of one free time admit one;
+     - three simultaneous confirmations of a milestone record one.
+   - **Browser, on `ytp_e2e`:**
+
+     | Run | Result |
+     |---|---|
+     | M7.5a spec | 3 passed (`m75a-e2e-b`) |
+     | G7 with M7.5a | 12 passed (`m75a-e2e-g7b`) |
+     | G1 with M7.5a | 21 passed (`m75a-e2e-g1`) |
+
+   - **Earlier browser failure:** `m75a-e2e-g7` (1 failed). It was a mistake in the spec, which read the
+     mentor's name from `/me`, a field that endpoint does not return.
+   - **Web:** lint, type-check and unit tests (336) pass, and so does the production build
+     (`m75a-web-build.txt`).
+6. `770400` is on `ytp_test` and `ytp_e2e` only. **Until it reaches `ytp`** (after acceptance, through the
+   D-085 gates), on the development site:
+   - **Load error:** mentorship lists, because they now read sessions and milestones. That covers
+     `/app/mentorship`, the Talent Mentorship section and the mentor's My mentees.
+   - **Fail:** accepting a request, ending a mentorship, a block or role removal that ends a mentorship,
+     account deletion of someone with a mentorship, and the data download for someone with a mentorship.
+   - **Not working:** the new mentorship, session and meeting-services pages, and the mentor's Booking
+     section (hidden).
+   - **Errors:** the `ytp:mentorship-sessions` job, if the scheduler runs.

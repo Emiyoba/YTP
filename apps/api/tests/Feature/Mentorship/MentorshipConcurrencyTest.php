@@ -3,11 +3,21 @@
 namespace Tests\Feature\Mentorship;
 
 use App\Models\User;
+use App\Modules\Mentorship\Models\MentorAvailabilityRule;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\MentorshipAgreement;
+use App\Modules\Mentorship\Models\MentorshipGoal;
+use App\Modules\Mentorship\Models\MentorshipMilestone;
+use App\Modules\Mentorship\Models\MentorshipMilestoneEvent;
 use App\Modules\Mentorship\Models\MentorshipRequest;
+use App\Modules\Mentorship\Models\MentorshipSession;
 use App\Modules\Mentorship\Models\MentorTopic;
+use App\Modules\Mentorship\Services\Agreements;
+use App\Modules\Mentorship\Services\FreeTimes;
 use App\Modules\Mentorship\Services\MentorshipRequests;
+use App\Modules\Mentorship\Services\Milestones;
+use App\Modules\Mentorship\Services\Sessions;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
@@ -138,6 +148,47 @@ class MentorshipConcurrencyTest extends IdentityTestCase
         $this->assertSame(1, count(array_filter($results, fn ($r) => $r['ok'])), json_encode($results));
         $this->assertSame(1, Mentorship::where('mentor_id', $mentor->id)->where('status', 'active')->count());
         $this->assertSame(2, MentorshipRequest::where('status', 'pending')->count());
+    }
+
+    /** M7.5a (L3, D-161): two mentees booking the mentor's same free time at once; one gets it. */
+    public function test_two_bookings_of_one_free_time_admit_one(): void
+    {
+        $mentor = $this->mentor(3);
+        $profile = MentorProfile::where('user_id', $mentor->id)->firstOrFail();
+        foreach (range(1, 7) as $day) {
+            MentorAvailabilityRule::create(['mentor_profile_id' => $profile->id, 'weekday' => $day, 'starts_at' => '08:00', 'ends_at' => '20:00']);
+        }
+        $mentorships = [];
+        foreach ([$this->mentee(), $this->mentee(), $this->mentee()] as $mentee) {
+            $mentorships[] = Mentorship::create(['mentor_id' => $mentor->id, 'mentee_id' => $mentee->id, 'status' => 'active', 'started_at' => now()]);
+        }
+        $time = app(FreeTimes::class)->for($mentorships[0])[0]['starts_at']->toIso8601ZuluString();
+        $book = fn (Mentorship $m) => fn () => app(Sessions::class)->book(User::findOrFail($m->mentee_id), $m->id, ['starts_at' => $time])[0]->id;
+        $results = $this->simultaneously(array_map($book, $mentorships));
+
+        $this->assertSame(1, count(array_filter($results, fn ($r) => $r['ok'])), json_encode($results));
+        $this->assertSame(1, MentorshipSession::where('organiser_id', $mentor->id)->where('status', 'scheduled')->count());
+    }
+
+    /** M7.5a (H23): the mentee confirming a milestone twice at once records one confirmation. */
+    public function test_two_confirmations_of_a_milestone_record_one(): void
+    {
+        $mentor = $this->mentor(3);
+        $mentee = $this->mentee();
+        $m = Mentorship::create(['mentor_id' => $mentor->id, 'mentee_id' => $mentee->id, 'status' => 'active', 'started_at' => now()]);
+        $agreement = MentorshipAgreement::create(['mentorship_id' => $m->id, 'version' => 1, 'status' => 'proposed', 'frequency' => 'weekly', 'expected_months' => 1,
+            'ground_rules' => MentorshipAgreement::DEFAULT_GROUND_RULES, 'goals' => [['title' => 'First job']], 'proposed_by' => $mentor->id, 'mentor_accepted_at' => now()]);
+        app(Agreements::class)->accept(User::findOrFail($mentee->id), $agreement->id);
+        $goal = MentorshipGoal::where('mentorship_id', $m->id)->value('id');
+        $milestone = app(Milestones::class)->create(User::findOrFail($mentor->id), $goal, ['title' => 'Send applications']);
+        app(Milestones::class)->act(User::findOrFail($mentor->id), $milestone->id, 'mark-done', null);
+
+        $confirm = fn () => app(Milestones::class)->act(User::findOrFail($mentee->id), $milestone->id, 'confirm', null)->status;
+        $results = $this->simultaneously([$confirm, $confirm, $confirm]);
+
+        $this->assertSame(1, count(array_filter($results, fn ($r) => $r['ok'])), json_encode($results));
+        $this->assertSame('achieved', MentorshipMilestone::find($milestone->id)->status);
+        $this->assertSame(1, MentorshipMilestoneEvent::where('milestone_id', $milestone->id)->where('event', 'confirm')->count());
     }
 
     public function test_simultaneous_requests_to_the_same_mentor_record_one(): void

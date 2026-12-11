@@ -4,9 +4,13 @@ namespace App\Modules\Mentorship\Services;
 
 use App\Models\User;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\MentorshipAgreement;
 use App\Modules\Mentorship\Models\MentorshipBlock;
+use App\Modules\Mentorship\Models\MentorshipGoal;
+use App\Modules\Mentorship\Models\MentorshipMilestone;
 use App\Modules\Mentorship\Models\MentorshipProfileView;
 use App\Modules\Mentorship\Models\MentorshipRequest;
+use App\Modules\Mentorship\Models\MentorshipSession;
 use App\Modules\Mentorship\Models\MentorTopic;
 
 /**
@@ -46,6 +50,24 @@ class MentorshipExport
                     'organisation' => $m->organisation?->name, 'status' => $m->status,
                     'started_at' => $m->started_at->toIso8601ZuluString(), 'ended_at' => $m->ended_at?->toIso8601ZuluString(),
                     'end_note' => $m->end_note,
+                    // M7.5a (D-161): agreement versions, goals, milestones and sessions; never a meeting link.
+                    'agreements' => MentorshipAgreement::where('mentorship_id', $m->id)->orderBy('version')->get()->map(fn (MentorshipAgreement $a) => [
+                        'version' => $a->version, 'status' => $a->status, 'frequency' => $a->frequency, 'communication' => $a->communication,
+                        'expected_months' => $a->expected_months, 'ground_rules' => $a->ground_rules, 'goals' => $a->goals,
+                        'change_request' => $a->change_request, 'proposed_at' => $a->created_at->toIso8601ZuluString(),
+                    ])->all(),
+                    'goals' => MentorshipGoal::with('milestones')->where('mentorship_id', $m->id)->orderBy('position')->get()->map(fn (MentorshipGoal $g) => [
+                        'title' => $g->title, 'description' => $g->description, 'status' => $g->status,
+                        'milestones' => $g->milestones->map(fn (MentorshipMilestone $ms) => [
+                            'title' => $ms->title, 'done_means' => $ms->done_means, 'due_on' => $ms->due_on?->toDateString(), 'status' => $ms->status,
+                            'done_note' => $ms->done_note, 'confirmed_at' => $ms->confirmed_at?->toIso8601ZuluString(), 'drop_reason' => $ms->drop_reason,
+                        ])->all(),
+                    ])->all(),
+                    'sessions' => MentorshipSession::where('mentorship_id', $m->id)->orderBy('starts_at')->get()->map(fn (MentorshipSession $s) => [
+                        'title' => $s->title, 'objectives' => $s->objectives, 'starts_at' => $s->starts_at->toIso8601ZuluString(),
+                        'duration_minutes' => $s->duration_minutes, 'status' => $s->status, 'cancel_kind' => $s->cancel_kind,
+                        'cancel_reason' => $s->cancel_kind === 'mentorship_ended' ? null : $s->cancel_reason, 'dispute_note' => $s->dispute_note,
+                    ])->all(),
                 ])->all(),
             'shared_profile_views' => MentorshipProfileView::with(['viewer:id,first_name,last_name', 'organisation:id,name'])
                 ->whereIn('mentorship_request_id', MentorshipRequest::where('mentee_id', $user->id)->select('id'))->orderBy('viewed_at')->get()

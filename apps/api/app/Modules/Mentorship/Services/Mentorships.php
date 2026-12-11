@@ -5,9 +5,11 @@ namespace App\Modules\Mentorship\Services;
 use App\Models\User;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Mentorship\Models\Mentorship;
+use App\Modules\Mentorship\Models\MentorshipEvent;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Mentorships (M7.4, K1, D-156): started by an accepted request, ended by either person. Capacity counts
@@ -37,6 +39,30 @@ class Mentorships
             ->orderByRaw("CASE WHEN status IN ('active', 'paused') THEN 0 ELSE 1 END")->orderByDesc('started_at')->orderByDesc('id')->limit(100)->get();
     }
 
+    /** Either person pauses an active mentorship, or resumes a paused one (M7.5a §4.2). The other is told. */
+    public function pause(User $user, string $mentorshipId, bool $resume, ?string $note): Mentorship
+    {
+        $mentorship = DB::transaction(function () use ($user, $mentorshipId, $resume, $note) {
+            $mentorship = Mentorship::whereKey($mentorshipId)->where(fn ($q) => $q->where('mentor_id', $user->id)->orWhere('mentee_id', $user->id))
+                ->lockForUpdate()->first();
+            abort_if($mentorship === null, 404);
+            if ($mentorship->status !== ($resume ? Mentorship::PAUSED : Mentorship::ACTIVE)) {
+                throw ValidationException::withMessages(['mentorship' => $resume ? 'This mentorship is not paused.' : 'Only an active mentorship can be paused.']);
+            }
+            $before = $mentorship->status;
+            $mentorship->forceFill(['status' => $resume ? Mentorship::ACTIVE : Mentorship::PAUSED])->save();
+            app(MentorshipWork::class)->mentorshipEvent($mentorship, $user, $resume ? 'resumed' : 'paused', $note, ['from' => $before]);
+
+            return $mentorship;
+        });
+        $other = User::find($mentorship->otherId($user->id));
+        if ($other !== null) {
+            app(WorkNotices::class)->paused($mentorship, $user, $other, $resume);
+        }
+
+        return $mentorship;
+    }
+
     /** Either person ends an open mentorship (completed). */
     public function end(User $user, string $mentorshipId, ?string $note): Mentorship
     {
@@ -46,6 +72,7 @@ class Mentorships
             abort_if($mentorship === null || ! $mentorship->isOpen(), 404);
             $reason = $mentorship->mentor_id === $user->id ? 'by_mentor' : 'by_mentee';
             $this->close($mentorship, Mentorship::COMPLETED, $user, $reason, $note);
+            app(Sessions::class)->cancelForMentorship($mentorship, $user, array_filter([$mentorship->otherId($user->id)]));
 
             return $mentorship;
         });
@@ -67,6 +94,8 @@ class Mentorships
             ->lockForUpdate()->get();
         foreach ($rows as $mentorship) {
             $this->close($mentorship, Mentorship::CANCELLED, $blocker, 'blocked', null);
+            // The blocked person learns only that the sessions were cancelled (M7.5a §4.2).
+            app(Sessions::class)->cancelForMentorship($mentorship, $blocker, [$otherId]);
         }
     }
 
@@ -79,6 +108,7 @@ class Mentorships
         $ended = [];
         foreach (Mentorship::with(['mentor', 'mentee'])->where('mentor_id', $mentorId)->whereIn('status', Mentorship::OPEN)->lockForUpdate()->get() as $mentorship) {
             $this->close($mentorship, Mentorship::CANCELLED, $actor, 'role_removed', null);
+            app(Sessions::class)->cancelForMentorship($mentorship, $actor, array_filter([$mentorship->mentee_id]));
             $ended[] = $mentorship;
         }
         foreach ($ended as $mentorship) {
@@ -102,6 +132,7 @@ class Mentorships
             $this->close($mentorship, Mentorship::CANCELLED, null, 'account_deleted', null);
             $otherIsMentor = $mentorship->mentee_id === $userId;
             $other = $otherIsMentor ? $mentorship->mentor : $mentorship->mentee;
+            app(Sessions::class)->cancelForMentorship($mentorship, null, array_filter([$other?->id]));
             if ($other !== null) {
                 $others[] = [$other, $otherIsMentor];
             }
@@ -119,6 +150,7 @@ class Mentorships
             'mentor_id' => $mentorId, 'mentee_id' => $request->mentee_id, 'organisation_id' => $request->organisation_id,
             'request_id' => $request->id, 'status' => Mentorship::ACTIVE, 'started_at' => now(),
         ]);
+        MentorshipEvent::create(['mentorship_id' => $mentorship->id, 'actor_id' => $actor->id, 'event' => 'started']);
         $this->audit->record('mentorship.mentorship.started', $actor, $mentorship, metadata: [
             'mentorship_id' => $mentorship->id, 'request_id' => $request->id, 'organisation_id' => $request->organisation_id,
         ]);
@@ -130,6 +162,7 @@ class Mentorships
     {
         $before = $mentorship->status;
         $mentorship->forceFill(['status' => $status, 'ended_at' => now(), 'ended_by' => $actor?->id, 'end_reason' => $reason, 'end_note' => $note ?: null])->save();
+        MentorshipEvent::create(['mentorship_id' => $mentorship->id, 'actor_id' => $actor?->id, 'event' => 'ended', 'note' => $reason]);
         $this->audit->record('mentorship.mentorship.ended', $actor, $mentorship, ['status' => $before], ['status' => $status], [
             'mentorship_id' => $mentorship->id, 'reason' => $reason,
         ]);

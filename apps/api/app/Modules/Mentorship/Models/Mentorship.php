@@ -7,12 +7,13 @@ use App\Modules\Opportunities\Models\Organisation;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * A mentorship between a mentor and a mentee, started by an accepted request (M7.4, K1, D-156). M7.4
- * records that it exists and lets either person end it; agreements, sessions and the other tools come in
- * M7.5. A deleted account's side is set to null; the other person keeps the record.
+ * A mentorship between a mentor and a mentee, started by an accepted request (M7.4, K1, D-156). Either
+ * person can pause, resume or end it; M7.5a (D-161) adds the agreement, goals, milestones and sessions. A
+ * deleted account's side is set to null; the other person keeps the record.
  *
  * @property string $id
  * @property ?string $mentor_id
@@ -72,8 +73,38 @@ class Mentorship extends Model
         return $this->belongsTo(MentorshipRequest::class, 'request_id');
     }
 
+    /** @return HasMany<MentorshipAgreement, $this> */
+    public function agreements(): HasMany
+    {
+        return $this->hasMany(MentorshipAgreement::class)->orderByDesc('version');
+    }
+
+    /** @return HasMany<MentorshipGoal, $this> */
+    public function goals(): HasMany
+    {
+        return $this->hasMany(MentorshipGoal::class)->orderBy('position')->orderBy('created_at');
+    }
+
+    /** @return HasMany<MentorshipSession, $this> */
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(MentorshipSession::class);
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, self::OPEN, true);
+    }
+
+    /** Whether the user is the mentor or the mentee. */
+    public function involves(string $userId): bool
+    {
+        return $this->mentor_id === $userId || $this->mentee_id === $userId;
+    }
+
+    /** The other person's id, for the mentor or the mentee. */
+    public function otherId(string $userId): ?string
+    {
+        return $this->mentor_id === $userId ? $this->mentee_id : $this->mentor_id;
     }
 }

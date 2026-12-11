@@ -231,6 +231,9 @@ export type MentorshipRow = {
   ended_by_you: boolean | null;
   end_note: string | null;
   request_id: string | null;
+  /** M7.5a: the next upcoming session's start, and milestones the mentor marked done that wait for the mentee. */
+  next_session_at: string | null;
+  milestones_waiting: number;
 };
 
 export type ProfileView = { viewed_at: string; by: string; request_id: string };
@@ -274,4 +277,173 @@ export function menteeRequestLabel(r: MenteeRequest): string {
 export function shortDate(iso: string | null): string {
   if (!iso) return "";
   return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Africa/Lusaka" }).format(new Date(iso));
+}
+
+/* M7.5a (M7_5_PLAN, D-161): working together ---------------------------------------------------- */
+
+export type AgreementView = {
+  id: string;
+  version: number;
+  status: "proposed" | "changes_requested" | "accepted" | "superseded" | "withdrawn";
+  frequency: Frequency;
+  communication: string | null;
+  expected_months: 1 | 3 | 6;
+  ground_rules: string;
+  goals: { id?: string; title: string; description: string | null }[];
+  proposed_by_you: boolean;
+  you_accepted: boolean;
+  other_accepted: boolean;
+  change_request: string | null;
+  proposed_at: string;
+  can_answer: boolean;
+};
+
+export type MilestoneStatus = "suggested" | "planned" | "in_progress" | "marked_done" | "achieved" | "dropped";
+
+export type MilestoneAction = "accept-suggestion" | "start" | "mark-done" | "confirm" | "return" | "acknowledge" | "drop";
+
+export type MilestoneView = {
+  id: string;
+  goal_id: string;
+  title: string;
+  done_means: string | null;
+  due_on: string | null;
+  status: MilestoneStatus;
+  marked_done_by: "mentor" | "mentee" | null;
+  done_note: string | null;
+  confirmed_at: string | null;
+  acknowledged: boolean;
+  drop_reason: string | null;
+  suggested_by_mentee: boolean;
+  can: MilestoneAction[];
+};
+
+export type GoalView = {
+  id: string;
+  title: string;
+  description: string | null;
+  status: "active" | "dropped";
+  progress: { achieved: number; total: number };
+  milestones: MilestoneView[];
+  can_add: boolean;
+};
+
+export type SessionStatus = "proposed" | "scheduled" | "reschedule_requested" | "completed" | "missed" | "cancelled" | "disputed";
+
+export type SessionAction = "confirm" | "decline" | "reschedule" | "accept-reschedule" | "decline-reschedule" | "cancel" | "outcome" | "dispute" | "link";
+
+export type SessionRow = {
+  id: string;
+  mentorship_id: string | null;
+  kind: "one_to_one" | "group";
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  duration_minutes: number;
+  status: SessionStatus;
+  booked: boolean;
+  has_link: boolean;
+  proposed_by_you: boolean;
+  reschedule: { starts_at: string; duration_minutes: number; by_you: boolean } | null;
+  cancellation: { kind: "cancelled" | "declined" | "not_confirmed" | "mentorship_ended"; by_you: boolean; reason: string | null; late: boolean } | null;
+  outcome_by_you: boolean | null;
+  dispute_note: string | null;
+  can: SessionAction[];
+};
+
+export type SessionDetail = SessionRow & {
+  objectives: string | null;
+  meeting_link: string | null;
+  provider: string | null;
+  organiser_is_you: boolean;
+  participants: { name: string; role: "organiser" | "participant"; response: "invited" | "accepted" | "declined"; you: boolean }[];
+  mentorship: { id: string; status: MentorshipRow["status"]; other: string; role: "mentor" | "mentee" } | null;
+};
+
+export type MentorshipWork = MentorshipRow & {
+  agreement: AgreementView | null;
+  proposal: AgreementView | null;
+  agreement_history: { version: number; frequency: Frequency; expected_months: number; goals: AgreementView["goals"]; accepted_at: string | null }[];
+  goals: GoalView[];
+  upcoming: SessionRow[];
+  past: SessionRow[];
+  can: ("pause" | "resume" | "end" | "propose-agreement" | "book" | "propose-session")[];
+  session_minutes: number;
+  default_ground_rules: string;
+};
+
+export type FreeTime = { starts_at: string; ends_at: string };
+
+export const SESSION_DURATIONS = [30, 45, 60, 90] as const;
+
+export const MILESTONE_STATUS_LABEL: Record<MilestoneStatus, string> = {
+  suggested: "Suggested by the mentee",
+  planned: "Planned",
+  in_progress: "In progress",
+  marked_done: "Waiting for the mentee to confirm",
+  achieved: "Achieved",
+  dropped: "Dropped",
+};
+
+export const MILESTONE_ACTION_LABEL: Record<MilestoneAction, string> = {
+  "accept-suggestion": "Accept suggestion",
+  start: "Start",
+  "mark-done": "Mark done",
+  confirm: "Confirm achieved",
+  return: "Not yet",
+  acknowledge: "Acknowledge",
+  drop: "Drop",
+};
+
+export const SESSION_STATUS_LABEL: Record<SessionStatus, string> = {
+  proposed: "Waiting for confirmation",
+  scheduled: "Scheduled",
+  reschedule_requested: "New time proposed",
+  completed: "Took place",
+  missed: "Missed",
+  cancelled: "Cancelled",
+  disputed: "Outcome disputed",
+};
+
+/** A session's state in a few words, from the viewer's side. */
+export function sessionLabel(s: SessionRow): string {
+  if (s.status === "proposed") return s.proposed_by_you ? "Waiting for the other person to confirm" : "Waiting for you to confirm";
+  if (s.status === "reschedule_requested") return s.reschedule?.by_you ? "You asked for a new time" : "A new time is proposed to you";
+  if (s.status === "cancelled" && s.cancellation) {
+    if (s.cancellation.kind === "declined") return "Declined";
+    if (s.cancellation.kind === "not_confirmed") return "Not confirmed in time";
+    if (s.cancellation.kind === "mentorship_ended") return "Cancelled: the mentorship ended";
+    return s.cancellation.by_you ? "Cancelled by you" : "Cancelled";
+  }
+  return SESSION_STATUS_LABEL[s.status];
+}
+
+/** A date and time in the viewer's own zone, naming the zone (H20). */
+export function zonedTime(iso: string, timeZone: string): string {
+  const text = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(iso));
+  return `${text} (${timeZone.replace(/_/g, " ")})`;
+}
+
+/** The value for a datetime-local input, in the given zone. */
+export function toLocalInput(iso: string, timeZone: string): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone })
+      .formatToParts(new Date(iso))
+      .map((p) => [p.type, p.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}
+
+/** A datetime-local value read in the given zone, as UTC ISO 8601. Handles daylight saving by correcting once. */
+export function fromLocalInput(value: string, timeZone: string): string {
+  const guess = new Date(`${value}:00Z`);
+  const offset = (d: Date) => new Date(`${toLocalInput(d.toISOString(), timeZone)}:00Z`).getTime() - d.getTime();
+  let utc = new Date(guess.getTime() - offset(guess));
+  utc = new Date(guess.getTime() - offset(utc));
+  return utc.toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+/** A date and time in Africa/Lusaka, for lists that have no viewer time zone to hand. */
+export function shortDateTime(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lusaka" }).format(new Date(iso)) + " (Lusaka time)";
 }

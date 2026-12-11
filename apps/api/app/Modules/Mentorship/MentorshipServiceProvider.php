@@ -5,6 +5,7 @@ namespace App\Modules\Mentorship;
 use App\Modules\Identity\Events\RolesChanged;
 use App\Modules\Mentorship\Console\ExpireAffiliationInvitations;
 use App\Modules\Mentorship\Console\ExpireMentorshipRequests;
+use App\Modules\Mentorship\Console\MentorshipSessionTick;
 use App\Modules\Mentorship\Listeners\PauseProfileWhenMentorRoleRemoved;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class MentorshipServiceProvider extends ServiceProvider
     {
         Event::listen(RolesChanged::class, PauseProfileWhenMentorRoleRemoved::class);
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpireAffiliationInvitations::class, ExpireMentorshipRequests::class]);
+            $this->commands([ExpireAffiliationInvitations::class, ExpireMentorshipRequests::class, MentorshipSessionTick::class]);
         }
         RateLimiter::for('mentorship-writes', fn (Request $r) => Limit::perMinute(30)->by('mentorship-writes:'.$r->user()?->id));
     }
