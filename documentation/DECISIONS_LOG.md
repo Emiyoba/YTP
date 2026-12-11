@@ -4789,3 +4789,30 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
      organisation and 3 users, so every widened or new check holds for every row.
 3. **What the migration does:** D-184 §1. It inserts no rows and changes no existing row. No role sync is
    needed: M7.7b changes neither `config/rbac.php` nor the seeders.
+
+### D-186 — ytp backup before M7.7b taken (D-085 gate 2) (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. After the gate 1 report (D-185), the product owner chose "Gate 2: ytp backup", "Gate 3: apply 770610" and
+   "Commit M7.7b first". M7.7b and D-184/D-185 were committed as `69d21cc` before the backup.
+2. Backup `ytp-before-m77b-20261211T194501Z.dump` (786,879 bytes, sha256 `c45b3f89…7adb59f6`), checksum
+   verified. The archive (database `ytp`, 1255 TOC entries, 147 table data entries) was listed
+   (`m77b-gate2-backup.txt`).
+3. The `ytp` fingerprint is unchanged by the backup (`m77b-gate3-before-fp.txt`, compared with
+   `m77b-gate1-ytp-fp.txt`).
+
+### D-187 — M7.7b migration applied to ytp under the D-085 gates (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. The product owner approved applying `2026_12_15_770610_programme_delivery` to `ytp` (gate 3, D-186 §1).
+2. **Before applying:** connected database `ytp`, environment `local`, no cached config; the only pending
+   migration was `770610`; the fingerprint was identical to gate 1's (`m77b-gate3-before-fp.txt`).
+3. **Applied** with `php artisan migrate --path=database/migrations/2026_12_15_770610_programme_delivery.php`
+   as **batch 36** (141 ms). No migration is pending (`m77b-gate3-migrate.txt`, `m77b-gate3-pending-after.txt`).
+4. **After applying** (`m77b-gate3-after-fp.txt`, `m77b-gate3-checks-after.txt`):
+   - There are 59 migrations, and `failed_jobs` is 0.
+   - The four new tables exist and are empty; the five new columns exist; the five replaced checks carry
+     the new values (`resource_removed`, `programme`, `programme_ended`, and the five new event subjects);
+     `mentorship_sessions_programme_check` exists; `mentorship_programme_events_guard` is unchanged.
+   - Compared with the fingerprint before, only the four new empty tables, the schema hashes and the
+     migration count changed; the users and audit hashes and the triggers are identical. No role sync was
+     needed (D-185 §3).
+5. The development screens listed in D-184 §4 work against `ytp` again. M7.7b and M7.7 are complete.
