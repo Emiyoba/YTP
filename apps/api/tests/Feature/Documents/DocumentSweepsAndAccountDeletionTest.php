@@ -62,6 +62,7 @@ class DocumentSweepsAndAccountDeletionTest extends DocumentsTestCase
         [$refused, $throws, $removable] = array_map(fn (string $n) => "users/{$owner->id}/documents/0190a3a2-0000-7000-8000-00000000000{$n}", ['1', '2', '3']);
         $disk = Mockery::mock(Filesystem::class);
         $disk->shouldReceive('allFiles')->with('users')->andReturn([$refused, $throws, $removable]);
+        $disk->shouldReceive('allFiles')->with('organisations')->andReturn([]);
         $disk->shouldReceive('lastModified')->andReturn(now()->subHours(2)->getTimestamp());
         $disk->shouldReceive('delete')->with($refused)->once()->andReturn(false);
         $disk->shouldReceive('delete')->with($throws)->once()->andThrow(new \RuntimeException("storage down for {$throws}"));

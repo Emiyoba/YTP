@@ -15,6 +15,10 @@ use App\Modules\Mentorship\Models\MentorshipMaterialShare;
 use App\Modules\Mentorship\Models\MentorshipMaterialVersion;
 use App\Modules\Mentorship\Models\MentorshipMilestone;
 use App\Modules\Mentorship\Models\MentorshipMilestoneEvidence;
+use App\Modules\Mentorship\Models\MentorshipModule;
+use App\Modules\Mentorship\Models\MentorshipModuleAssignment;
+use App\Modules\Mentorship\Models\MentorshipModuleItem;
+use App\Modules\Mentorship\Models\MentorshipModuleItemProgress;
 use App\Modules\Mentorship\Models\MentorshipPrivateNote;
 use App\Modules\Mentorship\Models\MentorshipProfileView;
 use App\Modules\Mentorship\Models\MentorshipReflection;
@@ -101,6 +105,17 @@ class MentorshipExport
                             'milestone_id' => $e->milestone_id, 'label' => $e->label, 'kind' => $e->url !== null ? 'link' : 'file', 'url' => $e->url,
                             'added_at' => $e->created_at->toIso8601ZuluString(), 'removed_at' => $e->removed_at?->toIso8601ZuluString(),
                         ])->all(),
+                    // M7.6b (D-170): modules assigned in this mentorship and the person's own progress and answers.
+                    'modules_assigned' => MentorshipModuleAssignment::with('module')->where('mentorship_id', $m->id)->orderBy('assigned_at')->get()
+                        ->map(fn (MentorshipModuleAssignment $a) => [
+                            'title' => $a->module?->title, 'assigned_at' => $a->assigned_at->toIso8601ZuluString(),
+                            'ended_at' => $a->withdrawn_at?->toIso8601ZuluString(), 'ended_because' => $a->withdraw_kind,
+                            'my_progress' => MentorshipModuleItemProgress::where('assignment_id', $a->id)->where('mentee_id', $user->id)->get()
+                                ->map(fn (MentorshipModuleItemProgress $p) => [
+                                    'item' => MentorshipModuleItem::whereKey($p->item_id)->value('title'),
+                                    'done_at' => $p->done_at?->toIso8601ZuluString(), 'answer' => $p->answer, 'answer_shared' => $p->answer_shared,
+                                ])->values()->all(),
+                        ])->all(),
                 ])->all(),
             // M7.6a (D-170): the person's own library (details and versions, not file contents).
             'library' => MentorshipMaterial::where('owner_user_id', $user->id)->orderBy('created_at')->get()->map(fn (MentorshipMaterial $mat) => [
@@ -111,6 +126,14 @@ class MentorshipExport
                         'version' => $v->version, 'url' => $v->url, 'file_name' => $v->document?->original_name, 'note' => $v->note,
                         'created_at' => $v->created_at?->toIso8601ZuluString(),
                     ])->all(),
+            ])->all(),
+            // M7.6b (D-170): the person's own modules and their items.
+            'modules' => MentorshipModule::where('owner_user_id', $user->id)->orderBy('created_at')->get()->map(fn (MentorshipModule $mod) => [
+                'title' => $mod->title, 'description' => $mod->description, 'objectives' => $mod->objectives, 'estimated_minutes' => $mod->estimated_minutes,
+                'status' => $mod->status, 'revision' => $mod->revision, 'created_at' => $mod->created_at->toIso8601ZuluString(),
+                'items' => MentorshipModuleItem::where('module_id', $mod->id)->orderBy('position')->get()->map(fn (MentorshipModuleItem $i) => [
+                    'kind' => $i->kind, 'title' => $i->title, 'body' => $i->body, 'required' => $i->required, 'archived_at' => $i->archived_at?->toIso8601ZuluString(),
+                ])->all(),
             ])->all(),
             'shared_profile_views' => MentorshipProfileView::with(['viewer:id,first_name,last_name', 'organisation:id,name'])
                 ->whereIn('mentorship_request_id', MentorshipRequest::where('mentee_id', $user->id)->select('id'))->orderBy('viewed_at')->get()

@@ -8,6 +8,8 @@ use App\Modules\Cvs\Models\Cv;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\TalentEvidence;
 use App\Modules\Documents\Services\DocumentService;
+use App\Modules\Mentorship\Models\MentorshipMaterial;
+use App\Modules\Mentorship\Models\MentorshipModule;
 use App\Modules\Mentorship\Services\Mentorships;
 use App\Modules\Opportunities\Models\Application;
 use App\Modules\Opportunities\Models\Organisation;
@@ -59,6 +61,7 @@ class AccountDeletionService
             // organisation goes with the account. Their other memberships go by cascade.
             $organisationsDeleted = 0;
             $orphanEvidence = [];
+            $organisationFiles = [];
             foreach (OrganisationMember::where('user_id', $userId)->where('role', OrganisationMember::OWNER)->pluck('organisation_id') as $organisationId) {
                 Organisation::whereKey($organisationId)->lockForUpdate()->first();
                 if (OrganisationMember::where('organisation_id', $organisationId)->where('role', OrganisationMember::OWNER)->where('user_id', '<>', $userId)->exists()) {
@@ -74,6 +77,10 @@ class AccountDeletionService
                     // Evidence files uploaded by former members go with the organisation (M3.2).
                     $orphanEvidence = array_merge($orphanEvidence, OrganisationEvidence::where('organisation_id', $organisationId)
                         ->whereHas('document', fn ($q) => $q->where('user_id', '<>', $userId))->pluck('document_id')->all());
+                    // M7.6b: its own mentorship library files become tombstones first (RESTRICT key).
+                    $organisationFiles += $this->documents->tombstoneForOrganisation($organisationId);
+                    MentorshipModule::where('owner_organisation_id', $organisationId)->delete();
+                    MentorshipMaterial::where('owner_organisation_id', $organisationId)->delete();
                     Organisation::whereKey($organisationId)->delete();
                     $organisationsDeleted++;
                     $this->audit->record('organisation.deleted', $actor, null, metadata: ['organisation_id' => $organisationId, 'cause' => 'account_deleted']);
@@ -84,7 +91,7 @@ class AccountDeletionService
             // remove the stored files after commit. The documents.user_id foreign key is
             // RESTRICT, so the account cannot be deleted while any document still names it.
             $documents = Document::where('user_id', $userId)->lockForUpdate()->get(['id', 'storage_key']);
-            $storageKeys = $documents->pluck('storage_key', 'id')->filter()->all();
+            $storageKeys = $documents->pluck('storage_key', 'id')->filter()->all() + $organisationFiles;
             // CVs first (Stage 7): their versions and the primary pointer go with them (cascade), and
             // uploaded versions refer to CV files that are turned into tombstones below.
             $cvsDeleted = Cv::where('user_id', $userId)->delete();
@@ -140,6 +147,12 @@ class AccountDeletionService
 
             // M3.8: the person's notifications (no foreign key: Laravel's polymorphic table).
             DB::table('notifications')->where('notifiable_type', User::class)->where('notifiable_id', $userId)->delete();
+
+            // M7.6a, M7.6b: the person's own modules, then their own library items, go before the account.
+            // Left to the cascade, the SET NULL keys to this person (created_by, actor_id) fire in the same
+            // statement and check versions against materials already removed. Files were tombstoned above.
+            MentorshipModule::where('owner_user_id', $userId)->delete();
+            MentorshipMaterial::where('owner_user_id', $userId)->delete();
 
             // Authorise exactly this one deletion, then withdraw the authorisation.
             DB::selectOne("SELECT set_config('ytp.account_deletion', ?, true)", [(string) $userId]);

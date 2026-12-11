@@ -49,6 +49,7 @@ return [
     ],
     'max_file_bytes' => 5 * 1024 * 1024,      // 5 MB per file (D-039)
     'quota_bytes' => 50 * 1024 * 1024,        // 50 MB per user: pending, clean and failed (D-088)
+    'organisation_quota_bytes' => 200 * 1024 * 1024, // 200 MB per organisation mentorship library (M7.6b, N4)
     'uploads_per_minute' => 10,
     'manual_retries_per_day' => 3,
     'download_link_minutes' => 5,             // D-040, M2_PLAN §2

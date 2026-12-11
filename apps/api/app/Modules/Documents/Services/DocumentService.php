@@ -7,6 +7,7 @@ use App\Modules\Audit\AuditLogger;
 use App\Modules\Documents\Jobs\ScanDocument;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Support\FileInspector;
+use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Services\Applications;
 use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -83,6 +84,90 @@ class DocumentService
             return $document;
         });
 
+        return $this->storeAndScan($user, $document, $path, $key, $size, $type['mime']);
+    }
+
+    /**
+     * M7.6b (N2, N4): an upload owned by an organisation, for its mentorship library. The organisation's own
+     * quota (200 MB, a setting) is checked under the organisation's lock; the uploader is recorded. Organisation
+     * files survive the uploader's account deletion.
+     *
+     * @param  array{extension: string, mime: string}  $type  from FileInspector::detect()
+     */
+    public function uploadForOrganisation(Organisation $organisation, User $uploader, UploadedFile $file, array $type): Document
+    {
+        $size = (int) $file->getSize();
+        $path = (string) $file->getRealPath();
+        $id = (string) Str::uuid7();
+        $key = "organisations/{$organisation->id}/documents/{$id}";
+        $sha256 = hash_file('sha256', $path);
+
+        $document = DB::transaction(function () use ($organisation, $uploader, $file, $type, $size, $sha256, $id, $key) {
+            // Serialise this organisation's uploads, quota checks and deletion.
+            Organisation::whereKey($organisation->id)->lockForUpdate()->firstOrFail();
+            if ($this->organisationUsed($organisation->id) + $size > (int) config('documents.organisation_quota_bytes')) {
+                throw ValidationException::withMessages([
+                    'file' => 'This file would take the organisation over its 200 MB of library storage. Delete or replace a file to make room.',
+                ]);
+            }
+
+            $document = new Document;
+            $document->forceFill([
+                'id' => $id,
+                'user_id' => null,
+                'organisation_id' => $organisation->id,
+                'uploaded_by' => $uploader->id,
+                'purpose' => 'mentorship',
+                'original_name' => FileInspector::cleanName((string) $file->getClientOriginalName(), $type['extension']),
+                'extension' => $type['extension'],
+                'mime_type' => $type['mime'],
+                'size_bytes' => $size,
+                'sha256' => $sha256,
+                'storage_key' => $key,
+                'scan_status' => Document::PENDING,
+            ])->save();
+
+            return $document;
+        });
+
+        return $this->storeAndScan($uploader, $document, $path, $key, $size, $type['mime']);
+    }
+
+    /** @return array{used_bytes: int, limit_bytes: int} */
+    public function organisationQuota(string $organisationId): array
+    {
+        return ['used_bytes' => $this->organisationUsed($organisationId), 'limit_bytes' => (int) config('documents.organisation_quota_bytes')];
+    }
+
+    /**
+     * Before an organisation is deleted (M7.6b): its own documents become tombstones without a name or hash,
+     * so the RESTRICT foreign key lets the organisation go. Returns the storage keys to remove after commit.
+     *
+     * @return array<string, string> document id => storage key
+     */
+    public function tombstoneForOrganisation(string $organisationId): array
+    {
+        $rows = Document::where('organisation_id', $organisationId)->lockForUpdate()->get(['id', 'storage_key']);
+        if ($rows->isNotEmpty()) {
+            Document::where('organisation_id', $organisationId)->update([
+                'organisation_id' => null, 'original_name' => null, 'sha256' => null, 'storage_key' => null,
+                'deleted_at' => DB::raw('COALESCE(deleted_at, NOW())'), 'updated_at' => now(),
+            ]);
+        }
+
+        return $rows->pluck('storage_key', 'id')->filter()->all();
+    }
+
+    private function organisationUsed(string $organisationId): int
+    {
+        return (int) Document::where('organisation_id', $organisationId)->whereNull('deleted_at')
+            ->whereIn('scan_status', [Document::PENDING, Document::CLEAN, Document::FAILED])->sum('size_bytes');
+    }
+
+    /** Stores the reserved file, then queues its scan. Nothing over quota ever reaches this point. */
+    private function storeAndScan(User $user, Document $document, string $path, string $key, int $size, string $mime): Document
+    {
+        $id = $document->id;
         try {
             $stream = fopen($path, 'rb');
             $stored = Storage::disk(config('documents.disk'))->writeStream($key, $stream, ['ContentType' => 'application/octet-stream']);
@@ -110,9 +195,9 @@ class DocumentService
             report($e);
         }
         try {
-            $this->audit->record('document.uploaded', $user, $document, metadata: [
-                'document_id' => $id, 'size_bytes' => $size, 'mime_type' => $type['mime'],
-            ]);
+            $this->audit->record('document.uploaded', $user, $document, metadata: array_filter([
+                'document_id' => $id, 'size_bytes' => $size, 'mime_type' => $mime, 'organisation_id' => $document->organisation_id,
+            ], fn ($v) => $v !== null));
         } catch (Throwable $e) {
             report($e);
         }

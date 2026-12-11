@@ -4,11 +4,15 @@ namespace App\Modules\Mentorship\Services;
 
 use App\Models\User;
 use App\Modules\Documents\Models\Document;
+use App\Modules\Mentorship\Models\MentorAffiliation;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipMaterial as Material;
 use App\Modules\Mentorship\Models\MentorshipMaterialProgress as Progress;
 use App\Modules\Mentorship\Models\MentorshipMaterialShare as Share;
 use App\Modules\Mentorship\Models\MentorshipMaterialVersion as Version;
+use App\Modules\Mentorship\Models\MentorshipModuleItem;
+use App\Modules\Mentorship\Support\ContentOwner;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -16,10 +20,12 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * A mentor's personal library (M7.6a, M7_6_PLAN §4.2, D-170). The mentor adds files and links with a usage
- * declaration, replaces them with new versions, archives them, and shares them only with mentees in their
- * own active or paused mentorships (N5). Access ends when a share is withdrawn or the mentorship ends (N6).
- * The mentor sees when the mentee first opened an item and marked it done (N12).
+ * Mentorship libraries (M7_6_PLAN §4.2, §4.3, D-170): a mentor's personal library (M7.6a) and, from M7.6b, an
+ * organisation's library kept by its content managers (N2). Items are files or links with a usage
+ * declaration, replaced by new versions, archived and restored. Mentors share their own items, and an
+ * affiliated mentor shares the organisation's active items in mentorships that came through it (N5, N9).
+ * Access ends when a share is withdrawn or the mentorship ends (N6). The mentor sees when the mentee first
+ * opened an item and marked it done (N12).
  */
 class Library
 {
@@ -30,14 +36,14 @@ class Library
     ) {}
 
     /** @return Collection<int, Material> */
-    public function list(User $owner): Collection
+    public function list(ContentOwner $owner): Collection
     {
-        return Material::where('owner_user_id', $owner->id)->orderByRaw("status = 'archived'")->orderByDesc('updated_at')->get();
+        return $owner->scope(Material::query())->orderByRaw("status = 'archived'")->orderByDesc('updated_at')->get();
     }
 
-    public function own(User $owner, string $materialId, bool $lock = false): Material
+    public function own(ContentOwner $owner, string $materialId, bool $lock = false): Material
     {
-        $query = Material::whereKey($materialId)->where('owner_user_id', $owner->id);
+        $query = $owner->scope(Material::whereKey($materialId));
         $material = ($lock ? $query->lockForUpdate() : $query)->first();
         abort_if($material === null, 404);
 
@@ -50,27 +56,27 @@ class Library
      * @param  array{kind: string, title: string, description?: ?string, topic_id?: ?string, usage: string, licence?: ?string, url?: ?string}  $data
      * @return array{0: Material, 1: ?string}
      */
-    public function create(User $owner, array $data, ?UploadedFile $file): array
+    public function create(ContentOwner $owner, array $data, ?UploadedFile $file): array
     {
-        if (Material::where('owner_user_id', $owner->id)->count() >= Material::MAX_PER_OWNER) {
-            throw ValidationException::withMessages(['title' => 'Your library can hold at most '.Material::MAX_PER_OWNER.' items. Delete or archive some first.']);
+        if ($owner->scope(Material::query())->count() >= Material::MAX_PER_OWNER) {
+            throw ValidationException::withMessages(['title' => 'A library can hold at most '.Material::MAX_PER_OWNER.' items. Delete or archive some first.']);
         }
         [$document, $url] = $this->source($owner, $data['kind'], $file, $data['url'] ?? null);
         try {
             $material = DB::transaction(function () use ($owner, $data, $document, $url) {
-                $material = Material::create([
-                    'owner_user_id' => $owner->id, 'kind' => $data['kind'], 'title' => trim($data['title']),
+                $material = Material::create($owner->columns() + [
+                    'kind' => $data['kind'], 'title' => trim($data['title']),
                     'description' => $data['description'] ?? null, 'topic_id' => $data['topic_id'] ?? null,
                     'usage' => $data['usage'], 'licence' => $data['usage'] === 'open_licence' ? trim((string) ($data['licence'] ?? '')) : null,
                     'status' => Material::ACTIVE, 'version' => 1,
                 ]);
-                Version::create(['material_id' => $material->id, 'version' => 1, 'document_id' => $document?->id, 'url' => $url, 'actor_id' => $owner->id]);
+                Version::create(['material_id' => $material->id, 'version' => 1, 'document_id' => $document?->id, 'url' => $url, 'actor_id' => $owner->actor->id]);
 
                 return $material;
             });
         } catch (Throwable $e) {
             if ($document !== null) {
-                $this->files->discard($owner, $document);
+                $this->files->discard($owner->actor, $document);
             }
             throw $e;
         }
@@ -79,7 +85,7 @@ class Library
     }
 
     /** @param array{title: string, description?: ?string, topic_id?: ?string, usage: string, licence?: ?string} $data @return array{0: Material, 1: ?string} */
-    public function update(User $owner, string $materialId, array $data): array
+    public function update(ContentOwner $owner, string $materialId, array $data): array
     {
         $material = $this->own($owner, $materialId);
         $material->forceFill([
@@ -90,8 +96,8 @@ class Library
         return [$material, $this->work->onlineOnlyWarning($data['title'], $data['description'] ?? null)];
     }
 
-    /** Replaces the file or link; earlier versions are kept, and shares serve the new one. */
-    public function addVersion(User $owner, string $materialId, ?UploadedFile $file, ?string $url, ?string $note): Material
+    /** Replaces the file or link; earlier versions are kept, and shares and modules serve the new one. */
+    public function addVersion(ContentOwner $owner, string $materialId, ?UploadedFile $file, ?string $url, ?string $note): Material
     {
         $kind = $this->own($owner, $materialId)->kind;
         [$document, $link] = $this->source($owner, $kind, $file, $url);
@@ -102,20 +108,20 @@ class Library
                     throw ValidationException::withMessages(['material' => 'Restore this item before replacing it.']);
                 }
                 $next = $material->version + 1;
-                Version::create(['material_id' => $material->id, 'version' => $next, 'document_id' => $document?->id, 'url' => $link, 'note' => $note, 'actor_id' => $owner->id]);
+                Version::create(['material_id' => $material->id, 'version' => $next, 'document_id' => $document?->id, 'url' => $link, 'note' => $note, 'actor_id' => $owner->actor->id]);
                 $material->forceFill(['version' => $next])->save();
 
                 return $material;
             });
         } catch (Throwable $e) {
             if ($document !== null) {
-                $this->files->discard($owner, $document);
+                $this->files->discard($owner->actor, $document);
             }
             throw $e;
         }
     }
 
-    public function setArchived(User $owner, string $materialId, bool $archived): Material
+    public function setArchived(ContentOwner $owner, string $materialId, bool $archived): Material
     {
         $material = $this->own($owner, $materialId);
         $material->forceFill(['status' => $archived ? Material::ARCHIVED : Material::ACTIVE])->save();
@@ -123,13 +129,16 @@ class Library
         return $material;
     }
 
-    /** Only an item that was never shared can be deleted; its files become tombstones. */
-    public function delete(User $owner, string $materialId): void
+    /** Only an item never shared and not used by a module can be deleted; its files become tombstones. */
+    public function delete(ContentOwner $owner, string $materialId): void
     {
         $documents = DB::transaction(function () use ($owner, $materialId) {
             $material = $this->own($owner, $materialId, true);
             if (Share::where('material_id', $material->id)->exists()) {
                 throw ValidationException::withMessages(['material' => 'This item has been shared, so it is kept. Archive it instead.']);
+            }
+            if (MentorshipModuleItem::where('material_id', $material->id)->exists()) {
+                throw ValidationException::withMessages(['material' => 'This item is used in a module, so it is kept. Archive it instead.']);
             }
             $ids = Version::where('material_id', $material->id)->whereNotNull('document_id')->pluck('document_id')->all();
             $material->delete();
@@ -137,56 +146,82 @@ class Library
             return Document::whereIn('id', $ids)->whereNull('deleted_at')->get();
         });
         foreach ($documents as $document) {
-            $this->files->discard($owner, $document);
+            $this->files->discard($owner->actor, $document);
         }
     }
 
-    /** @param list<string> $mentorshipIds @return Collection<int, Share> */
-    public function share(User $owner, string $materialId, array $mentorshipIds): Collection
+    /**
+     * An item this mentor may share, or 404: their own, or (N9) an active item of an organisation they hold an
+     * active affiliation with.
+     */
+    public function shareable(User $mentor, string $materialId, bool $lock = false): Material
     {
-        [$created, $material] = DB::transaction(function () use ($owner, $materialId, $mentorshipIds) {
-            $material = $this->own($owner, $materialId, true);
+        $query = Material::whereKey($materialId)->where(fn ($q) => $q->where('owner_user_id', $mentor->id)
+            ->orWhereIn('owner_organisation_id', self::affiliatedOrganisations($mentor->id)));
+        $material = ($lock ? $query->lockForUpdate() : $query)->first();
+        abort_if($material === null, 404);
+
+        return $material;
+    }
+
+    /** The organisations the mentor holds an active affiliation with (a subquery). */
+    public static function affiliatedOrganisations(string $mentorId): Builder
+    {
+        return MentorAffiliation::where('user_id', $mentorId)->where('status', MentorAffiliation::ACTIVE)->select('organisation_id');
+    }
+
+    /** @param list<string> $mentorshipIds @return Collection<int, Share> */
+    public function share(User $mentor, string $materialId, array $mentorshipIds): Collection
+    {
+        [$created, $material] = DB::transaction(function () use ($mentor, $materialId, $mentorshipIds) {
+            $material = $this->shareable($mentor, $materialId, true);
             if ($material->status !== Material::ACTIVE) {
                 throw ValidationException::withMessages(['material' => 'Restore this item before sharing it.']);
             }
             if ($material->kind === Material::FILE && ! $material->current()?->document?->isUsable()) {
                 throw ValidationException::withMessages(['material' => 'This file can be shared once its security check has passed.']);
             }
-            $mentorships = Mentorship::with('mentee')->whereIn('id', array_values(array_unique($mentorshipIds)))->where('mentor_id', $owner->id)
-                ->whereIn('status', Mentorship::OPEN)->whereNotNull('mentee_id')->lockForUpdate()->get();
-            if ($mentorships->count() !== count(array_unique($mentorshipIds))) {
-                throw ValidationException::withMessages(['mentorship_ids' => 'Choose only your own active or paused mentorships.']);
+            $ids = array_values(array_unique($mentorshipIds));
+            $mentorships = Mentorship::with('mentee')->whereIn('id', $ids)->where('mentor_id', $mentor->id)
+                ->whereIn('status', Mentorship::OPEN)->whereNotNull('mentee_id')
+                // N9: an organisation's item only in mentorships that came through that organisation.
+                ->when($material->owner_organisation_id !== null, fn ($q) => $q->where('organisation_id', $material->owner_organisation_id))
+                ->lockForUpdate()->get();
+            if ($mentorships->count() !== count($ids)) {
+                throw ValidationException::withMessages(['mentorship_ids' => $material->owner_organisation_id !== null
+                    ? 'An organisation\'s materials can be shared only in your active or paused mentorships that came through that organisation.'
+                    : 'Choose only your own active or paused mentorships.']);
             }
             $created = collect();
             foreach ($mentorships as $m) {
                 if (Share::where('material_id', $material->id)->where('mentorship_id', $m->id)->whereNull('withdrawn_at')->exists()) {
                     continue;
                 }
-                $share = Share::create(['material_id' => $material->id, 'mentorship_id' => $m->id, 'shared_by' => $owner->id, 'shared_at' => now()]);
+                $share = Share::create(['material_id' => $material->id, 'mentorship_id' => $m->id, 'shared_by' => $mentor->id, 'shared_at' => now()]);
                 Progress::create(['share_id' => $share->id, 'mentee_id' => $m->mentee_id]);
-                $this->work->mentorshipEvent($m, $owner, 'material_shared', mb_substr($material->title, 0, 200), ['material_id' => $material->id]);
+                $this->work->mentorshipEvent($m, $mentor, 'material_shared', mb_substr($material->title, 0, 200), ['material_id' => $material->id]);
                 $created->push([$share, $m]);
             }
 
             return [$created, $material];
         });
         foreach ($created as [, $m]) {
-            $this->notices->materialShared($m, $material->title, $owner, $m->mentee);
+            $this->notices->materialShared($m, $material->title, $mentor, $m->mentee);
         }
 
         return $created->map(fn ($pair) => $pair[0]);
     }
 
-    /** The mentor withdraws a share; the mentee loses access at once. Returns the mentorship id. */
-    public function withdraw(User $owner, string $shareId): string
+    /** The mentor of the mentorship withdraws a share; the mentee loses access at once. Returns the mentorship id. */
+    public function withdraw(User $mentor, string $shareId): string
     {
-        return DB::transaction(function () use ($owner, $shareId) {
-            $share = Share::whereKey($shareId)->whereIn('material_id', Material::where('owner_user_id', $owner->id)->select('id'))->lockForUpdate()->first();
+        return DB::transaction(function () use ($mentor, $shareId) {
+            $share = Share::whereKey($shareId)->whereIn('mentorship_id', Mentorship::where('mentor_id', $mentor->id)->select('id'))->lockForUpdate()->first();
             abort_if($share === null, 404);
             if ($share->withdrawn_at === null) {
-                $share->forceFill(['withdrawn_at' => now(), 'withdrawn_by' => $owner->id, 'withdraw_kind' => 'withdrawn'])->save();
+                $share->forceFill(['withdrawn_at' => now(), 'withdrawn_by' => $mentor->id, 'withdraw_kind' => 'withdrawn'])->save();
                 $m = Mentorship::findOrFail($share->mentorship_id);
-                $this->work->mentorshipEvent($m, $owner, 'material_withdrawn', null, ['material_id' => $share->material_id]);
+                $this->work->mentorshipEvent($m, $mentor, 'material_withdrawn', null, ['material_id' => $share->material_id]);
             }
 
             return $share->mentorship_id;
@@ -212,13 +247,20 @@ class Library
         if ($mentorship->mentee_id === $user->id) {
             Progress::where('share_id', $share->id)->whereNull('first_opened_at')->update(['first_opened_at' => now(), 'updated_at' => now()]);
         }
+
+        return $this->openCurrent($user, $material, 'material');
+    }
+
+    /** @return array{url: string, expires_at: ?string} */
+    public function openCurrent(User $user, Material $material, string $why): array
+    {
         $current = $material->current();
         if ($material->kind === Material::LINK) {
             return ['url' => (string) $current?->url, 'expires_at' => null];
         }
         abort_if($current?->document === null, 404);
 
-        return $this->files->link($user, $current->document, 'material');
+        return $this->files->link($user, $current->document, $why);
     }
 
     /** The mentee marks a shared item done or not done. Returns the mentorship id. */
@@ -234,7 +276,7 @@ class Library
     }
 
     /** The owner opens any version of their own item. @return array{url: string, expires_at: ?string} */
-    public function openOwn(User $owner, string $materialId, ?int $version): array
+    public function openOwn(ContentOwner $owner, string $materialId, ?int $version): array
     {
         $material = $this->own($owner, $materialId);
         $row = Version::with('document')->where('material_id', $material->id)->where('version', $version ?? $material->version)->first();
@@ -244,7 +286,29 @@ class Library
         }
         abort_if($row->document === null, 404);
 
-        return $this->files->link($owner, $row->document, 'material_owner');
+        return $this->files->link($owner->actor, $row->document, 'material_owner');
+    }
+
+    /**
+     * What the mentor of an open mentorship may still share into it (M7.6b): their own active items and, for a
+     * mentorship that came through an organisation they are affiliated with, that organisation's (N9).
+     *
+     * @return Collection<int, Material>
+     */
+    public function optionsFor(User $mentor, Mentorship $mentorship): Collection
+    {
+        if ($mentorship->mentor_id !== $mentor->id || ! $mentorship->isOpen()) {
+            return collect();
+        }
+        $orgId = $mentorship->organisation_id !== null
+            && MentorAffiliation::where('user_id', $mentor->id)->where('organisation_id', $mentorship->organisation_id)->where('status', MentorAffiliation::ACTIVE)->exists()
+            ? $mentorship->organisation_id : null;
+        $open = Share::where('mentorship_id', $mentorship->id)->whereNull('withdrawn_at')->select('material_id');
+
+        return Material::where('status', Material::ACTIVE)
+            ->where(fn ($q) => $q->where('owner_user_id', $mentor->id)->when($orgId !== null, fn ($o) => $o->orWhere('owner_organisation_id', $orgId)))
+            ->whereNotIn('id', $open)->orderBy('title')->limit(300)->get()
+            ->filter(fn (Material $m) => $m->kind === Material::LINK || $m->current()?->document?->isUsable())->values();
     }
 
     /**
@@ -270,6 +334,7 @@ class Library
                 'title' => $s->material?->title ?? 'Deleted item',
                 'description' => $available ? $s->material->description : null,
                 'kind' => $s->material?->kind,
+                'from_organisation' => $s->material?->owner_organisation_id !== null,
                 'version' => $available ? $s->material->version : null,
                 'updated_at' => $current?->created_at?->toIso8601ZuluString(),
                 'shared_at' => $s->shared_at->toIso8601ZuluString(),
@@ -296,7 +361,7 @@ class Library
     }
 
     /** @return array{0: ?Document, 1: ?string} */
-    private function source(User $owner, string $kind, ?UploadedFile $file, ?string $url): array
+    private function source(ContentOwner $owner, string $kind, ?UploadedFile $file, ?string $url): array
     {
         if ($kind === Material::LINK) {
             if ($url === null || trim($url) === '') {
@@ -309,6 +374,6 @@ class Library
             throw ValidationException::withMessages(['file' => 'Choose a file.']);
         }
 
-        return [$this->files->upload($owner, $file), null];
+        return [$owner->isOrganisation() ? $this->files->uploadForOrganisation($owner->organisation, $owner->actor, $file) : $this->files->upload($owner->actor, $file), null];
     }
 }

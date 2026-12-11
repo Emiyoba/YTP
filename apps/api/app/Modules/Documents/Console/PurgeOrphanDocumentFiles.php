@@ -29,8 +29,9 @@ class PurgeOrphanDocumentFiles extends Command
         $kept = 0;
         $failed = 0;
 
-        foreach ($disk->allFiles('users') as $key) {
-            if (! preg_match('#^users/[0-9a-f-]{36}/documents/[0-9a-f-]{36}$#', $key)) {
+        // A person's files, and from M7.6b an organisation's mentorship library files.
+        foreach ([...$disk->allFiles('users'), ...$disk->allFiles('organisations')] as $key) {
+            if (! preg_match('#^(users|organisations)/[0-9a-f-]{36}/documents/[0-9a-f-]{36}$#', $key)) {
                 $kept++;
 
                 continue;

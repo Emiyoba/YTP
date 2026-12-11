@@ -48,6 +48,14 @@ class WorkNotices
         ], $this->mentorshipPath($mentorship));
     }
 
+    /** N11 (M7.6b): one email when a module is assigned. */
+    public function moduleAssigned(Mentorship $mentorship, string $title, User $mentor, User $mentee): void
+    {
+        $this->send($mentee, 'mentorship_module_assigned', 'Your mentor assigned you a module', [
+            "{$mentor->full_name} has assigned you the module \"{$title}\". Open YTP to work through it in your mentorship.",
+        ], $this->mentorshipPath($mentorship));
+    }
+
     public function milestoneWaiting(Mentorship $mentorship, MentorshipMilestone $milestone, User $mentor, User $mentee): void
     {
         $this->send($mentee, 'mentorship_milestone_confirm', 'Please confirm a milestone', [

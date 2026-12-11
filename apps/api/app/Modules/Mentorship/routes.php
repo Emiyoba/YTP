@@ -10,6 +10,7 @@ use App\Modules\Mentorship\Http\Controllers\MentorshipAccountController as Accou
 use App\Modules\Mentorship\Http\Controllers\MentorshipBlockController as Blocks;
 use App\Modules\Mentorship\Http\Controllers\MentorshipDiscoveryController as Discovery;
 use App\Modules\Mentorship\Http\Controllers\MentorshipLibraryController as Library;
+use App\Modules\Mentorship\Http\Controllers\MentorshipModulesController as Modules;
 use App\Modules\Mentorship\Http\Controllers\MentorshipSessionController as Sessions;
 use App\Modules\Mentorship\Http\Controllers\MentorshipToolsController as Tools;
 use App\Modules\Mentorship\Http\Controllers\MentorshipWorkController as Work;
@@ -250,3 +251,60 @@ Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanct
     // The file itself: a signed, 5-minute link that also needs the reader's session.
     Route::get('files/{document}/content', [Library::class, 'content'])->whereUuid('document')->middleware('signed')->name('files.content');
 });
+
+/*
+| M7.6b (M7_6_PLAN §4.3 to §4.5, D-170, N2, N7 to N9, N11): organisation libraries and modules. The library and
+| module builder routes are registered twice, for a mentor and for an organisation's content managers under the
+| Employer workspace; the handlers read ids by name and check the owner, the key, the "offers" mode and
+| suspension on the server. Affiliated mentors share and assign an organisation's content only in mentorships
+| that came through it (N9).
+*/
+$builder = function () {
+    Route::get('modules', [Modules::class, 'index'])->name('modules.index');
+    Route::get('modules/{module}', [Modules::class, 'show'])->whereUuid('module')->name('modules.show');
+    Route::middleware('throttle:mentorship-writes')->group(function () {
+        Route::post('modules', [Modules::class, 'store'])->name('modules.store');
+        Route::put('modules/{module}', [Modules::class, 'update'])->whereUuid('module')->name('modules.update');
+        Route::post('modules/{module}/publish', [Modules::class, 'publish'])->whereUuid('module')->name('modules.publish');
+        Route::post('modules/{module}/archive', [Modules::class, 'archive'])->whereUuid('module')->name('modules.archive');
+        Route::post('modules/{module}/items', [Modules::class, 'addItem'])->whereUuid('module')->name('modules.items.store');
+        Route::put('modules/{module}/items/{item}', [Modules::class, 'updateItem'])->whereUuid(['module', 'item'])->name('modules.items.update');
+        Route::post('modules/{module}/items/{item}/move', [Modules::class, 'moveItem'])->whereUuid(['module', 'item'])->name('modules.items.move');
+        Route::delete('modules/{module}/items/{item}', [Modules::class, 'removeItem'])->whereUuid(['module', 'item'])->name('modules.items.destroy');
+    });
+};
+
+Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanctum', 'active', 'verified'])->group(function () use ($builder) {
+    Route::middleware('can:mentorship.mentor')->group(function () use ($builder) {
+        $builder();
+        Route::get('mentorships/{mentorship}/library-options', [Modules::class, 'options'])->whereUuid('mentorship')->name('mentorships.library-options');
+        Route::post('mentorships/{mentorship}/modules', [Modules::class, 'assign'])->whereUuid('mentorship')->middleware('throttle:mentorship-writes')->name('mentorships.modules.store');
+        Route::delete('module-assignments/{assignment}', [Modules::class, 'withdraw'])->whereUuid('assignment')->middleware('throttle:mentorship-writes')->name('module-assignments.destroy');
+    });
+
+    Route::get('mentorships/{mentorship}/modules', [Modules::class, 'forMentorship'])->whereUuid('mentorship')->name('mentorships.modules');
+    Route::middleware('throttle:mentorship-writes')->group(function () {
+        Route::post('module-assignments/{assignment}/items/{item}/done', [Modules::class, 'done'])->whereUuid(['assignment', 'item'])->name('module-assignments.items.done');
+        Route::post('module-assignments/{assignment}/items/{item}/undone', [Modules::class, 'undone'])->whereUuid(['assignment', 'item'])->name('module-assignments.items.undone');
+        Route::post('module-assignments/{assignment}/items/{item}/download', [Modules::class, 'openResource'])->whereUuid(['assignment', 'item'])->name('module-assignments.items.download');
+    });
+});
+
+Route::prefix('employer/organisations/{organisation}/mentorship')->name('api.v1.employer.mentorship.')->whereUuid('organisation')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.employer.access'])->group(function () use ($builder) {
+        Route::prefix('library')->name('library.')->group(function () {
+            Route::get('/', [Library::class, 'index'])->name('index');
+            Route::get('{material}', [Library::class, 'show'])->whereUuid('material')->name('show');
+            Route::middleware('throttle:mentorship-writes')->group(function () {
+                Route::post('/', [Library::class, 'store'])->middleware(['throttle:documents-upload', 'throttle:mentorship-uploads'])->name('store');
+                Route::post('{material}/versions', [Library::class, 'addVersion'])->whereUuid('material')
+                    ->middleware(['throttle:documents-upload', 'throttle:mentorship-uploads'])->name('versions.store');
+                Route::put('{material}', [Library::class, 'update'])->whereUuid('material')->name('update');
+                Route::post('{material}/archive', [Library::class, 'archive'])->whereUuid('material')->name('archive');
+                Route::post('{material}/restore', [Library::class, 'restore'])->whereUuid('material')->name('restore');
+                Route::delete('{material}', [Library::class, 'destroy'])->whereUuid('material')->name('destroy');
+                Route::post('{material}/download', [Library::class, 'openOwn'])->whereUuid('material')->name('download');
+            });
+        });
+        $builder();
+    });

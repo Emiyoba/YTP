@@ -13,6 +13,10 @@ use App\Modules\Mentorship\Models\MentorshipMaterialShare as Share;
 use App\Modules\Mentorship\Models\MentorshipMaterialVersion as Version;
 use App\Modules\Mentorship\Models\MentorshipMilestone as Milestone;
 use App\Modules\Mentorship\Models\MentorshipMilestoneEvidence as Evidence;
+use App\Modules\Mentorship\Models\MentorshipModuleAssignment;
+use App\Modules\Mentorship\Models\MentorshipModuleItem;
+use App\Modules\Opportunities\Models\Organisation;
+use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
@@ -31,6 +35,18 @@ class MentorshipFiles
     /** Uploads one PDF, JPG or PNG of at most 5 MB as the user's `mentorship` document. */
     public function upload(User $user, UploadedFile $file): Document
     {
+        return $this->store($file, fn (array $type) => $this->documents->upload($user, $file, $type, 'mentorship'));
+    }
+
+    /** M7.6b (N2, N4): the same, owned by an organisation, within its 200 MB library quota. */
+    public function uploadForOrganisation(Organisation $organisation, User $uploader, UploadedFile $file): Document
+    {
+        return $this->store($file, fn (array $type) => $this->documents->uploadForOrganisation($organisation, $uploader, $file, $type));
+    }
+
+    /** @param Closure(array{extension: string, mime: string}): Document $upload */
+    private function store(UploadedFile $file, Closure $upload): Document
+    {
         if ((int) $file->getSize() < 1) {
             throw ValidationException::withMessages(['file' => 'The file is empty.']);
         }
@@ -42,7 +58,7 @@ class MentorshipFiles
             throw ValidationException::withMessages(['file' => 'Choose a PDF, JPG or PNG file. The file\'s contents must match its type.']);
         }
         try {
-            return $this->documents->upload($user, $file, $type, 'mentorship');
+            return $upload($type);
         } catch (ValidationException $e) {
             throw $e;
         } catch (Throwable $e) {
@@ -84,17 +100,36 @@ class MentorshipFiles
         if ($document->purpose !== 'mentorship' || ! $document->isUsable()) {
             return false;
         }
-        if ($document->user_id === $user->id) {
+        if ($document->user_id !== null && $document->user_id === $user->id) {
             return true;
         }
-        // The current version of a library item shared into an open mentorship where the reader is the mentee.
         $version = Version::where('document_id', $document->id)->first();
         if ($version !== null) {
             $material = Material::find($version->material_id);
+            if ($material === null) {
+                return false;
+            }
+            // M7.6b: an organisation's files are read by its content managers (any version) and, for the
+            // current version of an active item, by mentors holding an active affiliation with it (N9).
+            if ($material->owner_organisation_id !== null) {
+                if (app(OrganisationLibrary::class)->isContentManager($user, $material->owner_organisation_id)) {
+                    return true;
+                }
+                if ($material->version === $version->version && $material->status === Material::ACTIVE
+                    && Library::affiliatedOrganisations($user->id)->where('organisation_id', $material->owner_organisation_id)->exists()) {
+                    return true;
+                }
+            }
+            if ($material->version !== $version->version) {
+                return false;
+            }
+            $menteeOf = Mentorship::where('mentee_id', $user->id)->whereIn('status', Mentorship::OPEN)->select('id');
 
-            return $material !== null && $material->version === $version->version
-                && Share::where('material_id', $material->id)->whereNull('withdrawn_at')
-                    ->whereIn('mentorship_id', Mentorship::where('mentee_id', $user->id)->whereIn('status', Mentorship::OPEN)->select('id'))
+            // The current version of an item shared into an open mentorship where the reader is the mentee, or
+            // used by a resource item of a module assigned to them (M7.6b: for as long as the assignment lasts).
+            return Share::where('material_id', $material->id)->whereNull('withdrawn_at')->whereIn('mentorship_id', $menteeOf)->exists()
+                || MentorshipModuleItem::where('material_id', $material->id)->whereNull('archived_at')
+                    ->whereIn('module_id', MentorshipModuleAssignment::whereNull('withdrawn_at')->whereIn('mentorship_id', $menteeOf)->select('module_id'))
                     ->exists();
         }
         // Open evidence on a milestone of a mentorship the reader takes part in.

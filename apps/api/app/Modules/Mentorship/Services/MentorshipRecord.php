@@ -40,12 +40,13 @@ class MentorshipRecord
         };
 
         $add($m->started_at, 'started', 'The mentorship started.');
-        foreach (MentorshipEvent::where('mentorship_id', $m->id)->whereIn('event', ['paused', 'resumed', 'agreement_accepted', 'action_done', 'material_shared'])->orderBy('id')->get() as $e) {
+        foreach (MentorshipEvent::where('mentorship_id', $m->id)->whereIn('event', ['paused', 'resumed', 'agreement_accepted', 'action_done', 'material_shared', 'module_assigned'])->orderBy('id')->get() as $e) {
             $add($e->created_at, $e->event, match ($e->event) {
                 'paused' => 'The mentorship was paused.',
                 'resumed' => 'The mentorship resumed.',
                 'agreement_accepted' => 'Agreement '.mb_strtolower((string) $e->note).' was accepted.',
                 'material_shared' => 'Material shared: '.$e->note,
+                'module_assigned' => 'Module assigned: '.$e->note,
                 default => 'Action done: '.$e->note,
             });
         }

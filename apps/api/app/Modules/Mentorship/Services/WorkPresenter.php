@@ -57,6 +57,8 @@ class WorkPresenter
             'default_ground_rules' => Agreement::DEFAULT_GROUND_RULES,
             // M7.6a: library items shared into this mentorship (N5, N6, N12).
             'materials' => app(Library::class)->forMentorship($viewer, $mentorship),
+            // M7.6b: assigned modules (the mentor sees only answers the mentee chose to share, N8).
+            'modules' => app(Modules::class)->forMentorship($viewer, $mentorship),
             // M7.5b: action items, and reflections (the mentee sees all of theirs; the mentor only shared ones).
             'actions' => Action::where('mentorship_id', $mentorship->id)->orderByRaw('done_at IS NOT NULL')->orderBy('due_on')->orderBy('created_at')->get()
                 ->map(fn (Action $a) => [

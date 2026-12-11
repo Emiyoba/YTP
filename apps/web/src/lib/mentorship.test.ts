@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { EXPERIENCE_LABEL, FILE_STATUS_LABEL, STATUS_LABEL, USAGE_LABEL, actionOwnerLabel, fileSize, materialProgressLabel, fromLocalInput, openActionsLabel, sessionLabel, toLocalInput, weekdayName, zonedTime, type SessionRow } from "./mentorship";
+import { EXPERIENCE_LABEL, FILE_STATUS_LABEL, MODULE_KIND_LABEL, STATUS_LABEL, USAGE_LABEL, actionOwnerLabel, fileSize, materialProgressLabel, moduleDuration, moduleProgressLabel, fromLocalInput, openActionsLabel, sessionLabel, toLocalInput, weekdayName, zonedTime, type SessionRow } from "./mentorship";
 
 describe("mentorship labels", () => {
   it("names ISO weekdays from Monday", () => {
@@ -66,5 +66,25 @@ describe("M7.6a labels", () => {
     expect(Object.keys(USAGE_LABEL)).toEqual(["own", "permission", "open_licence"]);
     expect(FILE_STATUS_LABEL.pending).toMatch(/security/);
     expect(Object.keys(FILE_STATUS_LABEL)).toHaveLength(5);
+  });
+});
+
+describe("M7.6b labels", () => {
+  it("states module progress as required items done, never as a score", () => {
+    expect(moduleProgressLabel({ done: 0, required: 3 })).toBe("0 of 3 required items done");
+    expect(moduleProgressLabel({ done: 1, required: 1 })).toBe("1 of 1 required item done");
+    expect(moduleProgressLabel({ done: 0, required: 0 })).toBe("No required items");
+  });
+
+  it("shows estimated time in hours and minutes", () => {
+    expect(moduleDuration(null)).toBeNull();
+    expect(moduleDuration(45)).toBe("45 minutes");
+    expect(moduleDuration(60)).toBe("1 hour");
+    expect(moduleDuration(150)).toBe("2 hours 30 minutes");
+  });
+
+  it("names every item kind in plain words", () => {
+    expect(Object.keys(MODULE_KIND_LABEL)).toEqual(["topic", "resource", "activity", "reflection", "discussion"]);
+    expect(MODULE_KIND_LABEL.reflection).toBe("Reflection question");
   });
 });

@@ -11,6 +11,7 @@ import {
   MENTORSHIP_STATUS_LABEL,
   MILESTONE_ACTION_LABEL,
   MILESTONE_STATUS_LABEL,
+  MODULE_DISCLAIMER,
   SESSION_DURATIONS,
   fromLocalInput,
   sessionLabel,
@@ -20,7 +21,7 @@ import {
   type Frequency,
   type FreeTime,
   type GoalView,
-  type Material,
+  type LibraryOptions,
   type MentorshipWork,
   type MilestoneAction,
   type MilestoneView,
@@ -32,6 +33,7 @@ import {
 
 import { Section } from "./mentee-mentorship";
 import { MilestoneEvidence, SharedMaterials } from "./mentorship-library";
+import { AssignedModules } from "./mentorship-modules";
 import {
   ActionItems,
   PrivateNotes,
@@ -106,8 +108,8 @@ export function MentorshipWorkView({
     privateNotes: PrivateNote[] | null;
     timeline: TimelineItem[] | null;
     summary: MentorshipSummary | null;
-    /** M7.6a: the mentor's own library, for "Share from my library" (null for the mentee). */
-    library?: Material[] | null;
+    /** M7.6a, M7.6b: what the mentor may still share or assign here (null for the mentee). */
+    options?: LibraryOptions | null;
   };
 }) {
   const [m, setM] = useState(initial);
@@ -193,7 +195,13 @@ export function MentorshipWorkView({
         onWarning={setWarning}
         reload={reload}
       />
-      <SharedMaterials m={m} onChange={apply} library={tools.library ?? null} />
+      <SharedMaterials m={m} onChange={apply} library={tools.options?.materials ?? null} />
+      <AssignedModules
+        m={m}
+        onChange={apply}
+        options={tools.options?.modules ?? null}
+        disclaimer={MODULE_DISCLAIMER}
+      />
       <ActionItems m={m} onChange={apply} />
       <Reflections m={m} onChange={apply} />
       <PrivateNotes

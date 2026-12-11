@@ -381,6 +381,8 @@ export type MentorshipWork = MentorshipRow & {
   reflections: ReflectionView[];
   tools: ("add-action" | "reflect" | "summary")[];
   materials: SharedMaterialView[];
+  /** M7.6b: modules assigned in this mentorship. */
+  modules: AssignedModuleView[];
 };
 
 export type FreeTime = { starts_at: string; ends_at: string };
@@ -546,7 +548,10 @@ export type Material = {
   version: number;
   file: MaterialFile | null;
   url: string | null;
-  open_shares: number;
+  /** Null in an organisation's library: content managers never see shares to mentees (M7.6b). */
+  open_shares: number | null;
+  /** M7.6b: who added an organisation's item (null in a mentor's own library, or once that account is gone). */
+  added_by?: string | null;
   updated_at: string | null;
   can: MaterialAction[];
   versions?: { version: number; note: string | null; created_at: string | null; kind: "file" | "link"; file: MaterialFile | null }[];
@@ -565,6 +570,8 @@ export type SharedMaterialView = {
   title: string;
   description: string | null;
   kind: "file" | "link" | null;
+  /** M7.6b: shared from the organisation the mentorship came through. */
+  from_organisation?: boolean;
   version: number | null;
   updated_at: string | null;
   shared_at: string;
@@ -583,6 +590,112 @@ export type EvidenceView = {
   added_at: string | null;
   can: ("open" | "remove")[];
 };
+
+/* M7.6b: organisation libraries and modules --------------------------------------------------------- */
+
+export type ModuleItemKind = "topic" | "resource" | "activity" | "reflection" | "discussion";
+export type ModuleStatus = "draft" | "published" | "archived";
+
+export type ModuleItem = {
+  id: string;
+  position: number;
+  kind: ModuleItemKind;
+  title: string;
+  body: string | null;
+  required: boolean;
+  material: { id: string; title: string; kind: "file" | "link"; status: "active" | "archived" } | null;
+};
+
+export type MentorshipModule = {
+  id: string;
+  title: string;
+  description: string | null;
+  objectives: string | null;
+  estimated_minutes: number | null;
+  status: ModuleStatus;
+  revision: number;
+  published_at: string | null;
+  updated_at: string | null;
+  item_count: number;
+  added_by: string | null;
+  /** Null for an organisation's module: content managers never see assignments. */
+  open_assignments: number | null;
+  can: ("edit" | "publish" | "archive")[];
+  items?: ModuleItem[];
+};
+
+export type ModulesMeta = {
+  max_items: number;
+  max_modules: number;
+  disclaimer: string;
+  materials: { id: string; title: string; kind: "file" | "link" }[];
+};
+
+export type AssignedModuleView = {
+  id: string;
+  available: boolean;
+  title: string;
+  description: string | null;
+  objectives: string | null;
+  estimated_minutes: number | null;
+  from_organisation: boolean;
+  assigned_at: string;
+  withdrawn: boolean;
+  progress: { done: number; required: number };
+  complete: boolean;
+  items: {
+    id: string;
+    kind: ModuleItemKind;
+    title: string;
+    body: string | null;
+    required: boolean;
+    archived: boolean;
+    material: { title: string; kind: "file" | "link" } | null;
+    done_at: string | null;
+    answer: string | null;
+    answer_shared: boolean;
+    can: ("open" | "done" | "undone")[];
+  }[];
+  can: "withdraw"[];
+};
+
+/** What the mentor may still share or assign in one mentorship (own and, N9, the organisation's). */
+export type LibraryOptions = {
+  materials: { id: string; title: string; kind: "file" | "link"; from_organisation: boolean }[];
+  modules: { id: string; title: string; estimated_minutes: number | null; from_organisation: boolean }[];
+};
+
+/** The same words as the API (Modules::DISCLAIMER). */
+export const MODULE_DISCLAIMER = "Completing a module records that you took part. It is not a qualification or an assessment of your skills.";
+
+export const MODULE_KIND_LABEL: Record<ModuleItemKind, string> = {
+  topic: "Topic",
+  resource: "Resource",
+  activity: "Activity",
+  reflection: "Reflection question",
+  discussion: "Discussion point",
+};
+
+export const MODULE_STATUS_LABEL: Record<ModuleStatus, string> = {
+  draft: "Draft",
+  published: "Published",
+  archived: "Archived",
+};
+
+/** "2 of 3 required items done": progress records taking part, never a score. */
+export function moduleProgressLabel(p: { done: number; required: number }): string {
+  if (p.required === 0) return "No required items";
+  return `${p.done} of ${p.required} required ${p.required === 1 ? "item" : "items"} done`;
+}
+
+/** "45 minutes" or "2 hours 30 minutes". */
+export function moduleDuration(minutes: number | null): string | null {
+  if (minutes === null) return null;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const parts = [h > 0 ? `${h} ${h === 1 ? "hour" : "hours"}` : null, m > 0 ? `${m} minutes` : null].filter(Boolean);
+  return parts.join(" ");
+}
 
 export const USAGE_LABEL: Record<MaterialUsage, string> = {
   own: "I made this",

@@ -163,8 +163,9 @@ class Mentorships
         $before = $mentorship->status;
         $mentorship->forceFill(['status' => $status, 'ended_at' => now(), 'ended_by' => $actor?->id, 'end_reason' => $reason, 'end_note' => $note ?: null])->save();
         MentorshipEvent::create(['mentorship_id' => $mentorship->id, 'actor_id' => $actor?->id, 'event' => 'ended', 'note' => $reason]);
-        // N6 (M7.6a): shared materials stop being available with the mentorship.
+        // N6 (M7.6a, M7.6b): shared materials and assigned modules stop being available with the mentorship.
         app(Library::class)->endForMentorship($mentorship, $actor);
+        app(Modules::class)->endForMentorship($mentorship, $actor);
         $this->audit->record('mentorship.mentorship.ended', $actor, $mentorship, ['status' => $before], ['status' => $status], [
             'mentorship_id' => $mentorship->id, 'reason' => $reason,
         ]);

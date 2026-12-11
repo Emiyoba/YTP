@@ -13,6 +13,7 @@ import {
   materialProgressLabel,
   shortDate,
   type LibraryMeta,
+  type LibraryOptions,
   type Material,
   type MaterialUsage,
   type MentorshipWork,
@@ -26,7 +27,8 @@ import { useWork } from "./mentorship-work";
 
 /*
  * M7.6a "Personal library" (M7_6_PLAN §4.2, §4.6, D-170): the mentor's library, materials shared into a
- * mentorship, and milestone evidence. First data always comes from the server page (D-166).
+ * mentorship, and milestone evidence. M7.6b: the same library, kept by an organisation's content managers
+ * (no sharing and no mentee progress there). First data always comes from the server page (D-166).
  */
 
 const input = "h-11 w-full rounded-md border bg-background px-3 text-sm";
@@ -68,11 +70,17 @@ export function MentorLibrary({
   meta,
   topics,
   open = defaultOpen,
+  base = "/mentorship/library",
+  organisation = null,
 }: {
   initial: Material[];
   meta: LibraryMeta;
   topics: Topic[];
   open?: Opener;
+  /** M7.6b: an organisation's library under the Employer workspace. */
+  base?: string;
+  /** M7.6b: the organisation's name when a content manager keeps its library. */
+  organisation?: string | null;
 }) {
   const [items, setItems] = useState(initial);
   const [warning, setWarning] = useState<string | null>(null);
@@ -98,40 +106,56 @@ export function MentorLibrary({
     void run(async () => {
       const res =
         kind === "file"
-          ? await uploadFile<MaterialPayload>("/mentorship/library", file instanceof File ? file : new File([], ""), { extra })
-          : await api.post<MaterialPayload>("/mentorship/library", { ...extra, url: String(data.get("url") ?? "") });
+          ? await uploadFile<MaterialPayload>(base, file instanceof File ? file : new File([], ""), { extra })
+          : await api.post<MaterialPayload>(base, { ...extra, url: String(data.get("url") ?? "") });
       setItems((rows) => [res.data, ...rows]);
       setWarning(res.online_only_warning ?? null);
       form.reset();
       setUsage("own");
-      return kind === "file" ? "Added. The file is being checked for security; you can share it once it is ready." : "Link added.";
+      if (kind !== "file") return "Link added.";
+      return organisation
+        ? "Added. The file is being checked for security; affiliated mentors can share it once it is ready."
+        : "Added. The file is being checked for security; you can share it once it is ready.";
     });
   }
 
   return (
     <Section
       id="library"
-      title="My library"
-      description="Files and links you can share with your own mentees. You keep ownership of what you add."
+      title={organisation ? "Organisation library" : "My library"}
+      description={
+        organisation
+          ? `Files and links that mentors affiliated with ${organisation} can share in mentorships that came through it. ${organisation} owns what is added here.`
+          : "Files and links you can share with your own mentees. You keep ownership of what you add."
+      }
     >
       <Notice result={result} warning={warning} />
       <p className="mb-4 text-sm text-muted-foreground">
-        {items.length} of {meta.max_items} items · {fileSize(meta.quota.used_bytes)} of {fileSize(meta.quota.limit_bytes)} of your document storage used
+        {items.length} of {meta.max_items} items · {fileSize(meta.quota.used_bytes)} of {fileSize(meta.quota.limit_bytes)} of{" "}
+        {organisation ? "the organisation's library storage" : "your document storage"} used
       </p>
       {items.length === 0 ? (
-        <p className="text-sm">Your library is empty.</p>
+        <p className="text-sm">{organisation ? "The organisation's library is empty." : "Your library is empty."}</p>
       ) : (
         <ul className="space-y-3">
           {items.map((m) => (
             <li key={m.id}>
-              <LibraryItem material={m} meta={meta} onChange={replaceItem} onDelete={(id) => setItems((rows) => rows.filter((r) => r.id !== id))} open={open} />
+              <LibraryItem
+                material={m}
+                meta={meta}
+                onChange={replaceItem}
+                onDelete={(id) => setItems((rows) => rows.filter((r) => r.id !== id))}
+                open={open}
+                base={`${base}/${m.id}`}
+                organisation={organisation !== null}
+              />
             </li>
           ))}
         </ul>
       )}
 
-      <form aria-label="Add to your library" className="mt-6 space-y-3 border-t pt-5" onSubmit={add}>
-        <h3 className="font-medium">Add to your library</h3>
+      <form aria-label={organisation ? "Add to the organisation's library" : "Add to your library"} className="mt-6 space-y-3 border-t pt-5" onSubmit={add}>
+        <h3 className="font-medium">{organisation ? "Add an item" : "Add to your library"}</h3>
         <fieldset className="flex flex-wrap gap-4 text-sm">
           <legend className="sr-only">What to add</legend>
           {(["file", "link"] as const).map((k) => (
@@ -204,12 +228,16 @@ function LibraryItem({
   onChange,
   onDelete,
   open,
+  base,
+  organisation,
 }: {
   material: Material;
   meta: LibraryMeta;
   onChange: (m: Material) => void;
   onDelete: (id: string) => void;
   open: Opener;
+  base: string;
+  organisation: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [detail, setDetail] = useState<Material | null>(null);
@@ -217,7 +245,6 @@ function LibraryItem({
   const [usage, setUsage] = useState<MaterialUsage>(m.usage);
   const [warning, setWarning] = useState<string | null>(null);
   const { result, pending, run } = useWork();
-  const base = `/mentorship/library/${m.id}`;
   const shown = detail ?? m;
   const applied = (res: MaterialPayload, text: string) => {
     onChange(res.data);
@@ -310,7 +337,9 @@ function LibraryItem({
       <p className="text-muted-foreground">
         {m.file ? `${m.file.name ?? "File"} · ${fileSize(m.file.size_bytes)} · ${FILE_STATUS_LABEL[m.file.status]}` : m.url}
         {m.topic && ` · ${m.topic}`} · {USAGE_LABEL[m.usage]}
-        {m.licence && ` (${m.licence})`} · shared with {m.open_shares} {m.open_shares === 1 ? "mentee" : "mentees"}
+        {m.licence && ` (${m.licence})`}
+        {m.open_shares !== null && ` · shared with ${m.open_shares} ${m.open_shares === 1 ? "mentee" : "mentees"}`}
+        {organisation && ` · added by ${m.added_by ?? "a former member"}`}
       </p>
       {m.description && <p className="mt-1 break-words">{m.description}</p>}
       <div className="mt-2">
@@ -407,6 +436,7 @@ function LibraryItem({
 
       {expanded && detail && (
         <div className="mt-3 space-y-3 border-t pt-3">
+          {!organisation && (
           <div>
             <h4 className="font-medium">Shared with</h4>
             {(detail.shares ?? []).length === 0 ? (
@@ -426,6 +456,7 @@ function LibraryItem({
               </ul>
             )}
           </div>
+          )}
           <div>
             <h4 className="font-medium">Versions</h4>
             <ul>
@@ -462,20 +493,21 @@ export function SharedMaterials({
 }: {
   m: MentorshipWork;
   onChange: (p: WorkPayload) => void;
-  /** The mentor's own library, loaded by the server page, for "Share from my library". */
-  library?: Material[] | null;
+  /** What the mentor may still share here, loaded by the server page: their own items and, for a mentorship
+   *  that came through an organisation they are affiliated with, the organisation's (M7.6b, N9). */
+  library?: LibraryOptions["materials"] | null;
   open?: Opener;
 }) {
   const { result, pending, run } = useWork();
   const isMentor = m.role === "mentor";
-  const openTitles = new Set(m.materials.filter((s) => s.can.includes("withdraw")).map((s) => s.title));
-  const shareable = (library ?? []).filter((x) => x.can.includes("share") && !openTitles.has(x.title));
+  const [shareable, setShareable] = useState(library ?? []);
 
   function shareFromLibrary(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const material = String(new FormData(event.currentTarget).get("material") ?? "");
     void run(async () => {
       await api.post(`/mentorship/library/${material}/shares`, { mentorship_ids: [m.id] });
+      setShareable((rows) => rows.filter((x) => x.id !== material));
       onChange(await api.get<WorkPayload>(`/mentorship/mentorships/${m.id}`));
       return "Shared. Your mentee has been told by email.";
     });
@@ -525,6 +557,7 @@ export function SharedMaterials({
                 {s.available ? (
                   <>
                     {" "}· {s.kind === "link" ? "Link" : "File"}
+                    {s.from_organisation && " · from the organisation"}
                     {s.updated_at && ` · version of ${shortDate(s.updated_at)}`}
                   </>
                 ) : (
@@ -566,14 +599,17 @@ export function SharedMaterials({
       {isMentor && m.status !== "completed" && m.status !== "cancelled" && library !== null && (
         <form aria-label="Share from my library" className="mt-4 space-y-2 border-t pt-4 text-sm" onSubmit={shareFromLibrary}>
           {shareable.length === 0 ? (
-            <p>Nothing else in your library is ready to share. Add files and links under My library in your mentor workspace.</p>
+            <p>Nothing else is ready to share. Add files and links under My library in your mentor workspace.</p>
           ) : (
             <>
-              <label htmlFor={`share-material-${m.id}`} className="block">Share from my library</label>
+              <label htmlFor={`share-material-${m.id}`} className="block">Item to share</label>
               <select id={`share-material-${m.id}`} name="material" required className={input} defaultValue="">
                 <option value="" disabled>Choose an item</option>
                 {shareable.map((x) => (
-                  <option key={x.id} value={x.id}>{x.title}</option>
+                  <option key={x.id} value={x.id}>
+                    {x.title}
+                    {x.from_organisation ? " (organisation)" : ""}
+                  </option>
                 ))}
               </select>
               <Button type="submit" className="min-h-11" disabled={pending}>Share with {m.other}</Button>

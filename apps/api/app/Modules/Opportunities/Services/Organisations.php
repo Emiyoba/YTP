@@ -7,6 +7,8 @@ use App\Modules\Audit\AuditLogger;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Services\DocumentService;
 use App\Modules\Documents\Support\FileInspector;
+use App\Modules\Mentorship\Models\MentorshipMaterial;
+use App\Modules\Mentorship\Models\MentorshipModule;
 use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Models\OrganisationEvidence;
 use App\Modules\Opportunities\Models\OrganisationMember;
@@ -124,16 +126,25 @@ class Organisations
     public function delete(User $user, Organisation $organisation): void
     {
         $logo = $organisation->logo_document_id;
-        $evidence = DB::transaction(function () use ($user, $organisation) {
+        [$evidence, $libraryFiles] = DB::transaction(function () use ($user, $organisation) {
             Organisation::whereKey($organisation->id)->lockForUpdate()->firstOrFail();
             $evidence = OrganisationEvidence::where('organisation_id', $organisation->id)->pluck('document_id')->all();
             $this->audit->record('organisation.deleted', $user, null, metadata: ['organisation_id' => $organisation->id, 'members' => $organisation->members()->count()]);
+            // M7.6b: the organisation's own mentorship library files become tombstones; its materials and
+            // modules go with it (cascade).
+            $libraryFiles = app(DocumentService::class)->tombstoneForOrganisation($organisation->id);
+            // Modules before library items, so no module item is left pointing at a removed item mid-cascade.
+            MentorshipModule::where('owner_organisation_id', $organisation->id)->delete();
+            MentorshipMaterial::where('owner_organisation_id', $organisation->id)->delete();
             Organisation::whereKey($organisation->id)->delete();
 
-            return $evidence;
+            return [$evidence, $libraryFiles];
         });
         $this->discardLogo($user, $logo);
         app(Verifications::class)->discardDocuments($user, $evidence);
+        foreach ($libraryFiles as $documentId => $key) {
+            app(DocumentService::class)->removeStoredFile($key, (string) $documentId);
+        }
     }
 
     /** The logo file shown publicly: only a clean organisation logo. */

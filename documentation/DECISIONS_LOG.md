@@ -4311,3 +4311,96 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 5. **Rollback,** if ever needed, is the D-173 backup (`ytp-before-m76a-20261211T070905Z.dump`).
 6. **The development screens listed in D-171 §5 work again.** M7.6a is complete. M7.6b (migration `770510`)
    may now be built under the approved plan (D-170, N1).
+
+### D-175 — M7.6b built: organisation libraries and modules (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Built and tested; awaiting the product owner's acceptance
+1. **Built to the approved plan** (`M7_6_PLAN.md` §4.1, §4.3 to §4.7, D-170, N1, N2, N4, N7 to N9, N11),
+   second and last part.
+   - **Migration `2026_12_13_770510_mentorship_modules`:**
+     - `documents` gains `organisation_id` (RESTRICT) and `uploaded_by` (cleared with that account). A
+       document has one owner, a person or an organisation, or is a tombstone with neither; only
+       `mentorship` files may belong to an organisation. `documents_guard` is replaced so the organisation,
+       like the person, is cleared only together with the name and hash in a tombstone, and the uploader is
+       only ever cleared. `down()` restores the earlier function and checks.
+     - `mentorship_materials`: owned by exactly one person or one organisation (check), with `created_by`.
+       The file guard now requires an organisation item's file to be that organisation's.
+     - `mentorship_modules`: owner (one of the two), title, description, objectives, estimated minutes
+       (5 to 6000), draft, published or archived, revision, `published_at`, `created_by`.
+     - `mentorship_module_items`: position, kind (topic, resource, activity, reflection, discussion),
+       title, body (4000), required, archived. A resource and only a resource has a library item, which a
+       trigger requires to have the module's own owner (N7). A trigger refuses deleting items of a module
+       that was ever published: they are archived.
+     - `mentorship_module_assignments`: one open assignment per module and mentorship (partial unique
+       index), ended as `withdrawn` or `mentorship_ended`.
+     - `mentorship_module_item_progress`: the mentee's done, answer (2000) and whether they shared it
+       (N8); unique per assignment and item; goes with the mentee's account.
+   - No address, location or contact columns. No role or permission changes.
+2. **Behaviour:**
+   - **Organisation library (N2):** under the Employer workspace, for members holding the Content manager
+     key, in an organisation that offers mentorship and is not suspended (404 for non-members, 403
+     otherwise). The same library handlers as M7.6a serve both. Files go through the M2 upload with the
+     organisation's own quota of 200 MB (`documents.organisation_quota_bytes`, N4), checked under the
+     organisation's lock, stored under `organisations/{id}/documents/{id}`; the uploader's own quota is
+     untouched. Content managers see who added each item and never see shares to mentees.
+   - **Not decided by the plan; chosen by Claude, for the owner to confirm:** a suspended organisation's
+     content managers can neither change nor read its library and modules.
+   - **Modules (N7):** mentors (`can:mentorship.mentor`) and content managers build modules: create a
+     draft, add, edit, reorder and remove items, publish (needs one item), archive. A change to a published
+     module raises its revision and a removed item is archived, so progress keeps its meaning. Archived
+     modules cannot be changed or assigned; current assignments carry on. At most 40 items per module and
+     100 modules per owner. Content managers see no assignments, progress or answers.
+   - **Sharing and assigning (N9):** a mentor shares their own items and assigns their own published
+     modules in their active or paused mentorships. A mentor with an active affiliation also shares the
+     organisation's active items and assigns its published modules, but only in their mentorships whose
+     `organisation_id` is that organisation. A new mentor-only endpoint,
+     `GET /mentorship/mentorships/{id}/library-options`, lists what may still be shared or assigned there.
+     Assigning sends the mentee one email (N11) and adds "Module assigned: …" to the timeline.
+   - **The mentee's work (N8):** marks items done and not done; a reflection question needs an answer,
+     private unless the mentee ticks "Share this answer with my mentor". The mentor sees done items and only
+     shared answers. Progress reads "N of M required items done", with "Completing a module records that
+     you took part. It is not a qualification or an assessment of your skills."
+   - **Files:** the signed content route now also lets an organisation's content managers read its files,
+     affiliated mentors read the current version of its active items, and a mentee read the current version
+     of a resource in a module assigned to them, for as long as the assignment lasts.
+   - **Ending (N6):** `Mentorships::close()` ends open assignments in the same transaction as shares.
+     Withdrawing ends access at once; the mentee keeps their record.
+   - **Deletion:** before an organisation is deleted (by an owner, or with its last owner's account), its
+     files become tombstones and their stored files are removed after commit; its modules, then its
+     library items, are removed. A person's own modules, then library items, are removed before the
+     account, in that order: left to the cascade, the SET NULL keys to the person fired in the same
+     statement and failed. A content manager's account deletion keeps the organisation's content and
+     clears only `created_by` and `uploaded_by`. The orphan-file sweep also covers `organisations/` keys.
+   - **Data download** adds the person's own modules with their items, and for each mentorship the modules
+     assigned with the person's own progress and answers.
+   - **Online-only warning** on module details, item text and answers.
+3. **Web:**
+   - organisation mentorship page: **Organisation library** and **Organisation modules** for content
+     managers (the M7.6a library component, given a base URL and an organisation mode);
+   - mentor workspace: **My modules** (the builder);
+   - mentorship page: **Modules** (assign, withdraw, progress and shared answers for the mentor; done, not
+     done, answers with the share choice, and resources for the mentee). The Materials section now offers
+     the server's list of shareable items, organisation items marked "(organisation)".
+   - All first data comes from the server pages (D-166); module items load only on a click.
+4. **Tests:**
+   - **API:** `MentorshipModulesTest` (8 tests) covers the organisation library (ownership, uploader,
+     storage key, quota, keys, mode, suspension), N9 sharing and assigning, the builder (resources,
+     publishing, revisions, archiving, reordering), the mentee's work and answer sharing, the database
+     guards, the data download and every deletion path including the orphan sweep.
+     - `m76b-a` (5 failed): `full_name` is an accessor, not a column.
+     - `m76b-b` (1 failed): a test line wrongly assumed an employer-only account may use the data download,
+       which that route refuses; removed.
+     - `m76b-full` (3 failed) and `m76b-full2` (1 failed): the deletion order described in §2, and the
+       existing sweep test's disk mock needing the `organisations` folder.
+     - `m76b-full3`: the full suite passed 1088, pint clean. The identity and `ytp` fingerprint files
+       were identical before and after every run.
+   - **Web:** lint and typecheck are clean; 344 unit tests pass; the build passes.
+   - **Browser (`ytp_e2e`):** `e2e/m7-6b-modules.spec.ts` failed once on its own locator (the question
+     text also labels its buttons; now an exact match), then passed 3/3 (`m76b-e2e-spec2`). A first G7 run
+     was stopped by Claude Code for low memory after 5 passed tests (`m76b-e2e-g7`); the script's own
+     restore step was then run by hand and the API confirmed on `ytp`. G7 then passed 23/23
+     (`m76b-e2e-g7b`) and G1 passed 32/32 (`m76b-e2e-g1`), both now including `M7\.6b:`. Every run ended
+     with the API connected to `ytp`, and the `ytp` fingerprint was unchanged.
+5. **Until `770510` is on `ytp`,** the development screens that read the new tables or columns fail against
+   `ytp`: every mentorship page, the library and modules sections of the mentor workspace and of the
+   organisation mentorship page (they are not shown), sharing, ending a mentorship, account and organisation
+   deletion, and the data download.

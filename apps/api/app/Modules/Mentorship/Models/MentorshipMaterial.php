@@ -7,11 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A mentor's library item (M7.6a, M7_6_PLAN §4.2, D-170): a file or a link, with the usage declaration. The
- * owner keeps it; uploading never transfers ownership to Miotech (M7_PLAN §4.6).
+ * A library item (M7.6a, M7_6_PLAN §4.2, D-170) of a mentor or, from M7.6b, of an organisation (N2): a file or a
+ * link, with the usage declaration. The owner keeps it; uploading never transfers ownership to Miotech (M7_PLAN §4.6).
  *
  * @property string $id
- * @property string $owner_user_id
+ * @property ?string $owner_user_id
+ * @property ?string $owner_organisation_id
+ * @property ?string $created_by
  * @property string $kind
  * @property string $title
  * @property ?string $description
@@ -37,7 +39,7 @@ class MentorshipMaterial extends Model
 
     public const MAX_PER_OWNER = 200;
 
-    protected $fillable = ['owner_user_id', 'kind', 'title', 'description', 'topic_id', 'usage', 'licence', 'status', 'version'];
+    protected $fillable = ['owner_user_id', 'owner_organisation_id', 'created_by', 'kind', 'title', 'description', 'topic_id', 'usage', 'licence', 'status', 'version'];
 
     protected function casts(): array
     {
