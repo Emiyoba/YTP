@@ -5,15 +5,16 @@ import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/
 import { FormMessage } from "@/components/forms/form-parts";
 import { MentorAffiliations } from "@/components/mentorship/mentor-affiliations";
 import { MentorProfileEditor } from "@/components/mentorship/mentor-profile-editor";
+import { MentorRequests } from "@/components/mentorship/mentor-requests";
 import { adminGet } from "@/lib/auth/admin-data";
-import type { MentorProfileState, MyAffiliation, NamedRef, Topic } from "@/lib/mentorship";
+import type { MentorProfileState, MentorRequest, MentorshipRow, MyAffiliation, NamedRef, Topic } from "@/lib/mentorship";
 import { workspaceContent } from "@/lib/workspaces";
 
 const content = workspaceContent.mentor;
 
 export const metadata: Metadata = { title: content.title };
 
-/** The Mentor workspace (M7.2): the mentor's own profile. Requests and sessions come in later stages. */
+/** The Mentor workspace (M7.2, M7.4): requests, mentees and the mentor's own profile. Sessions come in a later stage. */
 export default function MentorWorkspacePage() {
   return (
     <Suspense fallback={<WorkspaceLoading />}>
@@ -30,12 +31,14 @@ export default function MentorWorkspacePage() {
 }
 
 async function MentorProfileLoader() {
-  const [state, topics, languages, industries, affiliations] = await Promise.all([
+  const [state, topics, languages, industries, affiliations, received, mentees] = await Promise.all([
     adminGet<{ data: MentorProfileState }>("/mentorship/mentor-profile"),
     adminGet<{ data: Topic[] }>("/mentorship/topics"),
     adminGet<{ data: NamedRef[] }>("/reference/languages"),
     adminGet<{ data: NamedRef[] }>("/reference/industries"),
     adminGet<{ data: MyAffiliation[]; limits: { per_mentor: number } }>("/mentorship/affiliations"),
+    adminGet<{ data: MentorRequest[] }>("/mentorship/requests/received"),
+    adminGet<{ data: MentorshipRow[]; capacity: { used: number; max: number } }>("/mentorship/mentorships?as=mentor"),
   ]);
   if (state.status !== "ok" || topics.status !== "ok" || languages.status !== "ok" || industries.status !== "ok") {
     return (
@@ -46,6 +49,11 @@ async function MentorProfileLoader() {
   }
   return (
     <>
+      {received.status === "ok" && mentees.status === "ok" && (
+        <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-10 sm:px-6">
+          <MentorRequests initial={received.data.data} mentorships={mentees.data.data} capacity={mentees.data.capacity} />
+        </div>
+      )}
       <MentorProfileEditor initial={state.data.data} topics={topics.data.data} languages={languages.data.data} industries={industries.data.data} />
       {affiliations.status === "ok" && (
         <div className="mx-auto w-full max-w-3xl px-4 pb-10 sm:px-6">

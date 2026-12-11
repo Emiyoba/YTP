@@ -7,8 +7,9 @@ import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/
 import { OrganisationNav } from "@/components/employer/organisation-nav";
 import { FormMessage } from "@/components/forms/form-parts";
 import { OrgMentorshipManager } from "@/components/mentorship/org-mentorship-manager";
+import { OrgMentorshipRequests } from "@/components/mentorship/org-mentorship-requests";
 import { adminGet } from "@/lib/auth/admin-data";
-import type { NamedRef, OrgAffiliation, OrgKey, OrgMemberKeys, OrgMentorshipState, Topic } from "@/lib/mentorship";
+import type { NamedRef, OrgAffiliation, OrgKey, OrgMemberKeys, OrgMentorshipState, OrgRequest, Topic } from "@/lib/mentorship";
 
 export const metadata: Metadata = { title: "Mentorship" };
 
@@ -27,12 +28,13 @@ async function Mentorship({ params }: { params: PageProps<"/app/employer/organis
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const base = `/employer/organisations/${encodeURIComponent(id)}/mentorship`;
-  const [state, permissions, affiliations, topics, languages] = await Promise.all([
+  const [state, permissions, affiliations, topics, languages, requests] = await Promise.all([
     adminGet<{ data: OrgMentorshipState }>(base),
     adminGet<{ data: OrgMemberKeys[]; keys: { key: OrgKey; label: string }[] }>(`${base}/permissions`),
     adminGet<{ data: OrgAffiliation[] }>(`${base}/affiliations`),
     adminGet<{ data: Topic[] }>("/mentorship/topics"),
     adminGet<{ data: NamedRef[] }>("/reference/languages"),
+    adminGet<{ data: OrgRequest[] }>(`${base}/requests`),
   ]);
   if (state.status === "not_found") notFound();
   if (state.status !== "ok" || permissions.status !== "ok" || topics.status !== "ok" || languages.status !== "ok") {
@@ -64,6 +66,7 @@ async function Mentorship({ params }: { params: PageProps<"/app/employer/organis
           topics={topics.data.data}
           languages={languages.data.data}
         />
+        {data.organisation.mode === "offers" && requests.status === "ok" && <OrgMentorshipRequests organisationId={data.organisation.id} initial={requests.data.data} />}
       </div>
     </>
   );

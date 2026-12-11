@@ -11,6 +11,7 @@ use App\Modules\Mentorship\Models\OrganisationMentorshipProfile as Profile;
 use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Models\OrganisationMember;
 use App\Modules\Talent\Models\Language;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -55,6 +56,23 @@ class OrganisationMentorship
             Key::ADMIN => 'Mentorship administrator', Key::COORDINATOR => 'Mentor coordinator',
             Key::PROGRAMME_MANAGER => 'Programme manager', Key::CONTENT_MANAGER => 'Content manager', Key::REPORTING => 'Reporting',
         ][$key] ?? $key;
+    }
+
+    /**
+     * Who handles the organisation's mentors and requests: members holding the coordinator key, or its
+     * owners when no one does (so notices never go nowhere).
+     *
+     * @return Collection<int, User>
+     */
+    public function coordinators(string $organisationId): Collection
+    {
+        $members = OrganisationMember::with('user')->where('organisation_id', $organisationId)
+            ->whereIn('id', Key::where('permission', Key::COORDINATOR)->select('organisation_member_id'))->get();
+        if ($members->isEmpty()) {
+            $members = OrganisationMember::with('user')->where('organisation_id', $organisationId)->where('role', OrganisationMember::OWNER)->get();
+        }
+
+        return $members->pluck('user')->filter()->values();
     }
 
     /** Verified, not suspended, mentorship turned on and the profile published (J2, J3). */

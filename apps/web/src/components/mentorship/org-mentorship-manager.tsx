@@ -378,13 +378,13 @@ function AffiliationsSection({ base, initial, blocked }: { base: string; initial
                 <span className="font-medium">{a.mentor}</span> · {AFFILIATION_STATUS_LABEL[a.status]}
               </span>
               {a.status === "invited" && (
-                <Button type="button" variant="outline" className="min-h-11" disabled={pending} aria-label={`Withdraw the invitation to ${a.mentor}`} onClick={() => act(a.id, "revoke", "Invitation withdrawn.")}>
-                  Withdraw
+                <Button type="button" variant="outline" className="min-h-11" disabled={pending} onClick={() => act(a.id, "revoke", "Invitation withdrawn.")}>
+                  Withdraw the invitation to {a.mentor}
                 </Button>
               )}
               {a.status === "active" && (
-                <Button type="button" variant="outline" className="min-h-11" disabled={pending} aria-label={`End the affiliation with ${a.mentor}`} onClick={() => act(a.id, "end", "Affiliation ended.")}>
-                  End affiliation
+                <Button type="button" variant="outline" className="min-h-11" disabled={pending} onClick={() => act(a.id, "end", "Affiliation ended.")}>
+                  End the affiliation with {a.mentor}
                 </Button>
               )}
             </li>

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { EmailForm, PasswordForm, ProfileForm, TimeZoneForm } from "@/components/app/account-forms";
 import { MyRoleRequests } from "@/components/app/role-requests";
 import { WorkspaceHeading } from "@/components/app/workspace-shell";
@@ -25,6 +27,15 @@ export async function AccountSettings({ next }: { next: string }) {
     <>
       <WorkspaceHeading title="Account settings" intro="Manage your name, email address and password." />
       <div className="mx-auto grid w-full max-w-3xl gap-6 px-4 py-10 sm:px-6">
+        <section aria-labelledby="mentorship-heading" className="rounded-xl border bg-card p-5 sm:hidden">
+          <h2 id="mentorship-heading" className="text-lg font-semibold text-brand-navy">
+            Mentorship
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">Find a mentor, and see your requests and mentorships.</p>
+          <Link href="/app/mentorship" className="mt-2 inline-flex min-h-11 items-center text-primary underline underline-offset-2">
+            Go to mentorship
+          </Link>
+        </section>
         <section aria-labelledby="roles-heading" className="rounded-xl border bg-card p-5 sm:p-6">
           <h2 id="roles-heading" className="text-lg font-semibold text-brand-navy">
             Your roles

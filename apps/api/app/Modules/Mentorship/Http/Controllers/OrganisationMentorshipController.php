@@ -4,11 +4,15 @@ namespace App\Modules\Mentorship\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Mentorship\Models\MentorAffiliation;
+use App\Modules\Mentorship\Models\MentorProfile;
+use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\OrganisationMemberPermission as Key;
 use App\Modules\Mentorship\Models\OrganisationMentorshipProfile as Profile;
 use App\Modules\Mentorship\Services\Affiliations;
+use App\Modules\Mentorship\Services\MentorshipRequests;
 use App\Modules\Mentorship\Services\OrganisationMentorship;
 use App\Modules\Mentorship\Services\ProfilePresenter;
+use App\Modules\Mentorship\Services\RequestPresenter;
 use App\Modules\Opportunities\Models\OrganisationMember;
 use App\Modules\Talent\Http\Requests\SaveTalentProfileRequest;
 use Illuminate\Http\JsonResponse;
@@ -22,6 +26,8 @@ class OrganisationMentorshipController extends Controller
         private readonly OrganisationMentorship $service,
         private readonly Affiliations $affiliations,
         private readonly ProfilePresenter $present,
+        private readonly MentorshipRequests $requests,
+        private readonly RequestPresenter $requestView,
     ) {}
 
     public function show(Request $request, string $organisation): JsonResponse
@@ -148,5 +154,46 @@ class OrganisationMentorshipController extends Controller
         $this->affiliations->endByOrganisation($this->service->member($request->user(), $organisation), $affiliation);
 
         return response()->json(['data' => ['id' => $affiliation, 'status' => MentorAffiliation::ENDED]]);
+    }
+
+    /* M7.4 (K2, D-156): requests to the organisation, handled by coordinators. */
+
+    public function requests(Request $request, string $organisation): JsonResponse
+    {
+        $rows = $this->requests->forOrganisation($this->service->member($request->user(), $organisation));
+
+        return response()->json(['data' => $rows->map(fn (MentorshipRequest $r) => $this->requestView->forOrganisation($r))->values(),
+            'limits' => ['per_organisation' => MentorshipRequest::MAX_WAITING_PER_ORGANISATION, 'wait_days' => MentorshipRequest::WAIT_DAYS]]);
+    }
+
+    public function showRequest(Request $request, string $organisation, string $mentorshipRequest): JsonResponse
+    {
+        $member = $this->service->member($request->user(), $organisation);
+        $found = $this->requests->organisationRequest($member, $mentorshipRequest);
+        $waiting = $found->isWaiting();
+        $profile = $waiting ? $this->requestView->sharedProfile($found, $request->user(), $member->organisation_id) : null;
+        $mentors = $waiting && $found->status === MentorshipRequest::PENDING ? $this->requests->offerableMentors($found) : collect();
+
+        return response()->json(['data' => $this->requestView->forOrganisation($found) + [
+            'talent_profile' => $profile,
+            'offerable_mentors' => $mentors->map(fn (MentorProfile $p) => ['mentor_profile_id' => $p->id, 'name' => $p->user->full_name, 'headline' => $p->headline])->values(),
+        ]]);
+    }
+
+    public function offer(Request $request, string $organisation, string $mentorshipRequest): JsonResponse
+    {
+        $data = $request->validate(['mentor_profile_id' => ['required', 'uuid']]);
+        $offered = $this->requests->offer($this->service->member($request->user(), $organisation), $mentorshipRequest, $data['mentor_profile_id']);
+
+        return response()->json(['data' => $this->requestView->forOrganisation($offered->load(['mentee', 'offeredMentor', 'topics']))]);
+    }
+
+    public function declineRequest(Request $request, string $organisation, string $mentorshipRequest): JsonResponse
+    {
+        $data = $request->validate(['message' => ['nullable', 'string', 'max:500']]);
+        $declined = $this->requests->declineForOrganisation($this->service->member($request->user(), $organisation), $mentorshipRequest,
+            isset($data['message']) ? SaveTalentProfileRequest::plainText($data['message']) : null);
+
+        return response()->json(['data' => $this->requestView->forOrganisation($declined->load(['mentee', 'offeredMentor', 'topics']))]);
     }
 }

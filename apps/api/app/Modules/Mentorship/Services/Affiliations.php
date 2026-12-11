@@ -212,12 +212,7 @@ class Affiliations
     /** Coordinators of the organisation, or its owners when it has none, in the Employer workspace. */
     private function tellCoordinators(Affiliation $affiliation, string $kind, string $subject, string $line): void
     {
-        $members = OrganisationMember::with('user')->where('organisation_id', $affiliation->organisation_id)
-            ->whereIn('id', Key::where('permission', Key::COORDINATOR)->select('organisation_member_id'))->get();
-        if ($members->isEmpty()) {
-            $members = OrganisationMember::with('user')->where('organisation_id', $affiliation->organisation_id)->where('role', OrganisationMember::OWNER)->get();
-        }
-        Notification::send($members->pluck('user')->filter(), new OpportunityNotice($kind, 'employer', $subject, [$line],
+        Notification::send($this->organisations->coordinators($affiliation->organisation_id), new OpportunityNotice($kind, 'employer', $subject, [$line],
             "/app/employer/organisations/{$affiliation->organisation_id}/mentorship"));
     }
 }

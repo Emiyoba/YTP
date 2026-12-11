@@ -34,6 +34,9 @@ async function UserNav() {
     <nav aria-label="Account" className="flex items-center gap-2 sm:gap-4">
       <WorkspaceSwitcher workspaces={user.workspaces} />
       <NotificationBell workspaces={user.workspaces} />
+      <Link href="/app/mentorship" className="hidden min-h-11 items-center text-sm sm:inline-flex text-white/80 hover:text-white">
+        Mentorship
+      </Link>
       <Link href="/app/account" className="hidden text-sm text-white/80 hover:text-white md:inline">
         {user.full_name}
       </Link>

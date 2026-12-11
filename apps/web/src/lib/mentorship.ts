@@ -152,3 +152,126 @@ export const AFFILIATION_STATUS_LABEL: Record<AffiliationStatus, string> = {
   expired: "Invitation expired",
   revoked: "Invitation withdrawn",
 };
+
+/* M7.4 (M7_4_PLAN, D-156): discovery and requests. */
+
+export type Availability = "accepting" | "full" | "not_accepting";
+
+export type MentorCard = MentorPreview & { availability: Availability };
+
+export type MentorDetail = MentorCard & { your_request: string | null; your_mentor: boolean };
+
+export type OrgCard = { id: string; name: string; type: string; mode: Exclude<MentorshipMode, "none"> };
+
+export type OrgDetail = OrgPreview & { id: string; your_request: string | null };
+
+export type Page<T> = { data: T[]; meta: { current_page: number; last_page: number; total: number } };
+
+export type RequestStatus = "pending" | "offered" | "accepted" | "declined" | "withdrawn" | "expired" | "cancelled";
+
+export type Frequency = "weekly" | "fortnightly" | "monthly";
+
+type RequestCommon = {
+  id: string;
+  status: RequestStatus;
+  objectives: string;
+  message: string | null;
+  background: string | null;
+  frequency: Frequency;
+  duration_months: 1 | 3 | 6;
+  share_talent_profile: boolean;
+  topics: string[];
+  sent_at: string;
+  expires_at: string;
+  responded_at: string | null;
+};
+
+export type MenteeRequest = RequestCommon & {
+  to: { kind: "mentor" | "organisation"; name: string | null };
+  stage: "pending" | "offered" | null;
+  decline_message: string | null;
+};
+
+export type MenteeRequestsPayload = {
+  data: MenteeRequest[];
+  limits: { waiting: number; max_waiting: number; month_left: number; month_limit: number };
+  has_talent_profile: boolean;
+  adult_declared: boolean;
+};
+
+export type MentorRequest = RequestCommon & { mentee: string | null; organisation: string | null; offered: boolean; can_answer: boolean };
+
+export type SharedTalentProfile = {
+  name: string;
+  self_declared: true;
+  category: string | null;
+  headline: string | null;
+  bio: string | null;
+  career_interests: string[];
+  industries: string[];
+  sections: Record<string, Record<string, unknown>[]>;
+};
+
+export type OrgRequest = RequestCommon & { mentee: string | null; offered_to: string | null; decline_message: string | null; can_offer: boolean };
+
+export type OrgRequestDetail = OrgRequest & {
+  talent_profile: SharedTalentProfile | null;
+  offerable_mentors: { mentor_profile_id: string; name: string; headline: string | null }[];
+};
+
+export type MentorshipRow = {
+  id: string;
+  role: "mentor" | "mentee";
+  other: string;
+  organisation: string | null;
+  status: "active" | "paused" | "completed" | "cancelled" | "terminated" | "suspended";
+  topics: string[];
+  started_at: string;
+  ended_at: string | null;
+  ended_by_you: boolean | null;
+  end_note: string | null;
+  request_id: string | null;
+};
+
+export type ProfileView = { viewed_at: string; by: string; request_id: string };
+
+export type BlockRow = { id: string; name: string | null; blocked_at: string };
+
+export const AVAILABILITY_LABEL: Record<Availability, string> = {
+  accepting: "Accepting requests",
+  full: "Full at the moment",
+  not_accepting: "Not accepting requests",
+};
+
+export const REQUEST_STATUS_LABEL: Record<RequestStatus, string> = {
+  pending: "Waiting for an answer",
+  offered: "A mentor is considering it",
+  accepted: "Accepted",
+  declined: "Declined",
+  withdrawn: "Withdrawn",
+  expired: "Expired",
+  cancelled: "Cancelled",
+};
+
+export const FREQUENCY_LABEL: Record<Frequency, string> = { weekly: "Every week", fortnightly: "Every two weeks", monthly: "Every month" };
+
+export const MENTORSHIP_STATUS_LABEL: Record<MentorshipRow["status"], string> = {
+  active: "Active",
+  paused: "Paused",
+  completed: "Ended",
+  cancelled: "Ended",
+  terminated: "Ended",
+  suspended: "Under review",
+};
+
+/** What the mentee sees for one of their requests; an organisation request never names the mentor before acceptance. */
+export function menteeRequestLabel(r: MenteeRequest): string {
+  if (r.to.kind === "organisation" && r.stage === "pending") return "With the organisation";
+  return REQUEST_STATUS_LABEL[r.status];
+}
+
+/** A day in Africa/Lusaka, for dates shown in lists. */
+export function shortDate(iso: string | null): string {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Africa/Lusaka" }).format(new Date(iso));
+}

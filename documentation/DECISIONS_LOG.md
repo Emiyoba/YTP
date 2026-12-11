@@ -3624,3 +3624,105 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    requests and ends active mentorships.
 3. M7.4 is built next under the plan; migration `770300` (which also inserts the `mentorship.requests`
    entitlement definition) reaches `ytp` only after acceptance and the D-085 gates.
+
+### D-157 — M7.4 built: discovery and requests (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Built; awaiting the product owner's acceptance
+1. **Built to the approved plan** (`M7_4_PLAN.md` v1.0, D-156, K1 to K7).
+   - **Migration `2026_12_11_770300_mentorship_requests`** creates these tables:
+     - `mentorship_requests` and `mentorship_request_topics`;
+     - `mentorship_request_events`, append-only;
+     - `mentorships`, minimal (K1), with at most one open mentorship per pair;
+     - `mentorship_profile_views`, append-only;
+     - `mentorship_blocks`.
+   - It also inserts the `mentorship.requests` entitlement definition: per person, 10 a month, at most 50
+     (K3). The definitions guard is disabled for the insert and enabled again afterwards.
+   - **Mentees** (`/mentorship/...`):
+     - discovery of mentors and organisations, behind the adult declaration (K6);
+     - requests to a mentor or to an organisation that offers mentorship;
+     - withdrawing a request; their mentorships; ending a mentorship;
+     - who opened their shared profile; blocking and unblocking.
+   - **Mentors:** received requests, opening a request, accepting it (capacity checked under row locks) and
+     declining it with an optional message.
+   - **Coordinators** (`/employer/organisations/{organisation}/mentorship/requests`): the organisation's
+     requests, which they offer to one affiliated mentor or decline (K2).
+   - **Expiry:** `ytp:mentorship-requests-expire` runs daily at 04:35 Africa/Lusaka.
+     - A request to a mentor expires after 7 days.
+     - An offer that lapses after 7 days goes back to the coordinators.
+     - An organisation request ends 21 days after it was sent, whatever its stage.
+2. **Rules as built:**
+   - **Limits (K3):** 3 waiting requests per mentee and 10 per mentor; a mentor with 10 waiting shows as
+     full. 50 waiting per organisation. 10 requests a month per person; an approved grant raises it
+     (D-139).
+   - **Person-limit refusals** are not written to `entitlement_refusals`, because that table is for
+     organisations only.
+   - **Accepting requests:**
+     - Mentors may accept while their profile is paused, but not when it is hidden, archived or a draft.
+     - Before an organisation request is accepted, the mentee sees only that "a mentor is considering it",
+       never which mentor.
+   - **Shared profile (K4):** shown through the D-077 filter and marked as self-declared. It never includes
+     the email address, town or province. It is visible to the mentor while the request waits or the
+     mentorship is open, and to coordinators while the request waits with the organisation. Each opening is
+     recorded and listed to the mentee.
+   - **Blocking (K5):**
+     - It works both ways and nobody is told.
+     - It cancels waiting requests between the two people and ends an open mentorship (shown to the
+       other person only as ended).
+     - On an offered organisation request, it returns the request to the coordinators instead of
+       cancelling it.
+   - **Losing the Mentor role (K7):**
+     - Waiting requests are cancelled and open mentorships end; the mentee is told the mentorship ended,
+       not why.
+     - Offers to that person go back to the coordinators.
+   - **Account deletion:**
+     - Open mentorships are cancelled; the other person keeps them as "Deleted account" and is told.
+     - Requests waiting for a deleted mentor are cancelled; the mentee keeps them.
+     - The deleted person's own requests, profile views and blocks are removed with the account.
+   - **Data download:** includes requests sent and received, mentorships, shared-profile views, and blocks
+     the person made. It never includes blocks against them.
+   - **Notifications:** mentors and mentees get email only until M7.8. Coordinators also get the Employer
+     workspace notification list.
+3. **Web:**
+   - **`/app/mentorship`** is also shown as the Talent workspace's Mentorship section, which was "coming
+     soon" before. It holds:
+     - the adult declaration, finding a mentor (filters and paging) and organisations;
+     - my requests, my mentorships, profile views and blocked people.
+   - **Mentor and organisation pages** each have a request form. The form shares the talent profile only when
+     the mentee ticks the box.
+   - **The Mentor workspace** gains Requests and My mentees, with capacity.
+   - **The organisation Mentorship tab** gains Mentorship requests: offer or decline.
+   - **A header "Mentorship" link** shows from 640 px. On phones the Account page links to mentorship
+     instead, because the extra header link made Employer pages overflow at 390 px. Browser group G5 found
+     this.
+   - **Fixed in passing, from M7.3:** the affiliation buttons now show the mentor's name in their text ("End
+     the affiliation with …", "Withdraw the invitation to …"). Before, their accessible name did not contain
+     the visible text, which is an axe failure. M7.3's own spec never checked the page while a mentor was
+     affiliated.
+4. **Tests:**
+   - **API, full suite:** 1045 passed, 0 failed. Identity and `ytp`/`ytp_e2e` fingerprints were identical
+     before and after, and Pint is clean (`m74-full-*`).
+   - **API, Mentorship folder:** 51 passed (`m74-b`). That includes `MentorshipConcurrencyTest`:
+     - two simultaneous accepts for a mentor's last place admit one;
+     - simultaneous identical requests record one.
+   - **API, the first Mentorship run** (`m74-a`, 8 failed): every failure was a mistake in the tests (the
+     wrong user accepting, an approval note under 10 characters, list order). Two code changes came out of
+     it: lists now break ties by id, and requests to a mentor survive the mentor's account deletion.
+   - **Browser, on `ytp_e2e`:**
+
+     | Run | Result |
+     |---|---|
+     | M7.4 spec | 3 passed (`m74-e2e-c`) |
+     | G7 | 9 passed (`m74-e2e-g7`) |
+     | G1 with M7.4, after the header change | 21 passed (`m74-e2e-g1b`) |
+     | G5 | 31 passed (`m74-e2e-g5b`) |
+     | G2 with M7.4, after the Talent section change | 50 passed (`m74-e2e-g2`) |
+
+   - **Earlier browser failures:**
+     - `m74-e2e-a`: the spec's mentor was not discoverable, because discoverable is off by default (M7.2).
+     - `m74-e2e-b`: the M7.3 axe issue above.
+     - `m74-e2e-g5`: the header overflow above.
+   - **Web:** lint, type-check and unit tests (333) pass, and so does the production build (`m74-web-build.txt`).
+5. `770300` is on `ytp_test` and `ytp_e2e` only. **Until it reaches `ytp`** (after acceptance, through the
+   D-085 gates), on the development site:
+   - **Fail:** the youth data download, account deletion, and removing the Mentor role from an account.
+   - **Error message:** `/app/mentorship` and the Talent Mentorship section show a load error.
+   - **Hidden:** the mentor's Requests section and the organisation's Mentorship requests section.

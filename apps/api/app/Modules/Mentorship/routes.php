@@ -1,8 +1,12 @@
 <?php
 
+use App\Modules\Mentorship\Http\Controllers\MenteeRequestController as MenteeRequests;
 use App\Modules\Mentorship\Http\Controllers\MentorAffiliationController as MentorAffiliations;
 use App\Modules\Mentorship\Http\Controllers\MentorProfileController as Profile;
+use App\Modules\Mentorship\Http\Controllers\MentorRequestController as MentorRequests;
 use App\Modules\Mentorship\Http\Controllers\MentorshipAccountController as Account;
+use App\Modules\Mentorship\Http\Controllers\MentorshipBlockController as Blocks;
+use App\Modules\Mentorship\Http\Controllers\MentorshipDiscoveryController as Discovery;
 use App\Modules\Mentorship\Http\Controllers\MentorTopicController as Topics;
 use App\Modules\Mentorship\Http\Controllers\OrganisationMentorshipController as OrgMentorship;
 use Illuminate\Support\Facades\Route;
@@ -73,5 +77,49 @@ Route::prefix('mentorship/affiliations')->name('api.v1.mentorship.affiliations.'
             Route::post('{affiliation}/decline', [MentorAffiliations::class, 'decline'])->whereUuid('affiliation')->name('decline');
             Route::post('{affiliation}/leave', [MentorAffiliations::class, 'leave'])->whereUuid('affiliation')->name('leave');
             Route::put('{affiliation}/show', [MentorAffiliations::class, 'show'])->whereUuid('affiliation')->name('show');
+        });
+    });
+
+/*
+| M7.4 (M7_4_PLAN, D-156): discovery and requests. Discovery and requests need the adult declaration (K6,
+| checked in the services). Mentors answer requests with `mentorship.mentor`; coordinators answer requests
+| to their organisation in the M7.3 route group below.
+*/
+Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
+    Route::get('mentors', [Discovery::class, 'mentors'])->name('mentors.index');
+    Route::get('mentors/{profile}', [Discovery::class, 'mentor'])->whereUuid('profile')->name('mentors.show');
+    Route::get('organisations', [Discovery::class, 'organisations'])->name('organisations.index');
+    Route::get('organisations/{organisation}', [Discovery::class, 'organisation'])->whereUuid('organisation')->name('organisations.show');
+
+    Route::get('requests', [MenteeRequests::class, 'index'])->name('requests.index');
+    Route::get('mentorships', [MenteeRequests::class, 'mentorships'])->name('mentorships.index');
+    Route::get('profile-views', [MenteeRequests::class, 'profileViews'])->name('profile-views');
+    Route::get('blocks', [Blocks::class, 'index'])->name('blocks.index');
+    Route::middleware('throttle:mentorship-writes')->group(function () {
+        Route::post('requests', [MenteeRequests::class, 'store'])->name('requests.store');
+        Route::post('requests/{mentorshipRequest}/withdraw', [MenteeRequests::class, 'withdraw'])->whereUuid('mentorshipRequest')->name('requests.withdraw');
+        Route::post('mentorships/{mentorship}/end', [MenteeRequests::class, 'end'])->whereUuid('mentorship')->name('mentorships.end');
+        Route::post('blocks', [Blocks::class, 'store'])->name('blocks.store');
+        Route::delete('blocks/{block}', [Blocks::class, 'destroy'])->whereUuid('block')->name('blocks.destroy');
+    });
+
+    Route::middleware('can:mentorship.mentor')->prefix('requests')->name('requests.')->group(function () {
+        Route::get('received', [MentorRequests::class, 'received'])->name('received');
+        Route::get('{mentorshipRequest}', [MentorRequests::class, 'show'])->whereUuid('mentorshipRequest')->name('show');
+        Route::middleware('throttle:mentorship-writes')->group(function () {
+            Route::post('{mentorshipRequest}/accept', [MentorRequests::class, 'accept'])->whereUuid('mentorshipRequest')->name('accept');
+            Route::post('{mentorshipRequest}/decline', [MentorRequests::class, 'decline'])->whereUuid('mentorshipRequest')->name('decline');
+        });
+    });
+});
+
+Route::prefix('employer/organisations/{organisation}/mentorship/requests')->name('api.v1.employer.mentorship.requests.')
+    ->whereUuid('organisation')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.employer.access'])->group(function () {
+        Route::get('/', [OrgMentorship::class, 'requests'])->name('index');
+        Route::get('{mentorshipRequest}', [OrgMentorship::class, 'showRequest'])->whereUuid('mentorshipRequest')->name('show');
+        Route::middleware('throttle:mentorship-writes')->group(function () {
+            Route::post('{mentorshipRequest}/offer', [OrgMentorship::class, 'offer'])->whereUuid('mentorshipRequest')->name('offer');
+            Route::post('{mentorshipRequest}/decline', [OrgMentorship::class, 'declineRequest'])->whereUuid('mentorshipRequest')->name('decline');
         });
     });

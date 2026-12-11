@@ -11,6 +11,7 @@ use App\Modules\Documents\Models\Document;
 use App\Modules\Entitlements\Services\Entitlements;
 use App\Modules\Mentorship\Models\MentorAffiliation;
 use App\Modules\Mentorship\Models\MentorProfile;
+use App\Modules\Mentorship\Services\MentorshipExport;
 use App\Modules\Mentorship\Services\ProfilePresenter;
 use App\Modules\Opportunities\Models\JobAlertPreference;
 use App\Modules\Opportunities\Models\SavedSearch;
@@ -155,6 +156,8 @@ class DataExport
                         'invited_at' => $a->invited_at->toIso8601ZuluString(), 'responded_at' => $a->responded_at?->toIso8601ZuluString(),
                         'ended_at' => $a->ended_at?->toIso8601ZuluString(), 'end_reason' => $a->end_reason,
                     ])->all(),
+                // M7.4: requests, mentorships, openings of the shared profile and blocks the person made.
+                ...app(MentorshipExport::class)->for($user),
             ],
         ];
     }

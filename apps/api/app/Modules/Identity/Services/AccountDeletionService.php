@@ -8,6 +8,7 @@ use App\Modules\Cvs\Models\Cv;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\TalentEvidence;
 use App\Modules\Documents\Services\DocumentService;
+use App\Modules\Mentorship\Services\Mentorships;
 use App\Modules\Opportunities\Models\Application;
 use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Models\OrganisationEvidence;
@@ -131,6 +132,11 @@ class AccountDeletionService
                 // M3.5: the person's applications go with the account (cascade), shared files included.
                 'applications_deleted' => Application::where('user_id', $userId)->count(),
             ]);
+
+            // M7.4: open mentorships are cancelled so the other person keeps them as "Deleted account";
+            // organisation requests offered to this person go back to the coordinators. Their own requests,
+            // blocks and request history go with the account (cascade).
+            app(Mentorships::class)->closeForDeletedAccount($userId, $actor);
 
             // M3.8: the person's notifications (no foreign key: Laravel's polymorphic table).
             DB::table('notifications')->where('notifiable_type', User::class)->where('notifiable_id', $userId)->delete();
