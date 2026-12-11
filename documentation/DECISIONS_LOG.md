@@ -3726,3 +3726,29 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    - **Fail:** the youth data download, account deletion, and removing the Mentor role from an account.
    - **Error message:** `/app/mentorship` and the Talent Mentorship section show a load error.
    - **Hidden:** the mentor's Requests section and the organisation's Mentorship requests section.
+
+### D-158 — M7.4 accepted; D-085 gate 1 inspection for 770300 (product owner, 2026-12-11)
+**Date:** 2026-12-11 · **Status:** Accepted (product owner)
+1. The product owner wrote "I accept M7.4": M7.4 (D-157, `afc0c51`) is accepted.
+2. **D-085 gate 1** (read-only):
+   - Connected database `ytp`, environment `local`, no cached config (evidence `m74-gate1-conn.txt`).
+   - The only pending migration is `2026_12_11_770300_mentorship_requests` (`m74-gate1-pending.txt`).
+   - The `ytp` fingerprint is identical to the one taken after the M7.4 full API run (`m74-full-fp-after.txt`;
+     evidence `m74-gate1-ytp-fp.txt`, reference `m74-gate1-ref.txt`).
+   - From `m74-gate1-checks.txt`:
+     - `failed_jobs` is 0; there are 52 migrations, and the last batch is 29.
+     - None of the six new tables exists, and neither does the function `mentorship_request_log_guard`.
+     - `entitlement_definitions` holds 1 row (`employer.invitations`) and no `mentorship.requests` row. The
+       trigger `entitlement_definitions_guard` exists and is enabled.
+     - There are 0 mentor profiles, 0 affiliations, no Mentor role holders and 3 users.
+3. **What the migration does:**
+   - It creates `mentorship_requests`, `mentorship_request_topics`, `mentorship_request_events`,
+     `mentorships`, `mentorship_profile_views` and `mentorship_blocks`, with their checks, partial unique
+     indexes and the append-only guard triggers.
+   - It inserts **one row** into `entitlement_definitions`: `mentorship.requests` (person, limit, month,
+     free value 10, maximum 50, unit requests). The definitions guard trigger is disabled for that insert
+     only and enabled again in the same migration.
+   - It changes no existing row and alters no existing table.
+4. **No role sync is needed:** M7.4 changes neither `config/rbac.php` nor the seeders.
+5. **Next:** the `ytp` backup (gate 2) needs its own approval. Applying `770300` then needs the gate 3
+   approval naming the file.
