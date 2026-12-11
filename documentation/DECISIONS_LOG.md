@@ -4173,3 +4173,76 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
      mentee is told.
 3. **Scope of the approval:** building M7.6a, then M7.6b after M7.6a is accepted. No role sync is expected.
    Migrations reach `ytp_test` and `ytp_e2e` with the test runs, and `ytp` only after the D-085 gates.
+
+### D-171 — M7.6a built: personal library (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Built and tested; awaiting the product owner's acceptance
+1. **Built to the approved plan** (`M7_6_PLAN.md` §4.2, §4.4 to §4.7, D-170, N1, N3 to N6, N10 to N12), first part.
+   - **Migration `2026_12_12_770500_mentorship_materials`:**
+     - `documents` gains the purpose `mentorship` (PDF, JPG or PNG; the three purpose checks are widened);
+     - `mentorship_materials`: a mentor's files and links with the usage declaration (own, permission, open
+       licence with a named licence), active or archived, and a current version number;
+     - `mentorship_material_versions`: append-only under the M7.5 history guard; a file version or an
+       `https` link (checks);
+     - `mentorship_material_shares`: one open share per material and mentorship (partial unique index);
+       ended as `withdrawn` or `mentorship_ended`;
+     - `mentorship_material_progress`: the mentee's first opening and done (N12);
+     - `mentorship_milestone_evidence`: a file or an `https` link with a label; a trigger allows at most 3
+       open items per milestone and refuses removal once the milestone is achieved (N10);
+     - an insert trigger requires every library or evidence file to be the adding person's own
+       `mentorship` document.
+   - No address, location or contact columns. No role or permission changes.
+2. **Behaviour:**
+   - **Library** (`can:mentorship.mentor`): add a file (through the M2 document upload: type checks, the
+     person's 50 MB quota, ClamAV, tombstones) or a link; edit details; replace (a new version; earlier ones
+     stay openable by the owner); archive and restore; delete only an item never shared. At most 200 items.
+   - **Sharing (N5):** only with the mentor's own active or paused mentorships, only once a file is clean;
+     sharing again is a no-op. One email per share with no file or link (N11). Withdrawing ends access at
+     once. Shares always serve the current version.
+   - **Ending (N6):** every way a mentorship closes (end, block, role loss, account deletion) goes through
+     `Mentorships::close()`, which now ends its open shares in the same transaction. The mentee keeps the
+     progress rows and sees the item as "No longer available".
+   - **Mentee:** opens items (files through a 5-minute signed link, links directly), marks them done and
+     not done. The page says "Your mentor can see when you open and complete materials." The mentor sees
+     opened and done per share (N12).
+   - **Files:** one signed route, `GET /mentorship/files/{document}/content`, re-checks on every request who
+     may read the file: its owner, the mentee of an open share of the current version, or a participant for
+     milestone evidence. Every link issued is audited (`mentorship.file.link_issued`). The locked-down
+     download headers moved into `DocumentService::contentResponse()`, shared with the Documents tab.
+   - **Milestone evidence (N10):** either person adds a file or a link to a planned, in-progress, done or
+     achieved milestone, up to 3; only the person who added an item removes it, and not once achieved.
+   - **Not decided by the plan; chosen by Claude, for the owner to confirm:** after a block ends the
+     mentorship, each person opens only the evidence they added themselves.
+   - **Limits:** uploads (library and evidence, files and links, refused attempts included) are limited to
+     20 a day per person (N4), on top of the existing per-minute upload limit and `mentorship-writes`.
+   - **Timeline** shows "Material shared: …". **Data download** adds the person's library (details and
+     versions, not file contents), the shares in each mentorship with opened and done, and the evidence the
+     person added. **Account deletion:** a mentor's materials, versions and shares go with the account and
+     their files become tombstones; a mentee's progress and evidence go with theirs, files tombstoned.
+   - **Online-only warning** on titles and descriptions of library items.
+   - **API** follows §4.5; added beyond it: `POST /mentorship/library/{m}/download` (the owner opens any
+     version) and `POST /mentorship/milestones/{m}/evidence/{e}/download`.
+3. **Web:**
+   - mentor workspace: **My library** (add, details with versions and shares, replace, edit, archive,
+     restore, delete, share, withdraw);
+   - mentorship page: **Materials** (open, done and not done for the mentee; opened and done, withdraw and
+     "Share from my library" for the mentor);
+   - milestone cards: **Evidence**.
+   - All first data comes from the server pages (D-166); details load only on a click.
+4. **Tests:**
+   - **API:** `MentorshipLibraryTest` (10 tests) covers uploads (type, size, an infected result, quota, the
+     daily limit), access (other mentees, other mentors, administrators, tampered and expired links,
+     withdrawal), versions, sharing rules, archive and delete, ending by end and by block, progress, evidence
+     (limit, removal, achieved, the block rule), the database guards, the data download and account
+     deletion. First runs `m76a-a` (5 failed) and `m76a-b` (2 failed) were test faults, since fixed: shares
+     with the same frozen time (an id tiebreak was also added to the ordering), a wrong `can` assertion,
+     goals needing an accepted agreement, a quota larger than the test PDF, and a refused insert outside a
+     savepoint. `m76a-c` passed 9/9; the full suite passed 1079 (`m76a-full`); the Mentorship folder passed
+     86 (`m76a-mentorship`, after the block rule and timeline change). Every run reported IDENTITY-SAME and
+     FP-SAME.
+   - **Web:** lint and typecheck are clean; 341 unit tests pass; the build passes.
+   - **Browser (`ytp_e2e`, real queue and ClamAV):** `e2e/m7-6a-library.spec.ts` passed 4/4
+     (`m76a-e2e-spec`); G7 passed 20/20 (`m76a-e2e-g7`) and G1 passed 29/29 (`m76a-e2e-g1`), both now
+     including `M7\.6a:`. Every run ended with the API connected to `ytp`.
+5. **Until `770500` is on `ytp`,** the development screens that read the new tables fail against `ytp`:
+   the mentor workspace (`/app/mentor`, which loads the library) and every mentorship page
+   (`/app/mentorship/m/{id}`, which loads materials and evidence).

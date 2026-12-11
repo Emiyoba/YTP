@@ -55,6 +55,8 @@ class WorkPresenter
             ])),
             'session_minutes' => (int) (MentorProfile::where('user_id', $mentorship->mentor_id)->value('session_minutes') ?? 60),
             'default_ground_rules' => Agreement::DEFAULT_GROUND_RULES,
+            // M7.6a: library items shared into this mentorship (N5, N6, N12).
+            'materials' => app(Library::class)->forMentorship($viewer, $mentorship),
             // M7.5b: action items, and reflections (the mentee sees all of theirs; the mentor only shared ones).
             'actions' => Action::where('mentorship_id', $mentorship->id)->orderByRaw('done_at IS NOT NULL')->orderBy('due_on')->orderBy('created_at')->get()
                 ->map(fn (Action $a) => [
@@ -131,6 +133,10 @@ class WorkPresenter
             'drop_reason' => $milestone->drop_reason,
             'suggested_by_mentee' => $milestone->created_by !== null && $milestone->created_by === $mentorship->mentee_id,
             'can' => Milestones::allowed($milestone, $mentorship, $viewer->id),
+            // M7.6a (N10): file and link evidence, at most 3.
+            'evidence' => $evidence = MilestoneEvidence::forMilestone($milestone, $mentorship, $viewer->id),
+            'can_add_evidence' => $mentorship->isOpen() && count($evidence) < 3
+                && ! in_array($milestone->status, [Milestone::DROPPED, Milestone::SUGGESTED], true),
         ];
     }
 

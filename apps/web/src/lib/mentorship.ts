@@ -317,6 +317,8 @@ export type MilestoneView = {
   drop_reason: string | null;
   suggested_by_mentee: boolean;
   can: MilestoneAction[];
+  evidence: EvidenceView[];
+  can_add_evidence: boolean;
 };
 
 export type GoalView = {
@@ -378,6 +380,7 @@ export type MentorshipWork = MentorshipRow & {
   actions: ActionItemView[];
   reflections: ReflectionView[];
   tools: ("add-action" | "reflect" | "summary")[];
+  materials: SharedMaterialView[];
 };
 
 export type FreeTime = { starts_at: string; ends_at: string };
@@ -518,4 +521,93 @@ export function openActionsLabel(count: number): string | null {
 export function actionOwnerLabel(a: Pick<ActionItemView, "owner" | "mine">): string {
   if (a.mine) return "Yours";
   return a.owner === "mentor" ? "The mentor's" : "The mentee's";
+}
+
+/* M7.6a "Personal library" (M7_6_PLAN §4.2, D-170) ------------------------------------------- */
+
+export type MaterialUsage = "own" | "permission" | "open_licence";
+
+export type FileStatus = "pending" | "clean" | "infected" | "failed" | "removed";
+
+export type MaterialFile = { name: string | null; size_bytes: number; mime_type: string; status: FileStatus };
+
+export type MaterialAction = "edit" | "replace" | "share" | "archive" | "restore" | "delete";
+
+export type Material = {
+  id: string;
+  kind: "file" | "link";
+  title: string;
+  description: string | null;
+  topic_id: string | null;
+  topic: string | null;
+  usage: MaterialUsage;
+  licence: string | null;
+  status: "active" | "archived";
+  version: number;
+  file: MaterialFile | null;
+  url: string | null;
+  open_shares: number;
+  updated_at: string | null;
+  can: MaterialAction[];
+  versions?: { version: number; note: string | null; created_at: string | null; kind: "file" | "link"; file: MaterialFile | null }[];
+  shares?: { id: string; mentorship_id: string; mentee_name: string | null; shared_at: string; first_opened_at: string | null; done_at: string | null }[];
+};
+
+export type LibraryMeta = {
+  quota: { used_bytes: number; limit_bytes: number };
+  max_items: number;
+  mentorships: { id: string; mentee_name: string | null; status: "active" | "paused" }[];
+};
+
+export type SharedMaterialView = {
+  id: string;
+  available: boolean;
+  title: string;
+  description: string | null;
+  kind: "file" | "link" | null;
+  version: number | null;
+  updated_at: string | null;
+  shared_at: string;
+  withdrawn: boolean;
+  first_opened_at: string | null;
+  done_at: string | null;
+  can: ("open" | "done" | "undone" | "withdraw")[];
+};
+
+export type EvidenceView = {
+  id: string;
+  label: string;
+  kind: "file" | "link";
+  file_status: FileStatus | null;
+  added_by: "mentor" | "mentee";
+  added_at: string | null;
+  can: ("open" | "remove")[];
+};
+
+export const USAGE_LABEL: Record<MaterialUsage, string> = {
+  own: "I made this",
+  permission: "I have permission to share it",
+  open_licence: "It has an open licence",
+};
+
+export const FILE_STATUS_LABEL: Record<FileStatus, string> = {
+  pending: "Being checked for security",
+  clean: "Ready",
+  infected: "Failed the security check",
+  failed: "Could not be checked",
+  removed: "Removed",
+};
+
+export const EVIDENCE_MAX = 3;
+
+/** "1.2 MB" or "350 KB". */
+export function fileSize(bytes: number): string {
+  return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+/** What the mentor sees of one share (N12). */
+export function materialProgressLabel(m: Pick<SharedMaterialView, "first_opened_at" | "done_at">): string {
+  if (m.done_at) return `Done ${shortDate(m.done_at)}`;
+  if (m.first_opened_at) return `Opened ${shortDate(m.first_opened_at)}`;
+  return "Not opened yet";
 }

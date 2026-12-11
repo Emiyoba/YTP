@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { EXPERIENCE_LABEL, STATUS_LABEL, actionOwnerLabel, fromLocalInput, openActionsLabel, sessionLabel, toLocalInput, weekdayName, zonedTime, type SessionRow } from "./mentorship";
+import { EXPERIENCE_LABEL, FILE_STATUS_LABEL, STATUS_LABEL, USAGE_LABEL, actionOwnerLabel, fileSize, materialProgressLabel, fromLocalInput, openActionsLabel, sessionLabel, toLocalInput, weekdayName, zonedTime, type SessionRow } from "./mentorship";
 
 describe("mentorship labels", () => {
   it("names ISO weekdays from Monday", () => {
@@ -46,5 +46,25 @@ describe("M7.5b labels", () => {
     expect(actionOwnerLabel({ owner: "mentee", mine: true })).toBe("Yours");
     expect(actionOwnerLabel({ owner: "mentor", mine: false })).toBe("The mentor's");
     expect(actionOwnerLabel({ owner: "mentee", mine: false })).toBe("The mentee's");
+  });
+});
+
+describe("M7.6a labels", () => {
+  it("sizes files in KB and MB", () => {
+    expect(fileSize(300)).toBe("1 KB");
+    expect(fileSize(350 * 1024)).toBe("350 KB");
+    expect(fileSize(Math.round(1.25 * 1024 * 1024))).toBe("1.3 MB");
+  });
+
+  it("words what the mentor sees of a share (N12)", () => {
+    expect(materialProgressLabel({ first_opened_at: null, done_at: null })).toBe("Not opened yet");
+    expect(materialProgressLabel({ first_opened_at: "2027-01-04T06:00:00Z", done_at: null })).toMatch(/^Opened /);
+    expect(materialProgressLabel({ first_opened_at: "2027-01-04T06:00:00Z", done_at: "2027-01-05T06:00:00Z" })).toMatch(/^Done /);
+  });
+
+  it("words every usage declaration and file state", () => {
+    expect(Object.keys(USAGE_LABEL)).toEqual(["own", "permission", "open_licence"]);
+    expect(FILE_STATUS_LABEL.pending).toMatch(/security/);
+    expect(Object.keys(FILE_STATUS_LABEL)).toHaveLength(5);
   });
 });

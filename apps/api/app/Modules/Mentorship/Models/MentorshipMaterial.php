@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Modules\Mentorship\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * A mentor's library item (M7.6a, M7_6_PLAN §4.2, D-170): a file or a link, with the usage declaration. The
+ * owner keeps it; uploading never transfers ownership to Miotech (M7_PLAN §4.6).
+ *
+ * @property string $id
+ * @property string $owner_user_id
+ * @property string $kind
+ * @property string $title
+ * @property ?string $description
+ * @property ?string $topic_id
+ * @property string $usage
+ * @property ?string $licence
+ * @property string $status
+ * @property int $version
+ */
+class MentorshipMaterial extends Model
+{
+    use HasUuids;
+
+    public const FILE = 'file';
+
+    public const LINK = 'link';
+
+    public const ACTIVE = 'active';
+
+    public const ARCHIVED = 'archived';
+
+    public const USAGES = ['own', 'permission', 'open_licence'];
+
+    public const MAX_PER_OWNER = 200;
+
+    protected $fillable = ['owner_user_id', 'kind', 'title', 'description', 'topic_id', 'usage', 'licence', 'status', 'version'];
+
+    protected function casts(): array
+    {
+        return ['version' => 'integer'];
+    }
+
+    /** @return HasMany<MentorshipMaterialVersion, $this> */
+    public function versions(): HasMany
+    {
+        return $this->hasMany(MentorshipMaterialVersion::class, 'material_id')->orderByDesc('version');
+    }
+
+    public function current(): ?MentorshipMaterialVersion
+    {
+        return MentorshipMaterialVersion::where('material_id', $this->id)->where('version', $this->version)->first();
+    }
+}

@@ -9,6 +9,7 @@ use App\Modules\Mentorship\Http\Controllers\MentorRequestController as MentorReq
 use App\Modules\Mentorship\Http\Controllers\MentorshipAccountController as Account;
 use App\Modules\Mentorship\Http\Controllers\MentorshipBlockController as Blocks;
 use App\Modules\Mentorship\Http\Controllers\MentorshipDiscoveryController as Discovery;
+use App\Modules\Mentorship\Http\Controllers\MentorshipLibraryController as Library;
 use App\Modules\Mentorship\Http\Controllers\MentorshipSessionController as Sessions;
 use App\Modules\Mentorship\Http\Controllers\MentorshipToolsController as Tools;
 use App\Modules\Mentorship\Http\Controllers\MentorshipWorkController as Work;
@@ -207,4 +208,45 @@ Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanct
 
         Route::post('group-sessions', [Tools::class, 'createGroupSession'])->middleware('can:mentorship.mentor')->name('group-sessions.store');
     });
+});
+
+/*
+| M7.6a (M7_6_PLAN §4.2 to §4.5, D-170): a mentor's personal library, shares with their own mentees, the
+| mentee's opened and done, and milestone evidence. Every route checks the owner, the share or the mentorship
+| on the server (404 otherwise). Uploads are limited to 20 a day per person (N4). Files are read only through
+| the signed content route, which checks again who may read them.
+*/
+Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
+    Route::middleware('can:mentorship.mentor')->prefix('library')->name('library.')->group(function () {
+        Route::get('/', [Library::class, 'index'])->name('index');
+        Route::get('{material}', [Library::class, 'show'])->whereUuid('material')->name('show');
+        Route::middleware('throttle:mentorship-writes')->group(function () {
+            Route::post('/', [Library::class, 'store'])->middleware(['throttle:documents-upload', 'throttle:mentorship-uploads'])->name('store');
+            Route::post('{material}/versions', [Library::class, 'addVersion'])->whereUuid('material')
+                ->middleware(['throttle:documents-upload', 'throttle:mentorship-uploads'])->name('versions.store');
+            Route::put('{material}', [Library::class, 'update'])->whereUuid('material')->name('update');
+            Route::post('{material}/archive', [Library::class, 'archive'])->whereUuid('material')->name('archive');
+            Route::post('{material}/restore', [Library::class, 'restore'])->whereUuid('material')->name('restore');
+            Route::delete('{material}', [Library::class, 'destroy'])->whereUuid('material')->name('destroy');
+            Route::post('{material}/shares', [Library::class, 'share'])->whereUuid('material')->name('shares.store');
+            Route::post('{material}/download', [Library::class, 'openOwn'])->whereUuid('material')->name('download');
+        });
+    });
+
+    Route::get('mentorships/{mentorship}/materials', [Library::class, 'forMentorship'])->whereUuid('mentorship')->name('mentorships.materials');
+
+    Route::middleware('throttle:mentorship-writes')->group(function () {
+        Route::delete('material-shares/{share}', [Library::class, 'withdraw'])->whereUuid('share')->name('material-shares.destroy');
+        Route::post('material-shares/{share}/download', [Library::class, 'openShare'])->whereUuid('share')->name('material-shares.download');
+        Route::post('material-shares/{share}/done', [Library::class, 'done'])->whereUuid('share')->name('material-shares.done');
+        Route::post('material-shares/{share}/undone', [Library::class, 'undone'])->whereUuid('share')->name('material-shares.undone');
+
+        Route::post('milestones/{milestone}/evidence', [Library::class, 'addEvidence'])->whereUuid('milestone')
+            ->middleware(['throttle:documents-upload', 'throttle:mentorship-uploads'])->name('evidence.store');
+        Route::delete('milestones/{milestone}/evidence/{evidence}', [Library::class, 'removeEvidence'])->whereUuid(['milestone', 'evidence'])->name('evidence.destroy');
+        Route::post('milestones/{milestone}/evidence/{evidence}/download', [Library::class, 'openEvidence'])->whereUuid(['milestone', 'evidence'])->name('evidence.download');
+    });
+
+    // The file itself: a signed, 5-minute link that also needs the reader's session.
+    Route::get('files/{document}/content', [Library::class, 'content'])->whereUuid('document')->middleware('signed')->name('files.content');
 });

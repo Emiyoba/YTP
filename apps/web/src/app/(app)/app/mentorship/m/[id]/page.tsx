@@ -12,6 +12,8 @@ import { MentorshipWorkView } from "@/components/mentorship/mentorship-work";
 import { adminGet } from "@/lib/auth/admin-data";
 import { requireUser } from "@/lib/auth/session";
 import type {
+  LibraryMeta,
+  Material,
   MentorshipSummary,
   MentorshipWork,
   PrivateNote,
@@ -20,7 +22,7 @@ import type {
 
 export const metadata: Metadata = { title: "Mentorship" };
 
-/** One mentorship, for its mentor and mentee (M7.5a and M7.5b, D-161). */
+/** One mentorship, for its mentor and mentee (M7.5a and M7.5b, D-161; M7.6a materials and evidence, D-170). */
 export default function MentorshipPage({
   params,
 }: PageProps<"/app/mentorship/m/[id]">) {
@@ -50,6 +52,11 @@ async function Work({
   const summary =
     work.status === "ok" && work.data.data.tools.includes("summary")
       ? await adminGet<{ data: MentorshipSummary }>(`/mentorship/mentorships/${key}/summary`)
+      : null;
+  // M7.6a: the mentor's own library, for "Share from my library" (D-170).
+  const library =
+    work.status === "ok" && work.data.data.role === "mentor"
+      ? await adminGet<{ data: Material[]; meta: LibraryMeta }>("/mentorship/library")
       : null;
   if (work.status === "not_found") notFound();
 
@@ -85,6 +92,7 @@ async function Work({
               privateNotes: notes.status === "ok" ? notes.data.data : null,
               timeline: timeline.status === "ok" ? timeline.data.data : null,
               summary: summary?.status === "ok" ? summary.data.data : null,
+              library: library?.status === "ok" ? library.data.data : null,
             }}
           />
         ) : (

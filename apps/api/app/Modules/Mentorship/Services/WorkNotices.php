@@ -40,6 +40,14 @@ class WorkNotices
         ], $this->mentorshipPath($mentorship));
     }
 
+    /** M7.6a (N11): one email when something is shared; no file and no link, only "open YTP". */
+    public function materialShared(Mentorship $mentorship, string $title, User $mentor, User $mentee): void
+    {
+        $this->send($mentee, 'mentorship_material_shared', 'Your mentor shared something with you', [
+            "{$mentor->full_name} has shared \"{$title}\" with you. Open YTP to see it in your mentorship.",
+        ], $this->mentorshipPath($mentorship));
+    }
+
     public function milestoneWaiting(Mentorship $mentorship, MentorshipMilestone $milestone, User $mentor, User $mentee): void
     {
         $this->send($mentee, 'mentorship_milestone_confirm', 'Please confirm a milestone', [

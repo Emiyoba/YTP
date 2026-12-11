@@ -13,9 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -106,25 +104,7 @@ class DocumentController extends Controller
         $model = Document::whereKey($document)->where('user_id', $request->user()->id)->first();
         abort_if($model === null || ! $model->isUsable(), 404);
 
-        $stream = Storage::disk(config('documents.disk'))->readStream((string) $model->storage_key);
-        abort_unless(is_resource($stream), 404);
-
-        $name = (string) $model->original_name;
-        $fallback = 'document.'.$model->extension;
-
-        return response()->stream(function () use ($stream) {
-            fpassthru($stream);
-            fclose($stream);
-        }, 200, [
-            'Content-Type' => $model->mime_type,
-            'Content-Length' => (string) $model->size_bytes,
-            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $name, $fallback),
-            'X-Content-Type-Options' => 'nosniff',
-            'Content-Security-Policy' => "sandbox; default-src 'none'",
-            'Cache-Control' => 'no-store, private',
-            'Cross-Origin-Resource-Policy' => 'same-origin',
-            'Referrer-Policy' => 'no-referrer',
-        ]);
+        return $this->documents->contentResponse($model);
     }
 
     private function notReady(Document $document): string

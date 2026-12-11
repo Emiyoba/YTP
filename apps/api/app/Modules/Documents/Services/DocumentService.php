@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
@@ -136,6 +138,33 @@ class DocumentService
         $this->audit->record('document.download_issued', $user, $document, metadata: ['document_id' => $document->id]);
 
         return ['url' => $url, 'expires_at' => $expires->toIso8601ZuluString()];
+    }
+
+    /**
+     * Streams a usable document as an attachment with the locked-down headers (M2 Stage 6). The caller has
+     * already checked that the signed-in person may read it (the owner here; M7.6a mentorship files too).
+     */
+    public function contentResponse(Document $model): StreamedResponse
+    {
+        $stream = Storage::disk(config('documents.disk'))->readStream((string) $model->storage_key);
+        abort_unless(is_resource($stream), 404);
+
+        $name = (string) $model->original_name;
+        $fallback = 'document.'.$model->extension;
+
+        return response()->stream(function () use ($stream) {
+            fpassthru($stream);
+            fclose($stream);
+        }, 200, [
+            'Content-Type' => $model->mime_type,
+            'Content-Length' => (string) $model->size_bytes,
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $name, $fallback),
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "sandbox; default-src 'none'",
+            'Cache-Control' => 'no-store, private',
+            'Cross-Origin-Resource-Policy' => 'same-origin',
+            'Referrer-Policy' => 'no-referrer',
+        ]);
     }
 
     /** Delete: tombstone kept (D-039), stored file removed after commit. */

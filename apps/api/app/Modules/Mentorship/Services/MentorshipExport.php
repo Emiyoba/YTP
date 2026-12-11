@@ -9,7 +9,12 @@ use App\Modules\Mentorship\Models\MentorshipAgendaItem;
 use App\Modules\Mentorship\Models\MentorshipAgreement;
 use App\Modules\Mentorship\Models\MentorshipBlock;
 use App\Modules\Mentorship\Models\MentorshipGoal;
+use App\Modules\Mentorship\Models\MentorshipMaterial;
+use App\Modules\Mentorship\Models\MentorshipMaterialProgress;
+use App\Modules\Mentorship\Models\MentorshipMaterialShare;
+use App\Modules\Mentorship\Models\MentorshipMaterialVersion;
 use App\Modules\Mentorship\Models\MentorshipMilestone;
+use App\Modules\Mentorship\Models\MentorshipMilestoneEvidence;
 use App\Modules\Mentorship\Models\MentorshipPrivateNote;
 use App\Modules\Mentorship\Models\MentorshipProfileView;
 use App\Modules\Mentorship\Models\MentorshipReflection;
@@ -79,7 +84,34 @@ class MentorshipExport
                     ])->all(),
                     'reflections' => MentorshipReflection::where('mentorship_id', $m->id)->where('mentee_id', $user->id)->orderBy('created_at')->get()
                         ->map(fn (MentorshipReflection $r) => ['body' => $r->body, 'shared' => $r->shared, 'written_at' => $r->created_at->toIso8601ZuluString()])->all(),
+                    // M7.6a (D-170): shares in this mentorship with opened and done, and the person's own milestone evidence.
+                    'materials_shared' => MentorshipMaterialShare::with('material')->where('mentorship_id', $m->id)->orderBy('shared_at')->get()
+                        ->map(function (MentorshipMaterialShare $s) {
+                            $p = MentorshipMaterialProgress::where('share_id', $s->id)->first();
+
+                            return [
+                                'title' => $s->material?->title, 'shared_at' => $s->shared_at->toIso8601ZuluString(),
+                                'ended_at' => $s->withdrawn_at?->toIso8601ZuluString(), 'ended_because' => $s->withdraw_kind,
+                                'first_opened_at' => $p?->first_opened_at?->toIso8601ZuluString(), 'done_at' => $p?->done_at?->toIso8601ZuluString(),
+                            ];
+                        })->all(),
+                    'milestone_evidence_added' => MentorshipMilestoneEvidence::where('added_by', $user->id)
+                        ->whereIn('milestone_id', MentorshipMilestone::where('mentorship_id', $m->id)->select('id'))->orderBy('created_at')->get()
+                        ->map(fn (MentorshipMilestoneEvidence $e) => [
+                            'milestone_id' => $e->milestone_id, 'label' => $e->label, 'kind' => $e->url !== null ? 'link' : 'file', 'url' => $e->url,
+                            'added_at' => $e->created_at->toIso8601ZuluString(), 'removed_at' => $e->removed_at?->toIso8601ZuluString(),
+                        ])->all(),
                 ])->all(),
+            // M7.6a (D-170): the person's own library (details and versions, not file contents).
+            'library' => MentorshipMaterial::where('owner_user_id', $user->id)->orderBy('created_at')->get()->map(fn (MentorshipMaterial $mat) => [
+                'title' => $mat->title, 'description' => $mat->description, 'kind' => $mat->kind, 'usage' => $mat->usage, 'licence' => $mat->licence,
+                'status' => $mat->status, 'created_at' => $mat->created_at->toIso8601ZuluString(),
+                'versions' => MentorshipMaterialVersion::with('document')->where('material_id', $mat->id)->orderBy('version')->get()
+                    ->map(fn (MentorshipMaterialVersion $v) => [
+                        'version' => $v->version, 'url' => $v->url, 'file_name' => $v->document?->original_name, 'note' => $v->note,
+                        'created_at' => $v->created_at?->toIso8601ZuluString(),
+                    ])->all(),
+            ])->all(),
             'shared_profile_views' => MentorshipProfileView::with(['viewer:id,first_name,last_name', 'organisation:id,name'])
                 ->whereIn('mentorship_request_id', MentorshipRequest::where('mentee_id', $user->id)->select('id'))->orderBy('viewed_at')->get()
                 ->map(fn (MentorshipProfileView $v) => app(RequestPresenter::class)->view($v))->all(),

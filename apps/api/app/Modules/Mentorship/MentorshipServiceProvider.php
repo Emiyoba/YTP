@@ -23,5 +23,8 @@ class MentorshipServiceProvider extends ServiceProvider
             $this->commands([ExpireAffiliationInvitations::class, ExpireMentorshipRequests::class, MentorshipSessionTick::class]);
         }
         RateLimiter::for('mentorship-writes', fn (Request $r) => Limit::perMinute(30)->by('mentorship-writes:'.$r->user()?->id));
+        // M7.6a (N4): at most 20 mentorship uploads a day per person.
+        RateLimiter::for('mentorship-uploads', fn (Request $r) => Limit::perDay(20)->by('mentorship-uploads:'.$r->user()?->id)
+            ->response(fn () => response()->json(['message' => 'You have added 20 files or links today. Try again tomorrow.'], 429)));
     }
 }
