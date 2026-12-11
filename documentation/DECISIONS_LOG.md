@@ -3783,3 +3783,25 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    - The `ytp` schema, constraint and trigger hashes now equal those of the tested `ytp_e2e`.
    - No role sync was needed (D-158).
 5. **Rollback,** if ever needed, is the D-159 backup (`ytp-before-m74-20261211T013542Z.dump`).
+
+### D-161 — M7.5 detailed plan approved, with decisions L1 to L8 (product owner, 2026-12-11)
+**Date:** 2026-12-11 · **Status:** Accepted (product owner)
+1. The product owner wrote "start building as recommended, build as per rules" in reply to `M7_5_PLAN.md`
+   v1.0. This is recorded as approval of the plan with decisions L1 to L8 as recommended. The estimate is
+   not a commitment.
+2. **The decisions:**
+   - **L1:** M7.5 is built in two parts, each tested, accepted and migrated separately. **M7.5a** (working
+     together) uses migration `770400`; **M7.5b** (between sessions) uses `770410` and starts after M7.5a
+     is accepted.
+   - **L2:** a `meeting_providers` allow-list, seeded with Google Meet, Zoom and Microsoft Teams and managed
+     under `mentorship.settings.manage`.
+   - **L3:** free times are calculated from the weekly availability, plus a session length and days off,
+     from 24 hours to 28 days ahead. Booking runs under a lock.
+   - **L4:** at most 4 upcoming sessions per mentorship, from 24 hours to 90 days ahead, lasting 30, 45, 60
+     or 90 minutes.
+   - **L5:** sessions do not wait for the agreement; goals and milestones need an accepted agreement.
+   - **L6:** milestone evidence is a note; file evidence comes in M7.6.
+   - **L7:** change emails plus one reminder 24 hours before each session, never containing the meeting
+     link.
+   - **L8:** group sessions of 2 to 20 of the mentor's own active mentees (in M7.5b).
+3. **Next:** M7.5a is built now. Each migration reaches `ytp` only after acceptance and the D-085 gates.
