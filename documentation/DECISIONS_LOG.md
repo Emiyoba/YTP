@@ -4404,3 +4404,79 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    `ytp`: every mentorship page, the library and modules sections of the mentor workspace and of the
    organisation mentorship page (they are not shown), sharing, ending a mentorship, account and organisation
    deletion, and the data download.
+
+### D-176 — M7.6b accepted; D-085 gate 1 inspection for 770510 (product owner, 2026-12-11)
+**Date:** 2026-12-11 · **Status:** Accepted (product owner)
+1. The product owner wrote "I accept M7.6b": M7.6b (D-175, `77dad94`) is accepted. The suspension rule
+   (D-175 §2: a suspended organisation's content managers can neither change nor read its library and
+   modules) was reported to the owner and has not been changed.
+2. **D-085 gate 1** (read-only):
+   - Connected database `ytp`, environment `local`, no cached config (evidence `m76b-gate1-conn.txt`).
+   - The only pending migration is `2026_12_13_770510_mentorship_modules` (`m76b-gate1-pending.txt`).
+   - The `ytp` fingerprint is identical to the one taken after the last M7.6b browser run
+     (`m76b-after-g1-fp.txt`; evidence `m76b-gate1-ytp-fp.txt`, reference `m76b-gate1-ref.txt`).
+   - From `m76b-gate1-checks.txt`:
+     - `failed_jobs` is 0; there are 56 migrations, and the last batch is 33.
+     - None of the four new tables exists, none of the four new columns (`documents.organisation_id`,
+       `documents.uploaded_by`, `mentorship_materials.owner_organisation_id`,
+       `mentorship_materials.created_by`) exists, and neither do the functions
+       `mentorship_module_item_guard` and `mentorship_module_item_delete_guard`. The functions the migration
+       replaces, `documents_guard` and `mentorship_file_guard`, exist, as does `mentorship_history_guard`.
+     - `documents_check_8` and `documents_check_9` are exactly the definitions the migration's `down()`
+       restores.
+     - The 6 documents on `ytp` (2 `evidence`, 2 `organisation_evidence`, 2 `organisation_logo`) all have a
+       person as owner, so the new one-owner checks hold for every row.
+     - There are 0 mentorship materials, 0 mentorships, 1 organisation and 3 users.
+3. **What the migration does:**
+   - It adds two nullable columns to `documents` and two to `mentorship_materials` and makes
+     `mentorship_materials.owner_user_id` nullable.
+   - It replaces `documents_check_8` and `documents_check_9`, adds the one-owner and organisation-purpose
+     checks on `documents`, and replaces `documents_guard` and `mentorship_file_guard` with versions that
+     also handle organisations. Every existing row still passes.
+   - It creates `mentorship_modules`, `mentorship_module_items`, `mentorship_module_assignments` and
+     `mentorship_module_item_progress`, with their checks, the one-open-assignment index and the two item
+     triggers.
+   - It inserts no rows and changes no existing row.
+4. **No role sync is needed:** `77dad94` changes neither `config/rbac.php` nor the seeders.
+5. **Next:** the `ytp` backup (gate 2) needs its own approval. Applying `770510` then needs the gate 3
+   approval naming the file.
+
+### D-177 — ytp backup before M7.6b taken (D-085 gate 2) (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. The product owner wrote "I approve the ytp backup".
+2. Backup `ytp-before-ytp-before-m76b-20261211T103349Z.dump` (725,471 bytes, sha256 `daeab75d…7daaaddf`),
+   checksum verified. The doubled `ytp-before-` in the name comes from the tag given to the backup script and
+   is harmless. The archive (database `ytp`, 1147 entries, 136 tables with data) was listed
+   (`m76b-gate2-backup.txt`, `m76b-gate2-toc.txt`).
+3. The `ytp` fingerprint is unchanged by the backup (`m76b-gate2-ytp-fp.txt`, compared with
+   `m76b-gate1-ytp-fp.txt`).
+4. Applying `2026_12_13_770510_mentorship_modules` still needs the gate 3 approval naming the file.
+
+### D-178 — M7.6b migration applied to ytp under the D-085 gates (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. The product owner wrote "I approve that 2026_12_13_770510_mentorship_modules be migrated" (gate 3).
+2. **Before applying:**
+   - Connected database `ytp`, environment `local`, no cached config.
+   - The only pending migration was `770510`.
+   - The fingerprint was identical to the one taken after the D-177 backup.
+   - Evidence: `m76b-gate3-conn.txt`, `m76b-gate3-pending-before.txt`, `m76b-gate3-fp-before.txt`.
+3. **Applied** with `php artisan migrate --force --path=database/migrations/2026_12_13_770510_mentorship_modules.php`
+   as **batch 34** (209 ms). No migration is pending (`m76b-gate3-migrate.txt`, `m76b-gate3-pending-after.txt`).
+4. **After applying** (`m76b-gate3-fp-after.txt`, `m76b-gate3-checks.txt`):
+   - There are 57 migrations, and `failed_jobs` is 0.
+   - The four new tables exist and are empty; `documents.organisation_id`, `documents.uploaded_by`,
+     `mentorship_materials.owner_organisation_id` and `mentorship_materials.created_by` exist.
+   - The functions `mentorship_module_item_guard` and `mentorship_module_item_delete_guard` exist, and
+     `documents_guard` and `mentorship_file_guard` were replaced; the triggers
+     `mentorship_module_items_material_guard` and `mentorship_module_items_delete_guard` are enabled; the
+     one-open-assignment index and the one-owner and organisation-purpose checks exist.
+   - The 6 documents all still have a person as owner and none an organisation.
+   - Every other table's row count, the users hash and the audit hash are unchanged.
+   - The `ytp` schema, constraint and trigger hashes now equal those of the tested `ytp_e2e`
+     (`m76b-gate3-e2e-fp.txt`).
+   - One query in the check script first failed on a type cast (the trigger listing) and was rerun with
+     the cast; its result is appended to `m76b-gate3-checks.txt`.
+   - No role sync was needed (D-176).
+5. **Rollback,** if ever needed, is the D-177 backup (`ytp-before-ytp-before-m76b-20261211T103349Z.dump`).
+6. **The development screens listed in D-175 §5 work again.** M7.6b is complete, and with it M7.6 (D-170).
+   Nothing beyond M7.6 is approved.
