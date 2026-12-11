@@ -4140,3 +4140,36 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 5. **Rollback,** if ever needed, is the D-168 backup (`ytp-before-m75b-20261211T054221Z.dump`).
 6. **The development screens listed in D-166 §5 work again.** M7.5b is complete, and with it M7.5. Nothing
    beyond M7.5 is approved.
+
+### D-170 — M7.6 detailed plan approved, with decisions N1 to N12 (product owner, 2026-12-11)
+**Date:** 2026-12-11 · **Status:** Accepted (product owner)
+1. The product owner wrote "I approve the M7.6 plan with the recommended options" in reply to
+   `M7_6_PLAN.md` v1.0. The plan is approved with decisions N1 to N12 as recommended. The estimate is not a
+   commitment.
+2. **The decisions:**
+   - **N1:** M7.6 is built in two parts, each tested, accepted and migrated separately. **M7.6a** (personal
+     library) uses migration `770500`; **M7.6b** (organisation libraries and modules) uses `770510` and
+     starts after M7.6a is accepted.
+   - **N2:** a document belongs to exactly one person or one organisation (`documents.organisation_id`,
+     M7.6b), so organisation files survive the uploader's account deletion.
+   - **N3:** PDF, PNG and JPEG up to 5 MB, plus `https` links; video as links only; no DOCX (H11).
+   - **N4:** a mentor's materials count toward their 50 MB documents quota; each organisation library has
+     200 MB (a setting); uploads are limited to 20 a day per person.
+   - **N5:** a mentor shares their own materials only with mentees in their active or paused mentorships;
+     mentees upload only milestone evidence.
+   - **N6:** access to shared materials and modules ends when the mentorship ends, for any reason; the
+     mentee keeps their own progress and answers.
+   - **N7:** module items are topics, resources, activities, reflection questions and discussion points;
+     a module is complete when every required item is done. No tests or grading.
+   - **N8:** the mentee chooses, answer by answer, whether to share reflection answers with the mentor; not
+     shared by default.
+   - **N9:** an affiliated mentor uses the organisation's published materials and modules only in
+     mentorships that came through that organisation; content managers see no mentee progress.
+   - **N10:** either person attaches up to 3 files or links as milestone evidence; removal is refused once
+     the milestone is achieved.
+   - **N11:** one email when a material or module is shared or assigned, with no file and no link; the rest
+     in M7.8.
+   - **N12:** the mentor sees when the mentee first opened each item and when they marked it done; the
+     mentee is told.
+3. **Scope of the approval:** building M7.6a, then M7.6b after M7.6a is accepted. No role sync is expected.
+   Migrations reach `ytp_test` and `ytp_e2e` with the test runs, and `ytp` only after the D-085 gates.
