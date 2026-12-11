@@ -3752,3 +3752,12 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 4. **No role sync is needed:** M7.4 changes neither `config/rbac.php` nor the seeders.
 5. **Next:** the `ytp` backup (gate 2) needs its own approval. Applying `770300` then needs the gate 3
    approval naming the file.
+
+### D-159 — ytp backup before M7.4 taken (D-085 gate 2) (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done
+1. The product owner wrote "I approve the ytp backup".
+2. Backup `ytp-before-m74-20261211T013542Z.dump` (601,705 bytes, sha256 `19798673…3b1f46d8`), checksum
+   verified; the archive (database `ytp`, 899 entries, 109 tables with data) was listed
+   (`m74-gate2-backup.txt`).
+3. The `ytp` fingerprint is unchanged by the backup (`m74-gate2-ytp-fp.txt`).
+4. Applying `2026_12_11_770300_mentorship_requests` still needs the gate 3 approval naming the file.
