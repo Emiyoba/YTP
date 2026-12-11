@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipEvent;
+use App\Modules\Mentorship\Models\MentorshipProgramme;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -139,6 +140,8 @@ class Mentorships
         }
         app(MentorshipRequests::class)->cancelForDeletedMentor($userId, $actor);
         app(MentorshipRequests::class)->returnOffers($userId, $actor, 'the mentor it was offered to has closed their YTP account.');
+        // M7.7a: programme offers waiting for this person go back to waiting for a mentor.
+        app(ProgrammeParticipants::class)->returnOffers($userId, $actor);
         foreach ($others as [$other, $isMentor]) {
             $this->notices->ended($other, 'One of your mentorships has ended because the other person closed their YTP account.', $isMentor);
         }
@@ -158,6 +161,46 @@ class Mentorships
         return $mentorship;
     }
 
+    /** M7.7a (P5): a programme mentor accepted an offered participant. */
+    public function startFromProgramme(MentorshipProgramme $programme, string $menteeId, User $mentor): Mentorship
+    {
+        $mentorship = Mentorship::create([
+            'mentor_id' => $mentor->id, 'mentee_id' => $menteeId, 'organisation_id' => $programme->organisation_id,
+            'programme_id' => $programme->id, 'status' => Mentorship::ACTIVE, 'started_at' => now(),
+        ]);
+        MentorshipEvent::create(['mentorship_id' => $mentorship->id, 'actor_id' => $mentor->id, 'event' => 'started']);
+        $this->audit->record('mentorship.mentorship.started', $mentor, $mentorship, metadata: [
+            'mentorship_id' => $mentorship->id, 'programme_id' => $programme->id, 'organisation_id' => $programme->organisation_id,
+        ]);
+
+        return $mentorship;
+    }
+
+    /**
+     * M7.7a (P8, P9, §4.4): a programme mentorship ends because of the programme (it completed or closed, the
+     * participant left or was removed, or the mentor left the programme). Sessions are cancelled for both.
+     * With $notify, the mentor is told by email after commit when someone else ended it; the participant is
+     * told by the programme's own notices.
+     */
+    public function endForProgramme(Mentorship $mentorship, string $reason, ?User $actor, bool $notify = true): void
+    {
+        $status = $reason === 'programme_completed' ? Mentorship::COMPLETED : Mentorship::CANCELLED;
+        $this->close($mentorship, $status, $actor, $reason, null);
+        app(Sessions::class)->cancelForMentorship($mentorship, $actor, array_values(array_filter([$mentorship->mentor_id, $mentorship->mentee_id], fn ($id) => $id !== null && $id !== $actor?->id)));
+        if (! $notify || $reason === 'mentor_left_programme') {
+            return;
+        }
+        $line = match ($reason) {
+            'left_programme' => 'Your programme mentorship has ended because the participant left the programme.',
+            'removed_from_programme' => 'Your programme mentorship has ended because the participant is no longer in the programme.',
+            default => 'Your programme mentorship has ended.',
+        };
+        $mentor = $mentorship->mentor_id !== null && $mentorship->mentor_id !== $actor?->id ? User::find($mentorship->mentor_id) : null;
+        if ($mentor !== null) {
+            DB::afterCommit(fn () => $this->notices->ended($mentor, $line, true));
+        }
+    }
+
     private function close(Mentorship $mentorship, string $status, ?User $actor, string $reason, ?string $note): void
     {
         $before = $mentorship->status;
@@ -166,6 +209,8 @@ class Mentorships
         // N6 (M7.6a, M7.6b): shared materials and assigned modules stop being available with the mentorship.
         app(Library::class)->endForMentorship($mentorship, $actor);
         app(Modules::class)->endForMentorship($mentorship, $actor);
+        // M7.7a (P9): a programme participant whose mentorship ended waits for a new mentor.
+        app(ProgrammeParticipants::class)->mentorshipEnded($mentorship, $reason, $actor);
         $this->audit->record('mentorship.mentorship.ended', $actor, $mentorship, ['status' => $before], ['status' => $status], [
             'mentorship_id' => $mentorship->id, 'reason' => $reason,
         ]);

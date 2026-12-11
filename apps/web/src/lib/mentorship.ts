@@ -231,13 +231,15 @@ export type MentorshipRow = {
   ended_by_you: boolean | null;
   end_note: string | null;
   request_id: string | null;
+  /** M7.7a: the programme the mentorship is part of, if any. */
+  programme: { id: string; title: string | null; ends_on: string | null } | null;
   /** M7.5a: the next upcoming session's start, and milestones the mentor marked done that wait for the mentee. */
   next_session_at: string | null;
   milestones_waiting: number;
   open_actions: number;
 };
 
-export type ProfileView = { viewed_at: string; by: string; request_id: string };
+export type ProfileView = { viewed_at: string; by: string; request_id: string | null; programme_application_id: string | null };
 
 export type BlockRow = { id: string; name: string | null; blocked_at: string };
 
@@ -723,4 +725,212 @@ export function materialProgressLabel(m: Pick<SharedMaterialView, "first_opened_
   if (m.done_at) return `Done ${shortDate(m.done_at)}`;
   if (m.first_opened_at) return `Opened ${shortDate(m.first_opened_at)}`;
   return "Not opened yet";
+}
+
+/* M7.7a: mentorship programmes (M7_7_PLAN, D-179) ---------------------------------------------- */
+
+export type ProgrammeStatus = "draft" | "published" | "applications_open" | "applications_closed" | "active" | "completed" | "suspended" | "archived";
+
+export type ProgrammeAdmission = "reviewed" | "first_come";
+
+export type ProgrammeAction = "edit" | "publish" | "open" | "close" | "start" | "complete" | "suspend" | "resume" | "archive" | "delete";
+
+export type ApplicationStatus = "submitted" | "accepted" | "declined" | "withdrawn" | "confirmed" | "lapsed" | "cancelled";
+
+export type ParticipantStatus = "waiting_for_mentor" | "offered" | "matched" | "left" | "removed" | "completed";
+
+export type ProgrammeFields = {
+  title: string;
+  summary: string;
+  description: string;
+  objectives: string | null;
+  eligibility: string[];
+  admission: ProgrammeAdmission;
+  places: number;
+  per_mentor_limit: number | null;
+  applications_open_on: string;
+  applications_close_on: string;
+  starts_on: string;
+  ends_on: string;
+};
+
+export type ProgrammeRow = ProgrammeFields & {
+  id: string;
+  topics: NamedRef[];
+  status: ProgrammeStatus;
+  suspended_from: ProgrammeStatus | null;
+  status_note: string | null;
+  places_taken: number;
+  applications_waiting: number;
+  waiting_for_mentor: number;
+  matched: number;
+  you_manage: boolean;
+};
+
+export type ProgrammeApplicationRow = {
+  id: string;
+  applicant: string | null;
+  statement: string;
+  status: ApplicationStatus;
+  share_talent_profile: boolean;
+  applied_at: string;
+  decided_at: string | null;
+  decision_message: string | null;
+  confirm_by: string | null;
+};
+
+export type ProgrammeMemberRow = {
+  id: string;
+  mentee: string | null;
+  status: ParticipantStatus;
+  offered_to: string | null;
+  offer_expires_at: string | null;
+  mentor: string | null;
+  joined_at: string;
+  ended_at: string | null;
+  removal_reason: string | null;
+};
+
+export type ProgrammeFull = ProgrammeRow & {
+  can: ProgrammeAction[];
+  you_coordinate: boolean;
+  you_administer: boolean;
+  managers: { id: string; member_id: string; name: string | null }[];
+  mentors: { id: string; user_id: string; name: string | null; status: "invited" | "active" }[];
+  members: ProgrammeMemberRow[];
+  applications?: ProgrammeApplicationRow[];
+  invitable_mentors?: { user_id: string; name: string }[];
+};
+
+export type ProgrammesMeta = {
+  can_create: boolean;
+  max_programmes: number;
+  max_places: number;
+  max_eligibility: number;
+  max_topics: number;
+  max_months: number;
+  today: string;
+  managers_available: { member_id: string; name: string }[];
+};
+
+export type ProgrammeCard = {
+  id: string;
+  title: string;
+  summary: string;
+  status: ProgrammeStatus;
+  admission: ProgrammeAdmission;
+  organisation: { id: string; name: string | null };
+  topics: string[];
+  applications_open_on: string;
+  applications_close_on: string;
+  starts_on: string;
+  ends_on: string;
+  places_left: number | null;
+};
+
+export type MyProgrammeApplication = {
+  id: string;
+  status: ApplicationStatus;
+  statement: string;
+  share_talent_profile: boolean;
+  programme: { id: string; title: string; organisation: string | null; status: ProgrammeStatus; starts_on: string; ends_on: string } | null;
+  applied_at: string;
+  decision_message: string | null;
+  confirm_by: string | null;
+  participation: { status: ParticipantStatus; mentor: string | null; mentorship_id: string | null; removal_reason: string | null } | null;
+};
+
+export type ProgrammeDetail = ProgrammeCard & {
+  description: string;
+  objectives: string | null;
+  eligibility: string[];
+  your_application: MyProgrammeApplication | null;
+  has_talent_profile: boolean;
+};
+
+export type ProgrammeInvitation = {
+  id: string;
+  status: "invited" | "active";
+  invited_at: string;
+  programme: { id: string; title: string; summary: string; organisation: string | null; status: ProgrammeStatus; starts_on: string; ends_on: string; per_mentor_limit: number | null };
+};
+
+export type ProgrammeOffer = {
+  id: string;
+  mentee: string | null;
+  statement: string | null;
+  programme: { id: string; title: string | null; organisation: string | null };
+  offer_expires_at: string | null;
+};
+
+export const PROGRAMME_STATUS_LABEL: Record<ProgrammeStatus, string> = {
+  draft: "Draft (not visible)",
+  published: "Published · applications not open yet",
+  applications_open: "Taking applications",
+  applications_closed: "Applications closed",
+  active: "Running",
+  completed: "Completed",
+  suspended: "Suspended",
+  archived: "Archived",
+};
+
+export const PROGRAMME_ACTION_LABEL: Record<Exclude<ProgrammeAction, "edit">, string> = {
+  publish: "Publish",
+  open: "Open applications",
+  close: "Close applications",
+  start: "Start the programme",
+  complete: "Complete the programme",
+  suspend: "Suspend",
+  resume: "Resume",
+  archive: "Archive",
+  delete: "Delete draft",
+};
+
+export const ADMISSION_LABEL: Record<ProgrammeAdmission, string> = {
+  reviewed: "Reviewed: a manager accepts or declines each application",
+  first_come: "First come: applications are accepted while places remain",
+};
+
+export const APPLICATION_STATUS_LABEL: Record<ApplicationStatus, string> = {
+  submitted: "Waiting for an answer",
+  accepted: "Place offered · confirm it",
+  declined: "Declined",
+  withdrawn: "Withdrawn",
+  confirmed: "Place confirmed",
+  lapsed: "Place not confirmed in time",
+  cancelled: "Cancelled (the programme ended)",
+};
+
+export const PARTICIPANT_STATUS_LABEL: Record<ParticipantStatus, string> = {
+  waiting_for_mentor: "Waiting for a mentor",
+  offered: "Offered to a mentor",
+  matched: "Matched with a mentor",
+  left: "Left the programme",
+  removed: "Removed from the programme",
+  completed: "Completed",
+};
+
+/** "3 of 10 places taken". */
+export function placesLabel(p: Pick<ProgrammeRow, "places" | "places_taken">): string {
+  return `${p.places_taken} of ${p.places} ${p.places === 1 ? "place" : "places"} taken`;
+}
+
+/** "Applications 11 Jan to 21 Jan 2027 · runs 25 Jan to 25 Jul 2027" from calendar dates (no time zone shift). */
+export function programmeDates(p: Pick<ProgrammeFields, "applications_open_on" | "applications_close_on" | "starts_on" | "ends_on">): string {
+  return `Applications ${calendarDate(p.applications_open_on)} to ${calendarDate(p.applications_close_on)} · runs ${calendarDate(p.starts_on)} to ${calendarDate(p.ends_on)}`;
+}
+
+/** A calendar date ("2027-01-25") as "25 Jan 2027", without converting through a time zone. */
+export function calendarDate(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][(m ?? 1) - 1];
+  return `${d} ${month} ${y}`;
+}
+
+/** What the applicant sees as the state of their application and participation. */
+export function myProgrammeLabel(a: Pick<MyProgrammeApplication, "status" | "participation">): string {
+  if (a.participation) {
+    return a.participation.status === "matched" && a.participation.mentor ? `Matched with ${a.participation.mentor}` : PARTICIPANT_STATUS_LABEL[a.participation.status];
+  }
+  return APPLICATION_STATUS_LABEL[a.status];
 }

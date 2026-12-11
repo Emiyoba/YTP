@@ -9,16 +9,17 @@ import { MentorProfileEditor } from "@/components/mentorship/mentor-profile-edit
 import { MentorRequests } from "@/components/mentorship/mentor-requests";
 import { MentorLibrary } from "@/components/mentorship/mentorship-library";
 import { ModuleBuilder } from "@/components/mentorship/mentorship-modules";
+import { MentorProgrammes } from "@/components/mentorship/mentorship-programmes";
 import { GroupSessions } from "@/components/mentorship/mentorship-tools";
 import { adminGet } from "@/lib/auth/admin-data";
-import type { LibraryMeta, Material, MentorProfileState, MentorshipModule, ModulesMeta, MentorRequest, MentorshipRow, MyAffiliation, NamedRef, SessionRow, Topic } from "@/lib/mentorship";
+import type { LibraryMeta, Material, MentorProfileState, MentorshipModule, ModulesMeta, MentorRequest, MentorshipRow, MyAffiliation, NamedRef, ProgrammeInvitation, ProgrammeOffer, SessionRow, Topic } from "@/lib/mentorship";
 import { workspaceContent } from "@/lib/workspaces";
 
 const content = workspaceContent.mentor;
 
 export const metadata: Metadata = { title: content.title };
 
-/** The Mentor workspace (M7.2, M7.4, M7.5a, M7.5b, M7.6a, M7.6b): requests, mentees, group sessions, the library, modules, the mentor's own profile and booking settings. */
+/** The Mentor workspace (M7.2, M7.4, M7.5a, M7.5b, M7.6a, M7.6b, M7.7a): requests, programmes, mentees, group sessions, the library, modules, the mentor's own profile and booking settings. */
 export default function MentorWorkspacePage() {
   return (
     <Suspense fallback={<WorkspaceLoading />}>
@@ -35,7 +36,7 @@ export default function MentorWorkspacePage() {
 }
 
 async function MentorProfileLoader() {
-  const [state, topics, languages, industries, affiliations, received, mentees, booking, zone, groups, library, modules] = await Promise.all([
+  const [state, topics, languages, industries, affiliations, received, mentees, booking, zone, groups, library, modules, programmes] = await Promise.all([
     adminGet<{ data: MentorProfileState }>("/mentorship/mentor-profile"),
     adminGet<{ data: Topic[] }>("/mentorship/topics"),
     adminGet<{ data: NamedRef[] }>("/reference/languages"),
@@ -48,6 +49,7 @@ async function MentorProfileLoader() {
     adminGet<{ data: SessionRow[] }>("/mentorship/group-sessions"),
     adminGet<{ data: Material[]; meta: LibraryMeta }>("/mentorship/library"),
     adminGet<{ data: MentorshipModule[]; meta: ModulesMeta }>("/mentorship/modules"),
+    adminGet<{ data: { invitations: ProgrammeInvitation[]; offers: ProgrammeOffer[] } }>("/mentorship/programme-mentoring"),
   ]);
   if (state.status !== "ok" || topics.status !== "ok" || languages.status !== "ok" || industries.status !== "ok") {
     return (
@@ -61,6 +63,7 @@ async function MentorProfileLoader() {
       {received.status === "ok" && mentees.status === "ok" && (
         <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-10 sm:px-6">
           <MentorRequests initial={received.data.data} mentorships={mentees.data.data} capacity={mentees.data.capacity} />
+          {programmes.status === "ok" && <MentorProgrammes initial={programmes.data.data} />}
           <GroupSessions
             timeZone={zone.status === "ok" ? zone.data.data.time_zone : "Africa/Lusaka"}
             mentees={mentees.data.data.filter((m) => m.role === "mentor" && m.status === "active")}

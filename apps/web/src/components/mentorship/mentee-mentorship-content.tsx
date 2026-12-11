@@ -1,10 +1,11 @@
 import { WorkspaceHeading } from "@/components/app/workspace-shell";
 import { FormMessage } from "@/components/forms/form-parts";
 import { MenteeMentorship } from "@/components/mentorship/mentee-mentorship";
+import { MyProgrammes, ProgrammeFinder } from "@/components/mentorship/mentorship-programmes";
 import { GroupSessions } from "@/components/mentorship/mentorship-tools";
 import { adminGet } from "@/lib/auth/admin-data";
 import { requireUser } from "@/lib/auth/session";
-import type { BlockRow, MenteeRequestsPayload, MentorshipRow, NamedRef, ProfileView, SessionRow, Topic } from "@/lib/mentorship";
+import type { BlockRow, MenteeRequestsPayload, MentorshipRow, MyProgrammeApplication, NamedRef, ProfileView, ProgrammeCard, SessionRow, Topic } from "@/lib/mentorship";
 
 /**
  * The mentee's mentorship content (M7.4 §4.5, D-156), shared by /app/mentorship and the Talent workspace
@@ -12,7 +13,7 @@ import type { BlockRow, MenteeRequestsPayload, MentorshipRow, NamedRef, ProfileV
  */
 export async function MenteeMentorshipContent({ next }: { next: string }) {
   await requireUser({ next });
-  const [requests, mentorships, views, blocks, topics, languages, industries, zone, groups] = await Promise.all([
+  const [requests, mentorships, views, blocks, topics, languages, industries, zone, groups, programmes, myProgrammes] = await Promise.all([
     adminGet<MenteeRequestsPayload>("/mentorship/requests"),
     adminGet<{ data: MentorshipRow[] }>("/mentorship/mentorships"),
     adminGet<{ data: ProfileView[] }>("/mentorship/profile-views"),
@@ -22,6 +23,9 @@ export async function MenteeMentorshipContent({ next }: { next: string }) {
     adminGet<{ data: NamedRef[] }>("/reference/industries"),
     adminGet<{ data: { time_zone: string } }>("/me/time-zone"),
     adminGet<{ data: SessionRow[] }>("/mentorship/group-sessions"),
+    // M7.7a: refused (403) until the adult declaration is made; the sections then stay hidden.
+    adminGet<{ data: ProgrammeCard[] }>("/mentorship/programmes"),
+    adminGet<{ data: MyProgrammeApplication[] }>("/mentorship/programme-applications"),
   ]);
   const ok =
     requests.status === "ok" && mentorships.status === "ok" && views.status === "ok" && blocks.status === "ok" && topics.status === "ok" && languages.status === "ok" && industries.status === "ok";
@@ -44,6 +48,12 @@ export async function MenteeMentorshipContent({ next }: { next: string }) {
               topics={topics.data.data}
               languages={languages.data.data}
               industries={industries.data.data}
+              programmes={
+                <>
+                  {myProgrammes.status === "ok" && <MyProgrammes initial={myProgrammes.data.data} />}
+                  {programmes.status === "ok" && <ProgrammeFinder initial={programmes.data.data} />}
+                </>
+              }
             />
           </div>
         ) : (

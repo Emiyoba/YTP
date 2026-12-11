@@ -10,12 +10,13 @@ import { OrgMentorshipManager } from "@/components/mentorship/org-mentorship-man
 import { OrgMentorshipRequests } from "@/components/mentorship/org-mentorship-requests";
 import { MentorLibrary } from "@/components/mentorship/mentorship-library";
 import { ModuleBuilder } from "@/components/mentorship/mentorship-modules";
+import { OrgProgrammes } from "@/components/mentorship/mentorship-programmes";
 import { adminGet } from "@/lib/auth/admin-data";
-import type { LibraryMeta, Material, MentorshipModule, ModulesMeta, NamedRef, OrgAffiliation, OrgKey, OrgMemberKeys, OrgMentorshipState, OrgRequest, Topic } from "@/lib/mentorship";
+import type { LibraryMeta, Material, MentorshipModule, ModulesMeta, NamedRef, OrgAffiliation, OrgKey, OrgMemberKeys, OrgMentorshipState, OrgRequest, ProgrammeRow, ProgrammesMeta, Topic } from "@/lib/mentorship";
 
 export const metadata: Metadata = { title: "Mentorship" };
 
-/** An organisation's mentorship (M7.3, D-151): mode, permissions, profile and affiliated mentors; M7.6b: its library and modules for content managers. */
+/** An organisation's mentorship (M7.3, D-151): mode, permissions, profile and affiliated mentors; M7.6b: its library and modules for content managers; M7.7a: its programmes. */
 export default function OrganisationMentorshipPage({ params }: PageProps<"/app/employer/organisations/[id]/mentorship">) {
   return (
     <Suspense fallback={<WorkspaceLoading />}>
@@ -30,7 +31,7 @@ async function Mentorship({ params }: { params: PageProps<"/app/employer/organis
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const base = `/employer/organisations/${encodeURIComponent(id)}/mentorship`;
-  const [state, permissions, affiliations, topics, languages, requests, library, modules] = await Promise.all([
+  const [state, permissions, affiliations, topics, languages, requests, library, modules, programmes] = await Promise.all([
     adminGet<{ data: OrgMentorshipState }>(base),
     adminGet<{ data: OrgMemberKeys[]; keys: { key: OrgKey; label: string }[] }>(`${base}/permissions`),
     adminGet<{ data: OrgAffiliation[] }>(`${base}/affiliations`),
@@ -40,6 +41,8 @@ async function Mentorship({ params }: { params: PageProps<"/app/employer/organis
     // M7.6b: only content managers of an organisation that offers mentorship get these (403 otherwise).
     adminGet<{ data: Material[]; meta: LibraryMeta }>(`${base}/library`),
     adminGet<{ data: MentorshipModule[]; meta: ModulesMeta }>(`${base}/modules`),
+    // M7.7a: programme managers, coordinators and admins only (403 otherwise).
+    adminGet<{ data: ProgrammeRow[]; meta: ProgrammesMeta }>(`${base}/programmes`),
   ]);
   if (state.status === "not_found") notFound();
   if (state.status !== "ok" || permissions.status !== "ok" || topics.status !== "ok" || languages.status !== "ok") {
@@ -72,6 +75,9 @@ async function Mentorship({ params }: { params: PageProps<"/app/employer/organis
           languages={languages.data.data}
         />
         {data.organisation.mode === "offers" && requests.status === "ok" && <OrgMentorshipRequests organisationId={data.organisation.id} initial={requests.data.data} />}
+        {programmes.status === "ok" && (programmes.data.data.length > 0 || programmes.data.meta.can_create) && (
+          <OrgProgrammes organisationId={data.organisation.id} initial={programmes.data.data} meta={programmes.data.meta} topics={topics.data.data} />
+        )}
         {library.status === "ok" && (
           <MentorLibrary initial={library.data.data} meta={library.data.meta} topics={topics.data.data} base={`${base}/library`} organisation={data.organisation.name} />
         )}

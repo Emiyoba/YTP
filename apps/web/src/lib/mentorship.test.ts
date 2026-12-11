@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { APPLICATION_STATUS_LABEL, PARTICIPANT_STATUS_LABEL, PROGRAMME_STATUS_LABEL, calendarDate, myProgrammeLabel, placesLabel, programmeDates } from "./mentorship";
 import { EXPERIENCE_LABEL, FILE_STATUS_LABEL, MODULE_KIND_LABEL, STATUS_LABEL, USAGE_LABEL, actionOwnerLabel, fileSize, materialProgressLabel, moduleDuration, moduleProgressLabel, fromLocalInput, openActionsLabel, sessionLabel, toLocalInput, weekdayName, zonedTime, type SessionRow } from "./mentorship";
 
 describe("mentorship labels", () => {
@@ -86,5 +87,32 @@ describe("M7.6b labels", () => {
   it("names every item kind in plain words", () => {
     expect(Object.keys(MODULE_KIND_LABEL)).toEqual(["topic", "resource", "activity", "reflection", "discussion"]);
     expect(MODULE_KIND_LABEL.reflection).toBe("Reflection question");
+  });
+});
+
+describe("M7.7a programme labels", () => {
+  it("shows calendar dates without a time zone shift", () => {
+    expect(calendarDate("2027-01-01")).toBe("1 Jan 2027");
+    expect(calendarDate("2027-12-31")).toBe("31 Dec 2027");
+    expect(programmeDates({ applications_open_on: "2027-01-11", applications_close_on: "2027-01-21", starts_on: "2027-01-25", ends_on: "2027-07-25" })).toBe(
+      "Applications 11 Jan 2027 to 21 Jan 2027 · runs 25 Jan 2027 to 25 Jul 2027",
+    );
+  });
+
+  it("counts places", () => {
+    expect(placesLabel({ places: 10, places_taken: 3 })).toBe("3 of 10 places taken");
+    expect(placesLabel({ places: 1, places_taken: 0 })).toBe("0 of 1 place taken");
+  });
+
+  it("names every status", () => {
+    expect(Object.keys(PROGRAMME_STATUS_LABEL)).toHaveLength(8);
+    expect(Object.keys(APPLICATION_STATUS_LABEL)).toHaveLength(7);
+    expect(Object.keys(PARTICIPANT_STATUS_LABEL)).toHaveLength(6);
+  });
+
+  it("tells the applicant where they stand, never who an offer went to", () => {
+    expect(myProgrammeLabel({ status: "submitted", participation: null })).toBe("Waiting for an answer");
+    expect(myProgrammeLabel({ status: "confirmed", participation: { status: "waiting_for_mentor", mentor: null, mentorship_id: null, removal_reason: null } })).toBe("Waiting for a mentor");
+    expect(myProgrammeLabel({ status: "confirmed", participation: { status: "matched", mentor: "Mwila Banda", mentorship_id: "m1", removal_reason: null } })).toBe("Matched with Mwila Banda");
   });
 });

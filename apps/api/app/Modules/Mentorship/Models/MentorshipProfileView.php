@@ -13,7 +13,8 @@ use Illuminate\Support\Carbon;
  * mentee. Append-only.
  *
  * @property int $id
- * @property string $mentorship_request_id
+ * @property ?string $mentorship_request_id
+ * @property ?string $programme_application_id
  * @property ?string $viewer_id
  * @property ?string $organisation_id
  * @property Carbon $viewed_at
@@ -22,7 +23,7 @@ class MentorshipProfileView extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['mentorship_request_id', 'viewer_id', 'organisation_id', 'viewed_at'];
+    protected $fillable = ['mentorship_request_id', 'programme_application_id', 'viewer_id', 'organisation_id', 'viewed_at'];
 
     protected function casts(): array
     {

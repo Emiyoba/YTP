@@ -9,6 +9,7 @@ use App\Modules\Documents\Services\DocumentService;
 use App\Modules\Documents\Support\FileInspector;
 use App\Modules\Mentorship\Models\MentorshipMaterial;
 use App\Modules\Mentorship\Models\MentorshipModule;
+use App\Modules\Mentorship\Services\Programmes;
 use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Models\OrganisationEvidence;
 use App\Modules\Opportunities\Models\OrganisationMember;
@@ -133,6 +134,8 @@ class Organisations
             // M7.6b: the organisation's own mentorship library files become tombstones; its materials and
             // modules go with it (cascade).
             $libraryFiles = app(DocumentService::class)->tombstoneForOrganisation($organisation->id);
+            // M7.7a (§4.4): open programme mentorships end first (`programme_closed`); both people keep them.
+            app(Programmes::class)->closeForOrganisation($organisation->id, $user);
             // Modules before library items, so no module item is left pointing at a removed item mid-cascade.
             MentorshipModule::where('owner_organisation_id', $organisation->id)->delete();
             MentorshipMaterial::where('owner_organisation_id', $organisation->id)->delete();

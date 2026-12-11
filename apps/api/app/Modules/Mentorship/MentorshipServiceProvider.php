@@ -5,6 +5,7 @@ namespace App\Modules\Mentorship;
 use App\Modules\Identity\Events\RolesChanged;
 use App\Modules\Mentorship\Console\ExpireAffiliationInvitations;
 use App\Modules\Mentorship\Console\ExpireMentorshipRequests;
+use App\Modules\Mentorship\Console\MentorshipProgrammesTick;
 use App\Modules\Mentorship\Console\MentorshipSessionTick;
 use App\Modules\Mentorship\Listeners\PauseProfileWhenMentorRoleRemoved;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -20,7 +21,7 @@ class MentorshipServiceProvider extends ServiceProvider
     {
         Event::listen(RolesChanged::class, PauseProfileWhenMentorRoleRemoved::class);
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpireAffiliationInvitations::class, ExpireMentorshipRequests::class, MentorshipSessionTick::class]);
+            $this->commands([ExpireAffiliationInvitations::class, ExpireMentorshipRequests::class, MentorshipSessionTick::class, MentorshipProgrammesTick::class]);
         }
         RateLimiter::for('mentorship-writes', fn (Request $r) => Limit::perMinute(30)->by('mentorship-writes:'.$r->user()?->id));
         // M7.6a (N4): at most 20 mentorship uploads a day per person.

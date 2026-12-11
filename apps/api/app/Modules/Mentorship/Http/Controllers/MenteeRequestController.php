@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipProfileView;
+use App\Modules\Mentorship\Models\MentorshipProgrammeApplication;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Services\Discovery;
 use App\Modules\Mentorship\Services\MentorshipRequests;
@@ -98,7 +99,8 @@ class MenteeRequestController extends Controller
     public function profileViews(Request $request): JsonResponse
     {
         $views = MentorshipProfileView::with(['viewer:id,first_name,last_name', 'organisation:id,name'])
-            ->whereIn('mentorship_request_id', MentorshipRequest::where('mentee_id', $request->user()->id)->select('id'))
+            ->where(fn ($q) => $q->whereIn('mentorship_request_id', MentorshipRequest::where('mentee_id', $request->user()->id)->select('id'))
+                ->orWhereIn('programme_application_id', MentorshipProgrammeApplication::where('applicant_id', $request->user()->id)->select('id')))
             ->orderByDesc('viewed_at')->orderByDesc('id')->limit(100)->get();
 
         return response()->json(['data' => $views->map(fn (MentorshipProfileView $v) => $this->present->view($v))->values()]);

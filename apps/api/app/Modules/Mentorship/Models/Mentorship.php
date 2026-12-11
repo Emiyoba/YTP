@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property ?string $mentor_id
  * @property ?string $mentee_id
  * @property ?string $organisation_id
+ * @property ?string $programme_id
  * @property ?string $request_id
  * @property string $status
  * @property Carbon $started_at
@@ -42,7 +43,7 @@ class Mentorship extends Model
     /** Active and paused mentorships count against the mentor's capacity. */
     public const OPEN = [self::ACTIVE, self::PAUSED];
 
-    protected $fillable = ['mentor_id', 'mentee_id', 'organisation_id', 'request_id', 'status', 'started_at'];
+    protected $fillable = ['mentor_id', 'mentee_id', 'organisation_id', 'programme_id', 'request_id', 'status', 'started_at'];
 
     protected function casts(): array
     {
@@ -65,6 +66,12 @@ class Mentorship extends Model
     public function organisation(): BelongsTo
     {
         return $this->belongsTo(Organisation::class);
+    }
+
+    /** @return BelongsTo<MentorshipProgramme, $this> M7.7a: the programme it is part of, if any. */
+    public function programme(): BelongsTo
+    {
+        return $this->belongsTo(MentorshipProgramme::class, 'programme_id');
     }
 
     /** @return BelongsTo<MentorshipRequest, $this> */

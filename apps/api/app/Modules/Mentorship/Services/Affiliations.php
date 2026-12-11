@@ -207,6 +207,8 @@ class Affiliations
     {
         $affiliation->forceFill(['status' => Affiliation::ENDED, 'ended_at' => now(), 'ended_by' => $actor?->id, 'end_reason' => $reason])->save();
         $this->audit->record('mentorship.affiliation.ended', $actor, $affiliation, metadata: ['organisation_id' => $affiliation->organisation_id, 'affiliation_id' => $affiliation->id, 'reason' => $reason]);
+        // M7.7a (P9): the mentor's places in the organisation's programmes end; their participants wait for a new mentor.
+        app(Programmes::class)->endForAffiliation($affiliation->organisation_id, $affiliation->user_id, $actor, $reason === 'role_removed' ? 'role_removed' : 'affiliation_ended');
     }
 
     /** Coordinators of the organisation, or its owners when it has none, in the Employer workspace. */

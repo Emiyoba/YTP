@@ -4522,3 +4522,112 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
      emailed per application; the rest in M7.8.
 3. **Scope of the approval:** building M7.7a, then M7.7b after M7.7a is accepted. No role sync is expected.
    Migrations reach `ytp_test` and `ytp_e2e` with the test runs, and `ytp` only after the D-085 gates.
+
+### D-180 — M7.7a built: programmes and places (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Built and tested; awaiting the product owner's acceptance
+1. **Built to the approved plan** (`M7_7_PLAN.md` §4.2 to §4.7, D-179, P1 to P9, P15), first of two parts.
+   - **Migration `2026_12_14_770600_mentorship_programmes`:**
+     - `mentorship_programmes`: organisation (CASCADE), title, summary, description, objectives,
+       eligibility (jsonb, at most 8 points), admission (`reviewed` or `first_come`), places (1 to 500), an
+       optional per-mentor limit (1 to 20), four calendar dates (applications open and close, start, end),
+       status (draft, published, applications open, applications closed, active, completed, suspended,
+       archived), `suspended_from`, a status note, and the times of each move. Checks hold the statuses,
+       limits and dates (closing on or after opening, start on or after opening, end after start and at
+       most 18 months after it).
+     - `mentorship_programme_topics`, `mentorship_programme_managers` (one row per member),
+       `mentorship_programme_mentors` (invited, active, declined or left, with an end reason; one open row
+       per mentor), `mentorship_programme_applications` (submitted, accepted, declined, withdrawn,
+       confirmed, lapsed or cancelled; the eligibility confirmation must be true; an accepted application
+       needs a confirm-by time; one open application per person and programme) and
+       `mentorship_programme_members` (waiting for a mentor, offered, matched, left, removed or completed;
+       one open participation per application).
+     - `mentorships` gains `programme_id` (SET NULL), and `end_reason` gains `programme_completed`,
+       `programme_closed`, `mentor_left_programme`, `removed_from_programme` and `left_programme`.
+     - `mentorship_profile_views` gains `programme_application_id`; a view now has exactly one source, a
+       request or an application, and the history guard keeps views while their application exists.
+     - `mentorship_programme_events`: an append-only record of every move (a trigger refuses changes and
+       deletions).
+     - No address, location or contact columns. No role or permission changes. `down()` restores all of it.
+2. **Behaviour:**
+   - **Managers (P2):** a member with the Programme manager key creates a programme (organisation in
+     "offers" mode, at most 20 programmes that are not archived) and becomes its manager. Admins add and
+     remove managers, never the last one. A manager sees and changes only the programmes they manage;
+     admins and coordinators see all of them without changing them; other members get 403 and outsiders 404.
+   - **Lifecycle:** publishing needs a verified, unsuspended organisation with a visible mentorship profile,
+     at least one programme mentor who accepted, and a closing date that has not passed. A daily command,
+     `ytp:mentorship-programmes` (00:20 Africa/Lusaka), opens and closes applications and starts and
+     completes programmes on their dates. Managers can also move them by hand; completing before the end
+     date needs a reason that participants see. Suspension hides a programme and is resumed where it was.
+     Only drafts can be deleted.
+   - **Programme mentors (P6):** affiliated mentors are invited and accept or decline in the Mentor
+     workspace; they can leave, and managers can end their place.
+   - **Applications (P3 to P5, P7):** while a programme takes applications, a person who made the adult
+     declaration applies with a statement, confirms the eligibility points and may share their YTP profile
+     (filtered as in M7.4; each opening recorded and shown to them). In "reviewed" mode a manager accepts or
+     declines, with an optional message, up to the number of places; in "first come" mode an application is
+     accepted at once while places remain, and the places left are shown. An accepted person confirms
+     within 7 days or the place lapses. At most 3 waiting applications per person.
+   - **Matching (P5):** once the programme is active, a coordinator offers a waiting participant to a
+     programme mentor with room (capacity, the programme's per-mentor limit, blocks, an affiliation and no
+     open mentorship between them). The mentor accepts, which starts a mentorship with `organisation_id`
+     and `programme_id`, or declines; an offer not answered in 7 days returns. The participant never sees
+     who an offer went to.
+   - **Hand-over (P9):** when a programme mentor leaves, has their place ended, loses the affiliation or the
+     Mentor role, or deletes their account, their programme mentorships end (`mentor_left_programme`, or
+     `account_deleted`) and each participant waits for a new mentor; coordinators are told. A programme
+     mentorship ended in the ordinary way also returns the participant to waiting. A participant can leave
+     (`left_programme`); a manager can remove one with a reason they see (`removed_from_programme`).
+   - **Completion (P8):** 14 days before the end date the mentors and matched participants are emailed. On
+     completion every open mentorship completes (`programme_completed`, with the usual end summary),
+     participants complete, waiting applications are cancelled and programme mentors' places end.
+   - **Deletion:** an organisation's open programme mentorships end (`programme_closed`) before it is
+     deleted, and their programme link is cleared first, so both people keep them. A person's applications
+     and participation go with their account.
+   - **Emails (P15):** applicants (received, accepted with the confirm-by date, declined, matched, removed,
+     mentor left, ending soon, completed) and mentors (invited, offered a participant, ending soon); managers
+     are not emailed per application; coordinators are told when a participant waits again.
+   - **Data download** adds the person's applications with their participation, the programmes they
+     mentor in, the programmes they created and, per mentorship, its programme.
+   - **Every move** writes a programme event and an audit entry with ids only.
+   - **Not decided by the plan; chosen by Claude, for the owner to confirm:**
+     - matching waits until the programme is active, so confirmed participants wait through the
+       applications period;
+     - the programme page shows mentees neither the managers' nor the mentors' names.
+3. **Web:**
+   - organisation mentorship page: **Programmes** for managers, admins and coordinators (create and edit,
+     status buttons, mentors, managers, applications with the shared profile, participants, offers);
+   - mentee mentorship page: **Programmes** (search) and **My programmes** (confirm, withdraw, leave); a new
+     programme page, `/app/mentorship/programmes/[id]`, with the application form;
+   - mentor workspace: **Programmes** (invitations and offered participants);
+   - mentorship page and lists: "Part of the programme …".
+   - All first data comes from the server pages (D-166); details load only on a click.
+4. **Tests:**
+   - **API:** `MentorshipProgrammesTest` (12 tests, 477 assertions) covers the whole journey, permissions,
+     the lifecycle and the daily round, suspension, application limits, first come, lapses, profile
+     sharing, matching rules, every hand-over path, completion, the data download, account and
+     organisation deletion, and the database guards.
+     - `m77a-prog` (4 failed) and `m77a-prog2` (1 failed): the tests themselves applied after a programme
+       had started, and the employer-only manager could not use the data download (D-098; the test's
+       manager now also has the youth role).
+     - `m77a-prog3` (1 failed): a real fault. Deleting an organisation with programme mentorships failed on
+       `mentorships_programme_id_foreign`, because the organisation's and the programme's cascades met on
+       one row. The programme link is now cleared first (§2).
+     - `m77a-prog4`: 12 passed.
+     - A first full run was stopped by Claude Code for low memory; the orphaned test process was stopped in
+       the container. `m77a-full`: 1099 passed, 1 failed. The M3 route security test filled every route
+       parameter with a uuid, so the new `{action}` and `{decision}` words (`whereIn`) did not match and
+       gave 404. Its helper now uses the first allowed word for such parameters; `m77a-m3sec` passed 3/3.
+       Pint clean. The identity and `ytp` fingerprint files were identical before and after every run.
+   - **Web:** lint and typecheck are clean; 348 unit tests pass; the build passes.
+   - **Browser (`ytp_e2e`):** `e2e/m7-7a-programmes.spec.ts`, with axe and 44 px checks at 390 px. A first
+     G7 run was stopped by Claude Code for low memory after 3 passed tests; the restore step was run by hand
+     and the API confirmed on `ytp`. G7 then passed 23 and failed 1 on the new spec's own locator ("Places"
+     also matched the first-come radio's text; now exact), with its 3 later tests skipped. The spec alone
+     then passed 4/4 (`g77a`). G1, now including `M7.7a:`, passed 36/36 (`g1`).
+     Every run ended with the API connected to `ytp`, and the `ytp` fingerprint was unchanged
+     (`m77a-after-g1-fp.txt`).
+5. **Until `770600` is on `ytp`,** the development screens that read the new tables or columns fail against
+   `ytp`: every mentorship list and page (the new `programme` field), the mentee mentorship page and the
+   Talent mentorship section, the mentor workspace, the organisation mentorship page, the profile-views
+   list, ending a mentorship, removing a mentor role, ending an affiliation, account and organisation
+   deletion, and the data download.

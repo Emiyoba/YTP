@@ -106,7 +106,13 @@ class M3SecurityTest extends DocumentsTestCase
     private function fill(RoutingRoute $route, ?string $organisation = null, ?string $posting = null): array
     {
         $real = true;
-        $path = preg_replace_callback('/\{(\w+)\??\}/', function ($m) use (&$real, $organisation, $posting) {
+        $path = preg_replace_callback('/\{(\w+)\??\}/', function ($m) use (&$real, $organisation, $posting, $route) {
+            // A parameter limited to a list of words (`whereIn`, for example a programme's {action}) gets the first word.
+            $where = $route->wheres[$m[1]] ?? null;
+            if (is_string($where) && preg_match('/^[a-z_]+(\|[a-z_]+)*$/', $where)) {
+                return explode('|', $where)[0];
+            }
+
             return match ($m[1]) {
                 'organisation' => $organisation ?? $this->orgB,
                 'posting' => $posting ?? $this->postingB,

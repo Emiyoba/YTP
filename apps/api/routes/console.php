@@ -94,3 +94,9 @@ Schedule::command('ytp:mentorship-requests-expire')->dailyAt('04:35')->timezone(
 | reminder about 24 hours before it starts (email only, never the meeting link).
 */
 Schedule::command('ytp:mentorship-sessions')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
+/*
+| M7.7a (D-179, P5, P8): programmes move along their dates in Africa/Lusaka; unconfirmed places and unanswered
+| programme offers lapse after 7 days.
+*/
+Schedule::command('ytp:mentorship-programmes')->dailyAt('00:20')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();

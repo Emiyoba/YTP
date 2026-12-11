@@ -106,6 +106,8 @@ type Props = {
   topics: Topic[];
   languages: NamedRef[];
   industries: NamedRef[];
+  /** M7.7a: programme discovery and the person's programmes, rendered after the declaration. */
+  programmes?: ReactNode;
 };
 
 /** The mentee's mentorship page (M7.4 §4.5, D-156). The API checks every rule; the page only explains them. */
@@ -116,6 +118,7 @@ export function MenteeMentorship(props: Props) {
     <div className="space-y-6">
       <FindMentors topics={props.topics} languages={props.languages} industries={props.industries} />
       <FindOrganisations topics={props.topics} />
+      {props.programmes}
       <MyRequests initial={props.requests} />
       <MyMentorships initial={props.mentorships} />
       <ProfileViews views={props.views} />
@@ -397,7 +400,7 @@ export function MyMentorships({ initial, as = "mentee" }: { initial: MentorshipR
               <article aria-label={`Mentorship with ${m.other}`} className="space-y-2 rounded-lg border p-4 text-sm">
                 <p>
                   <span className="font-medium">{m.other}</span>
-                  {m.organisation && <> · through {m.organisation}</>} · since {shortDate(m.started_at)}
+                  {m.programme ? <> · in the programme {m.programme.title}</> : m.organisation && <> · through {m.organisation}</>} · since {shortDate(m.started_at)}
                 </p>
                 {m.topics.length > 0 && <p className="text-muted-foreground">{m.topics.join(", ")}</p>}
                 {m.status === "paused" && <p>Paused</p>}
@@ -442,13 +445,13 @@ export function MyMentorships({ initial, as = "mentee" }: { initial: MentorshipR
 
 function ProfileViews({ views }: { views: ProfileView[] }) {
   return (
-    <Section id="views" title="Who opened your shared profile" description="When you share your YTP profile with a request, each time a mentor or organisation opens it is listed here.">
+    <Section id="views" title="Who opened your shared profile" description="When you share your YTP profile with a request or a programme application, each time a mentor or organisation opens it is listed here.">
       {views.length === 0 ? (
         <p className="text-sm">No one has opened a profile you shared.</p>
       ) : (
         <ul className="divide-y rounded-lg border text-sm">
           {views.map((v, i) => (
-            <li key={`${v.request_id}-${i}`} className="px-4 py-2">
+            <li key={`${v.request_id ?? v.programme_application_id}-${i}`} className="px-4 py-2">
               {v.by} · {shortDate(v.viewed_at)}
             </li>
           ))}

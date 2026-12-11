@@ -11,6 +11,7 @@ use App\Modules\Documents\Services\DocumentService;
 use App\Modules\Mentorship\Models\MentorshipMaterial;
 use App\Modules\Mentorship\Models\MentorshipModule;
 use App\Modules\Mentorship\Services\Mentorships;
+use App\Modules\Mentorship\Services\Programmes;
 use App\Modules\Opportunities\Models\Application;
 use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Models\OrganisationEvidence;
@@ -79,6 +80,8 @@ class AccountDeletionService
                         ->whereHas('document', fn ($q) => $q->where('user_id', '<>', $userId))->pluck('document_id')->all());
                     // M7.6b: its own mentorship library files become tombstones first (RESTRICT key).
                     $organisationFiles += $this->documents->tombstoneForOrganisation($organisationId);
+                    // M7.7a (§4.4): its programmes' open mentorships end first (`programme_closed`).
+                    app(Programmes::class)->closeForOrganisation($organisationId, $actor);
                     MentorshipModule::where('owner_organisation_id', $organisationId)->delete();
                     MentorshipMaterial::where('owner_organisation_id', $organisationId)->delete();
                     Organisation::whereKey($organisationId)->delete();

@@ -16,6 +16,7 @@ import {
   fromLocalInput,
   sessionLabel,
   shortDate,
+  calendarDate,
   zonedTime,
   type AgreementView,
   type Frequency,
@@ -140,6 +141,14 @@ export function MentorshipWorkView({
           <>
             You are the {m.role} · since {shortDate(m.started_at)} ·{" "}
             {MENTORSHIP_STATUS_LABEL[m.status]}
+            {m.programme && (
+              <>
+                {" "}
+                · Part of the programme {m.programme.title ?? ""}
+                {m.organisation ? ` by ${m.organisation}` : ""}
+                {m.programme.ends_on ? `, ending ${calendarDate(m.programme.ends_on)}` : ""}
+              </>
+            )}
           </>
         }
       >

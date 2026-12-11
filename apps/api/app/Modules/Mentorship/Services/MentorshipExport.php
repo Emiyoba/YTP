@@ -21,6 +21,10 @@ use App\Modules\Mentorship\Models\MentorshipModuleItem;
 use App\Modules\Mentorship\Models\MentorshipModuleItemProgress;
 use App\Modules\Mentorship\Models\MentorshipPrivateNote;
 use App\Modules\Mentorship\Models\MentorshipProfileView;
+use App\Modules\Mentorship\Models\MentorshipProgramme;
+use App\Modules\Mentorship\Models\MentorshipProgrammeApplication;
+use App\Modules\Mentorship\Models\MentorshipProgrammeMember;
+use App\Modules\Mentorship\Models\MentorshipProgrammeMentor;
 use App\Modules\Mentorship\Models\MentorshipReflection;
 use App\Modules\Mentorship\Models\MentorshipRequest;
 use App\Modules\Mentorship\Models\MentorshipSession;
@@ -61,7 +65,7 @@ class MentorshipExport
                 ->map(fn (Mentorship $m) => [
                     'role' => $m->mentor_id === $user->id ? 'mentor' : 'mentee',
                     'with' => ($m->mentor_id === $user->id ? $m->mentee : $m->mentor)?->full_name ?? 'Deleted account',
-                    'organisation' => $m->organisation?->name, 'status' => $m->status,
+                    'organisation' => $m->organisation?->name, 'programme' => $m->programme_id ? MentorshipProgramme::whereKey($m->programme_id)->value('title') : null, 'status' => $m->status,
                     'started_at' => $m->started_at->toIso8601ZuluString(), 'ended_at' => $m->ended_at?->toIso8601ZuluString(),
                     'end_note' => $m->end_note,
                     // M7.5a (D-161): agreement versions, goals, milestones and sessions; never a meeting link.
@@ -135,8 +139,29 @@ class MentorshipExport
                     'kind' => $i->kind, 'title' => $i->title, 'body' => $i->body, 'required' => $i->required, 'archived_at' => $i->archived_at?->toIso8601ZuluString(),
                 ])->all(),
             ])->all(),
+            // M7.7a (D-179): the person's programme applications and participation, the programmes they mentor
+            // in, and the programmes they created as a manager (the organisation's records, without applicants).
+            'programme_applications' => MentorshipProgrammeApplication::with('programme.organisation:id,name')->where('applicant_id', $user->id)->orderBy('created_at')->get()
+                ->map(fn (MentorshipProgrammeApplication $a) => [
+                    'programme' => $a->programme?->title, 'organisation' => $a->programme?->organisation?->name, 'statement' => $a->statement,
+                    'share_talent_profile' => $a->share_talent_profile, 'status' => $a->status, 'decision_message' => $a->decision_message,
+                    'applied_at' => $a->created_at->toIso8601ZuluString(), 'decided_at' => $a->decided_at?->toIso8601ZuluString(),
+                    'confirmed_at' => $a->confirmed_at?->toIso8601ZuluString(),
+                    'participation' => MentorshipProgrammeMember::where('application_id', $a->id)->get(['status', 'joined_at', 'ended_at', 'removal_reason'])
+                        ->map(fn (MentorshipProgrammeMember $p) => ['status' => $p->status === MentorshipProgrammeMember::OFFERED ? MentorshipProgrammeMember::WAITING : $p->status,
+                            'joined_at' => $p->joined_at->toIso8601ZuluString(), 'ended_at' => $p->ended_at?->toIso8601ZuluString(), 'removal_reason' => $p->removal_reason])->all(),
+                ])->all(),
+            'programmes_mentored' => MentorshipProgrammeMentor::with('programme.organisation:id,name')->where('user_id', $user->id)->orderBy('invited_at')->get()
+                ->map(fn (MentorshipProgrammeMentor $r) => [
+                    'programme' => $r->programme?->title, 'organisation' => $r->programme?->organisation?->name, 'status' => $r->status,
+                    'invited_at' => $r->invited_at->toIso8601ZuluString(), 'ended_at' => $r->ended_at?->toIso8601ZuluString(), 'end_reason' => $r->end_reason,
+                ])->all(),
+            'programmes_created' => MentorshipProgramme::with('organisation:id,name')->where('created_by', $user->id)->orderBy('created_at')->get()
+                ->map(fn (MentorshipProgramme $p) => ['title' => $p->title, 'organisation' => $p->organisation?->name, 'status' => $p->status,
+                    'created_at' => $p->created_at->toIso8601ZuluString()])->all(),
             'shared_profile_views' => MentorshipProfileView::with(['viewer:id,first_name,last_name', 'organisation:id,name'])
-                ->whereIn('mentorship_request_id', MentorshipRequest::where('mentee_id', $user->id)->select('id'))->orderBy('viewed_at')->get()
+                ->where(fn ($q) => $q->whereIn('mentorship_request_id', MentorshipRequest::where('mentee_id', $user->id)->select('id'))
+                    ->orWhereIn('programme_application_id', MentorshipProgrammeApplication::where('applicant_id', $user->id)->select('id')))->orderBy('viewed_at')->get()
                 ->map(fn (MentorshipProfileView $v) => app(RequestPresenter::class)->view($v))->all(),
             // M7.5b (D-161): agenda items and shared notes the person wrote, and their own private notes (H30: the author only).
             'agenda_items' => MentorshipAgendaItem::where('author_id', $user->id)->orderBy('created_at')->get()

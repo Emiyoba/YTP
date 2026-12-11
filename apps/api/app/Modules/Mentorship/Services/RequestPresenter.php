@@ -105,11 +105,27 @@ class RequestPresenter
         if (! $request->share_talent_profile) {
             return null;
         }
-        $profile = TalentProfile::with(['user', 'careerInterests', 'industries'])->where('user_id', $request->mentee_id)->first();
-        if ($profile === null) {
+        $shown = $this->talentProfile($request->mentee_id);
+        if ($shown === null) {
             return null;
         }
         MentorshipProfileView::create(['mentorship_request_id' => $request->id, 'viewer_id' => $viewer->id, 'organisation_id' => $organisationId, 'viewed_at' => now()]);
+
+        return $shown;
+    }
+
+    /**
+     * The D-077 filtered view of a person's talent profile, as employers see it (no email, town or province).
+     * The caller records the opening. Also used for programme applications (M7.7a).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function talentProfile(?string $userId): ?array
+    {
+        $profile = $userId === null ? null : TalentProfile::with(['user', 'careerInterests', 'industries'])->where('user_id', $userId)->first();
+        if ($profile === null) {
+            return null;
+        }
 
         return [
             'name' => $profile->user->full_name,
@@ -135,6 +151,8 @@ class RequestPresenter
             'role' => $asMentor ? 'mentor' : 'mentee',
             'other' => $other?->full_name ?? 'Deleted account',
             'organisation' => $mentorship->organisation?->name,
+            'programme' => $mentorship->programme_id === null ? null : ['id' => $mentorship->programme_id, 'title' => $mentorship->programme?->title,
+                'ends_on' => $mentorship->programme?->ends_on->toDateString()],
             'status' => $mentorship->status,
             'topics' => $mentorship->request?->topics->map(fn (MentorTopic $t) => $t->name)->values() ?? [],
             'started_at' => $mentorship->started_at->toIso8601ZuluString(),
@@ -164,6 +182,7 @@ class RequestPresenter
                 ? ($view->organisation?->name ?? 'An organisation')
                 : ($view->viewer?->full_name ?? 'Deleted account'),
             'request_id' => $view->mentorship_request_id,
+            'programme_application_id' => $view->programme_application_id,
         ];
     }
 }

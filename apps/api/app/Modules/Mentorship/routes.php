@@ -11,6 +11,7 @@ use App\Modules\Mentorship\Http\Controllers\MentorshipBlockController as Blocks;
 use App\Modules\Mentorship\Http\Controllers\MentorshipDiscoveryController as Discovery;
 use App\Modules\Mentorship\Http\Controllers\MentorshipLibraryController as Library;
 use App\Modules\Mentorship\Http\Controllers\MentorshipModulesController as Modules;
+use App\Modules\Mentorship\Http\Controllers\MentorshipProgrammesController as Programmes;
 use App\Modules\Mentorship\Http\Controllers\MentorshipSessionController as Sessions;
 use App\Modules\Mentorship\Http\Controllers\MentorshipToolsController as Tools;
 use App\Modules\Mentorship\Http\Controllers\MentorshipWorkController as Work;
@@ -308,3 +309,53 @@ Route::prefix('employer/organisations/{organisation}/mentorship')->name('api.v1.
         });
         $builder();
     });
+
+/*
+| M7.7a (M7_7_PLAN §4.5, D-179, P2 to P9): mentorship programmes. The organisation side is in the Employer
+| workspace; each action checks the member's key and, for a programme, that they manage it (404 for a programme
+| they cannot see, 403 for one they see without managing it). Mentors answer invitations and offered
+| participants with `mentorship.mentor`. Applicants need the adult declaration (checked in the services).
+*/
+Route::prefix('employer/organisations/{organisation}/mentorship/programmes')->name('api.v1.employer.mentorship.programmes.')->whereUuid('organisation')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.employer.access'])->group(function () {
+        Route::get('/', [Programmes::class, 'index'])->name('index');
+        Route::get('{programme}', [Programmes::class, 'show'])->whereUuid('programme')->name('show');
+        Route::get('{programme}/applications/{application}', [Programmes::class, 'application'])->whereUuid(['programme', 'application'])->name('applications.show');
+        Route::get('{programme}/members/{member}', [Programmes::class, 'member'])->whereUuid(['programme', 'member'])->name('members.show');
+        Route::middleware('throttle:mentorship-writes')->group(function () {
+            Route::post('/', [Programmes::class, 'store'])->name('store');
+            Route::put('{programme}', [Programmes::class, 'update'])->whereUuid('programme')->name('update');
+            Route::delete('{programme}', [Programmes::class, 'destroy'])->whereUuid('programme')->name('destroy');
+            Route::post('{programme}/actions/{action}', [Programmes::class, 'act'])->whereUuid('programme')
+                ->whereIn('action', ['publish', 'open', 'close', 'start', 'complete', 'suspend', 'resume', 'archive'])->name('act');
+            Route::post('{programme}/managers', [Programmes::class, 'addManager'])->whereUuid('programme')->name('managers.store');
+            Route::delete('{programme}/managers/{manager}', [Programmes::class, 'removeManager'])->whereUuid(['programme', 'manager'])->name('managers.destroy');
+            Route::post('{programme}/mentors', [Programmes::class, 'inviteMentor'])->whereUuid('programme')->name('mentors.store');
+            Route::post('{programme}/mentors/{mentor}/end', [Programmes::class, 'endMentor'])->whereUuid(['programme', 'mentor'])->name('mentors.end');
+            Route::post('{programme}/applications/{application}/{decision}', [Programmes::class, 'decide'])->whereUuid(['programme', 'application'])
+                ->whereIn('decision', ['accept', 'decline'])->name('applications.decide');
+            Route::post('{programme}/members/{member}/offer', [Programmes::class, 'offer'])->whereUuid(['programme', 'member'])->name('members.offer');
+            Route::post('{programme}/members/{member}/remove', [Programmes::class, 'removeMember'])->whereUuid(['programme', 'member'])->name('members.remove');
+        });
+    });
+
+Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
+    Route::get('programmes', [Programmes::class, 'discover'])->name('programmes.index');
+    Route::get('programmes/{programme}', [Programmes::class, 'programme'])->whereUuid('programme')->name('programmes.show');
+    Route::get('programme-applications', [Programmes::class, 'applications'])->name('programme-applications.index');
+    Route::middleware('throttle:mentorship-writes')->group(function () {
+        Route::post('programmes/{programme}/applications', [Programmes::class, 'apply'])->whereUuid('programme')->name('programmes.apply');
+        Route::post('programme-applications/{application}/{action}', [Programmes::class, 'applicantAction'])->whereUuid('application')
+            ->whereIn('action', ['withdraw', 'confirm', 'leave'])->name('programme-applications.action');
+    });
+
+    Route::middleware('can:mentorship.mentor')->group(function () {
+        Route::get('programme-mentoring', [Programmes::class, 'mentorView'])->name('programme-mentoring');
+        Route::middleware('throttle:mentorship-writes')->group(function () {
+            Route::post('programme-invitations/{invitation}/{answer}', [Programmes::class, 'answerInvitation'])->whereUuid('invitation')
+                ->whereIn('answer', ['accept', 'decline', 'leave'])->name('programme-invitations.answer');
+            Route::post('programme-offers/{member}/{answer}', [Programmes::class, 'answerOffer'])->whereUuid('member')
+                ->whereIn('answer', ['accept', 'decline'])->name('programme-offers.answer');
+        });
+    });
+});
