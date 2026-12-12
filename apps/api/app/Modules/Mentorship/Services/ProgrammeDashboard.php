@@ -134,6 +134,9 @@ class ProgrammeDashboard
             ->groupBy('mentorship_milestones.mentorship_id')->pluck('last', 'mentorship_id');
         $events = DB::table('mentorship_events')->whereIn('mentorship_id', $ids)->select('mentorship_id', DB::raw('max(created_at) as last'))
             ->groupBy('mentorship_id')->pluck('last', 'mentorship_id');
+        // M7.8b (Q12): a message counts as activity. Only the mentorship and the time are read, never the text.
+        $messages = DB::table('mentorship_messages')->whereIn('mentorship_id', $ids)->select('mentorship_id', DB::raw('max(sent_at) as last'))
+            ->groupBy('mentorship_id')->pluck('last', 'mentorship_id');
 
         // Modules completed: every current required item done. Only ids and done times are read, never answers.
         $assignments = DB::table('mentorship_module_assignments')->whereIn('mentorship_id', $ids)->get(['id', 'mentorship_id', 'module_id']);
@@ -147,10 +150,10 @@ class ProgrammeDashboard
             return $need->isNotEmpty() && $need->diff(collect($done->get($a->id, []))->pluck('item_id'))->isEmpty();
         })->countBy('mentorship_id');
 
-        return $mentorships->map(function ($m) use ($sessions, $milestones, $milestoneEvents, $events, $completedModules, $today) {
+        return $mentorships->map(function ($m) use ($sessions, $milestones, $milestoneEvents, $events, $messages, $completedModules, $today) {
             $mine = $sessions->where('mentorship_id', $m->id);
             $stones = $milestones->where('mentorship_id', $m->id);
-            $last = collect([$m->started_at, $events[$m->id] ?? null, $milestoneEvents[$m->id] ?? null, $mine->max('last')])
+            $last = collect([$m->started_at, $events[$m->id] ?? null, $milestoneEvents[$m->id] ?? null, $messages[$m->id] ?? null, $mine->max('last')])
                 ->filter()->map(fn ($t) => CarbonImmutable::parse($t))->filter(fn (CarbonImmutable $t) => $t->isPast())->max();
             $days = $last === null ? null : (int) floor($last->diffInDays(now(), true));
             $open = in_array($m->status, ['active', 'paused'], true);

@@ -8,6 +8,7 @@ import { Section } from "@/components/mentorship/mentee-mentorship";
 import { Button } from "@/components/ui/button";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import {
+  AUDIENCE_LABEL,
   CONTRIBUTION_STATUS_LABEL,
   PROGRAMME_STATUS_LABEL,
   SUPPORTER_STATUS_LABEL,
@@ -15,12 +16,14 @@ import {
   fromLocalInput,
   programmeDates,
   zonedTime,
+  type AnnouncementAudience,
   type ContributionForReview,
   type DashboardTotals,
   type MaterialUsage,
   type MentorProgrammeSessions,
   type OrganisationDashboardView,
   type ProgrammeDashboardView,
+  type ProgrammeAnnouncement,
   type ProgrammeDelivery,
   type ProgrammeSessionRow,
   type SessionInvitees,
@@ -202,13 +205,14 @@ function SessionForm({
 
 /* The programme's organisation: running the programme ---------------------------------------------- */
 
-type Tab = "resources" | "sessions" | "milestones" | "supporters" | "dashboard";
+type Tab = "resources" | "sessions" | "milestones" | "supporters" | "announcements" | "dashboard";
 
 const TAB_LABEL: Record<Tab, string> = {
   resources: "Resources",
   sessions: "Sessions",
   milestones: "Suggested milestones",
   supporters: "Supporters",
+  announcements: "Announcements",
   dashboard: "Dashboard",
 };
 
@@ -250,8 +254,20 @@ export function ProgrammeDeliveryPanel({ base, programmeId, title, timeZone }: {
     );
   }
 
-  const tabs: Tab[] = d.you_manage ? ["resources", "sessions", "milestones", "supporters", "dashboard"] : ["resources", "sessions", "milestones", "supporters"];
+  const tabs: Tab[] = d.you_manage
+    ? ["resources", "sessions", "milestones", "supporters", "announcements", "dashboard"]
+    : ["resources", "sessions", "milestones", "supporters", "announcements"];
 
+  function announce(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    call(async () => {
+      const r = await api.post<{ data: ProgrammeDelivery }>(`${url}/announcements`, { audience: str(data, "audience"), body: str(data, "body") });
+      form.reset();
+      return r;
+    }, "Announcement posted. Everyone it is for gets a notice in YTP and an email.");
+  }
   function attach(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const [kind, itemId] = str(new FormData(event.currentTarget), "item").split(":");
@@ -511,6 +527,38 @@ export function ProgrammeDeliveryPanel({ base, programmeId, title, timeZone }: {
                 ))}
             </div>
           )}
+        </div>
+      )}
+
+      {tab === "announcements" && (
+        <div className="space-y-3 text-sm">
+          <p className="text-muted-foreground">
+            One-way announcements to the programme&apos;s participants, its mentors or both. Nobody replies, so participants never see each other. Each
+            person gets a notice in YTP and an email, without the text. Announcements cannot be changed once posted.
+          </p>
+          {d.can_announce && (
+            <form aria-label={`Post an announcement in ${title}`} onSubmit={announce} className="space-y-2 rounded-lg border p-4" noValidate>
+              <label htmlFor={`ann-aud-${programmeId}`} className="font-medium">
+                Send to
+              </label>
+              <select id={`ann-aud-${programmeId}`} name="audience" className={input} defaultValue="both">
+                {(Object.keys(AUDIENCE_LABEL) as AnnouncementAudience[]).map((a) => (
+                  <option key={a} value={a}>
+                    {AUDIENCE_LABEL[a]}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor={`ann-body-${programmeId}`} className="font-medium">
+                Announcement text
+              </label>
+              <textarea id={`ann-body-${programmeId}`} name="body" className={field} rows={4} maxLength={d.limits.announcement_length} required />
+              <p className="text-muted-foreground">At most {d.limits.announcements_per_day} announcements a day.</p>
+              <Button type="submit" className="min-h-11" disabled={pending}>
+                Post announcement
+              </Button>
+            </form>
+          )}
+          <AnnouncementList items={d.announcements} empty="No announcements yet." staff />
         </div>
       )}
 
@@ -913,5 +961,37 @@ export function MentorProgrammeSessions({ programmeId, title, timeZone }: { prog
         </>
       )}
     </div>
+  );
+}
+
+/* M7.8b announcements (M7_8_PLAN §4.4, D-189, Q13) -------------------------------------------------- */
+
+/** A programme's announcements, newest first. Participants and mentors see the organisation as the sender (`from`). */
+export function AnnouncementList({
+  items,
+  empty,
+  staff = false,
+  from,
+}: {
+  items: ProgrammeAnnouncement[];
+  empty: string;
+  staff?: boolean;
+  from?: string | null;
+}) {
+  if (items.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  return (
+    <ol aria-label="Announcements" className="space-y-2">
+      {items.map((a) => (
+        <li key={a.id} className="rounded-lg border p-3 text-sm">
+          <p className="text-muted-foreground">
+            {zonedTime(a.posted_at, "Africa/Lusaka")}
+            {staff && a.audience ? ` · to ${AUDIENCE_LABEL[a.audience].toLowerCase()}` : ""}
+            {staff && a.author ? ` · by ${a.author}` : ""}
+            {!staff && from ? ` · from ${from}` : ""}
+          </p>
+          <p className="mt-1 break-words whitespace-pre-line">{a.body}</p>
+        </li>
+      ))}
+    </ol>
   );
 }

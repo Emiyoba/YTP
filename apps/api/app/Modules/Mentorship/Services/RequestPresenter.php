@@ -24,7 +24,7 @@ use App\Modules\Talent\Models\TalentProfile;
  */
 class RequestPresenter
 {
-    public function __construct(private readonly CvSnapshotBuilder $sections) {}
+    public function __construct(private readonly CvSnapshotBuilder $sections, private readonly Messages $messages) {}
 
     /** A waiting request whose wait is over shows as expired, or (an organisation's lapsed offer) as waiting. */
     public static function shownStatus(Req $request): string
@@ -170,6 +170,8 @@ class RequestPresenter
             // M7.5b: open action items.
             'open_actions' => $mentorship->isOpen()
                 ? MentorshipActionItem::where('mentorship_id', $mentorship->id)->whereNull('done_at')->count() : 0,
+            // M7.8b (Q11): messages from the other person the viewer has not read, also after the end.
+            'unread_messages' => in_array($viewer->id, [$mentorship->mentor_id, $mentorship->mentee_id], true) ? $this->messages->unread($viewer, $mentorship) : 0,
         ];
     }
 

@@ -14,6 +14,7 @@ import { requireUser } from "@/lib/auth/session";
 import type {
   LibraryOptions,
   MentorshipSummary,
+  MessageThread,
   MentorshipWork,
   PrivateNote,
   TimelineItem,
@@ -41,11 +42,13 @@ async function Work({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   await requireUser({ next: `/app/mentorship/m/${id}` });
   const key = encodeURIComponent(id);
-  const [work, zone, notes, timeline] = await Promise.all([
+  // M7.8b: loading the conversation here also marks it read for the viewer (D-189, Q11).
+  const [work, zone, notes, timeline, messages] = await Promise.all([
     adminGet<{ data: MentorshipWork }>(`/mentorship/mentorships/${key}`),
     adminGet<{ data: { time_zone: string } }>("/me/time-zone"),
     adminGet<{ data: PrivateNote[] }>(`/mentorship/private-notes?mentorship=${key}`),
     adminGet<{ data: TimelineItem[] }>(`/mentorship/mentorships/${key}/timeline`),
+    adminGet<{ data: MessageThread }>(`/mentorship/mentorships/${key}/messages`),
   ]);
   // The summary exists only once the mentorship has ended (M7.5b, D-166).
   const summary =
@@ -93,6 +96,7 @@ async function Work({
               timeline: timeline.status === "ok" ? timeline.data.data : null,
               summary: summary?.status === "ok" ? summary.data.data : null,
               options: options?.status === "ok" ? options.data.data : null,
+              messages: messages.status === "ok" ? messages.data.data : null,
             }}
           />
         ) : (

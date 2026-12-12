@@ -10,6 +10,7 @@ use App\Modules\Mentorship\Http\Controllers\MentorshipAccountController as Accou
 use App\Modules\Mentorship\Http\Controllers\MentorshipBlockController as Blocks;
 use App\Modules\Mentorship\Http\Controllers\MentorshipDiscoveryController as Discovery;
 use App\Modules\Mentorship\Http\Controllers\MentorshipLibraryController as Library;
+use App\Modules\Mentorship\Http\Controllers\MentorshipMessagesController as Messages;
 use App\Modules\Mentorship\Http\Controllers\MentorshipModulesController as Modules;
 use App\Modules\Mentorship\Http\Controllers\MentorshipProgrammesController as Programmes;
 use App\Modules\Mentorship\Http\Controllers\MentorshipSessionController as Sessions;
@@ -385,6 +386,8 @@ Route::prefix('employer/organisations/{organisation}/mentorship')->name('api.v1.
             Route::post('programmes/{programme}/milestone-templates/{template}/{action}', [Delivery::class, 'templateAction'])->whereUuid(['programme', 'template'])
                 ->whereIn('action', ['archive', 'up', 'down'])->name('programmes.templates.action');
             Route::post('programmes/{programme}/sessions', [Delivery::class, 'createSession'])->whereUuid('programme')->name('programmes.sessions.store');
+            // M7.8b (Q13): one-way announcements to the programme's participants, mentors or both.
+            Route::post('programmes/{programme}/announcements', [Delivery::class, 'announce'])->whereUuid('programme')->name('programmes.announcements.store');
             Route::post('programmes/{programme}/supporters', [Delivery::class, 'inviteSupporter'])->whereUuid('programme')->name('programmes.supporters.store');
             Route::post('programmes/{programme}/supporters/{supporter}/end', [Delivery::class, 'endSupporter'])->whereUuid(['programme', 'supporter'])->name('programmes.supporters.end');
             Route::post('programme-contributions/{contribution}/{decision}', [Delivery::class, 'reviewContribution'])->whereUuid('contribution')
@@ -409,4 +412,16 @@ Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanct
 Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
     Route::get('notice-preferences', [NoticePreferences::class, 'show'])->name('notice-preferences.show');
     Route::put('notice-preferences', [NoticePreferences::class, 'update'])->middleware('throttle:mentorship-writes')->name('notice-preferences.update');
+});
+
+/*
+| M7.8b (M7_8_PLAN §4.4, D-189, Q7 to Q12): a mentorship's conversation, for its mentor and mentee only (404 to
+| anyone else). Sending is limited to 60 messages an hour per person by the service.
+*/
+Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
+    Route::get('mentorships/{mentorship}/messages', [Messages::class, 'index'])->whereUuid('mentorship')->name('messages.index');
+    Route::middleware('throttle:mentorship-writes')->group(function () {
+        Route::post('mentorships/{mentorship}/messages', [Messages::class, 'store'])->whereUuid('mentorship')->name('messages.store');
+        Route::post('messages/{message}/withdraw', [Messages::class, 'withdraw'])->whereUuid('message')->name('messages.withdraw');
+    });
 });

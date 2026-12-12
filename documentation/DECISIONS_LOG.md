@@ -4910,3 +4910,121 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    No role sync is needed: M7.8a changes neither `config/rbac.php` nor the seeders.
 4. **Next:** gate 2 (approval for the `ytp` backup, tag `m78a`), then gate 3 (an approval naming
    `2026_12_16_770700_mentorship_notices`). M7.8b starts only after that (D-189).
+
+### D-192 — ytp backup before M7.8a taken (D-085 gate 2) (2026-12-12)
+**Date:** 2026-12-12 · **Status:** Done (product owner: "i approve", after the gate 1 report in D-191)
+1. Backup `ytp-before-m78a-20261212T095743Z.dump` (813,943 bytes, sha256 `407f4bee…6c48f3a2238`), checksum
+   verified. The archive (database `ytp`, 1301 TOC entries, 151 table data entries) was listed
+   (`m78a-gate2-backup.txt`).
+2. The `ytp` fingerprint is unchanged by the backup (`m78a-gate2-after-fp.txt`, compared with
+   `m78a-gate1-ytp-fp.txt`).
+3. **Next:** gate 3, an approval naming `2026_12_16_770700_mentorship_notices`. Nothing has been applied.
+
+### D-193 — M7.8a migration applied to ytp under the D-085 gates (2026-12-12)
+**Date:** 2026-12-12 · **Status:** Done
+1. The product owner wrote "I approve applying 2026_12_16_770700_mentorship_notices to ytp" (gate 3, after
+   D-192). An earlier "I approve" that did not name the file was not taken as gate 3 approval.
+2. **Before applying:** connected database `ytp`, environment `local`, no cached config
+   (`m78a-gate3-conn.txt`). The only pending migration was `770700` (`m78a-gate3-pending-before.txt`). The
+   fingerprint was identical to gate 1's (`m78a-gate3-before-fp.txt`), and the migration file still matched the
+   sha256 recorded in D-191.
+3. **Applied** with `php artisan migrate --path=database/migrations/2026_12_16_770700_mentorship_notices.php`
+   as **batch 37** (103 ms). No migration is pending (`m78a-gate3-migrate.txt`, `m78a-gate3-pending-after.txt`).
+4. **After applying** (`m78a-gate3-after-fp.txt`, `m78a-gate3-checks-after.txt`):
+   - There are 60 migrations, and `failed_jobs` is 0.
+   - `mentorship_notice_preferences` and `mentorship_notice_failures` exist and are empty;
+     `mentorship_notice_preferences_group_check` allows the six email groups.
+   - Compared with the fingerprint before, only the two new empty tables, the schema hashes and the migration
+     count changed; the users and audit hashes and the triggers are identical. No role sync was needed
+     (D-191 §3).
+5. The development screens listed in D-190 §4 work against `ytp` again. M7.8a is complete. M7.8b
+   (`770710_mentorship_messages`) may now be built under D-189.
+
+### D-194 — M7.8b built: mentorship messages and programme announcements (2026-12-12)
+**Date:** 2026-12-12 · **Status:** Built and tested; accepted (D-195)
+1. **Built to the approved plan** (`M7_8_PLAN.md` §4.1, §4.4 to §4.7, D-189, Q7 to Q13 and Q15), second of two
+   parts, after the product owner wrote "Start building" (M7.8a complete, D-193).
+   - **Migration `2026_12_17_770710_mentorship_messages`:**
+     - `mentorship_messages`: mentorship (CASCADE), sender (SET NULL, "Deleted account"), body (check: 1 to 2,000
+       characters, not blank), sent at, withdrawn at (check: within 5 minutes of sending).
+     - Guards: a message changes only to be withdrawn once, or to lose a deleted sender; it is deleted only with
+       its mentorship; only the mentorship's mentor or mentee can insert one.
+     - `mentorship_message_reads`: mentorship and person (both CASCADE), last read at; one row per person and
+       mentorship.
+     - `mentorship_programme_announcements`: programme (CASCADE), author (SET NULL), audience (check:
+       participants, mentors, both), body (1 to 2,000), posted at. Guard: it changes only to lose a deleted
+       author, and goes only with its programme.
+     - The programme events subject check gains `announcement`. It inserts no rows and changes no existing row.
+       `down()` reverses it.
+   - **Messages (Q7, Q8, Q11, Q12):** one conversation per mentorship between its mentor and mentee; 404 to
+     anyone else, including the organisation's staff, managers and supporters. Text only, server time, no
+     editing. The sender withdraws a message within 5 minutes; both then see "Message withdrawn" and the text is
+     kept for M7.9. At most 60 messages an hour per person. Phone numbers, email addresses, address words and
+     meeting in person show the online-only warning (never a block). Written while active or paused, read only
+     after the end. Opening the conversation marks it read for the viewer; each person sees only their own
+     unread count (on the mentorship lists); the sender is never told.
+   - **Telling people (Q10):** a mentorship list entry for every new message, never its text, leading to the
+     conversation (`#messages`). An email at most once per conversation every 6 hours, saying only to open YTP;
+     the "messages" email group turns it off.
+   - **Announcements (Q13):** a programme's managers post from "Run the programme" while it is published,
+     taking applications or running. Participants see them on "My programmes" (while taking part or after
+     completing, not after leaving) and programme mentors under their programmes (while active), with the
+     organisation as the sender. Each recipient gets a list entry and an email (the "programmes" group),
+     without the text. Each is a programme event (`announcement_posted`).
+   - **Dashboard (Q12):** a message counts as activity for "quiet"; only the mentorship and the time are read,
+     never the text (checked by a query test).
+   - **Data download (Q15):** the person's own messages in each mentorship (withdrawn ones included), and the
+     announcements they posted or received. **Deletion:** messages stay for the other person with "Deleted
+     account" as the sender; read records go with the account; an announcement loses its author.
+2. **Web:** the "Messages" section on the mentorship page (first data from the server page, D-166; "Check for
+   new messages" reloads on request; nothing on mount or on a timer), an "N unread messages" badge on the
+   mentorship lists, the "Announcements" part of "Run the programme" (post and list, with audience and author),
+   and announcements on "My programmes" and the mentor's programmes. Notification links may now end in a plain
+   fragment (`#messages`) so they open the right section; the link check still refuses anything else.
+3. **Own calls, for the product owner to confirm:**
+   - at most 10 announcements a day per programme;
+   - announcement emails do not carry the text (as for messages, Q10);
+   - participants and mentors see the organisation as an announcement's sender, not the manager's name (as on the
+     public programme page, M7.7a);
+   - a participant who leaves a programme no longer sees its announcements;
+   - opening the conversation marks it read, because the server page loads it.
+4. **Tests:**
+   - **API:** `MentorshipMessagesTest` (6 tests): who reads and writes, the length and blank rules, the warning,
+     unread counts, withdrawing (sender only, 5 minutes, text kept), the hourly limit, read only after the end,
+     notices without text and the 6-hour email rule with the preference, announcements' audiences and the daily
+     limit, the dashboard query check, the data download, deletion and the database guards.
+     - `m78b-msg` and `m78b-msg2`: missing imports and two test mistakes (announcements posted in the same
+       second were ordered at random, now by id as well; employer-only accounts have no data download page), fixed;
+       `m78b-msg3`: 6/6.
+     - `m78b-full`: **1117/1117**; Pint clean; the identity and `ytp` fingerprint files were identical before and after.
+   - **Web:** 353 unit tests pass (`m78b-web-unit.txt`); lint and typecheck are clean; the build passes.
+   - **Browser (`ytp_e2e`):** `e2e/m7-8b-messages.spec.ts`, with axe and 44 px checks at 390 px: 3/3
+     (`m78b-e2e-spec`). G7, now including `M7\.8b:`: the first run was stopped by the system for low memory after
+     20 passes (`m78b-e2e-g7.txt`); it left the API, queue and scheduler on `ytp_e2e`, which were switched back
+     and confirmed on `ytp`, with the `ytp` fingerprint unchanged (`m78b-after-g7-kill-fp.txt`). The re-run passed
+     35/35 (`m78b-e2e-g7b`). G1, now including `M7.8b:`, passed 44/44 (`m78b-e2e-g1`).
+     Every run ended with the API connected to `ytp`, and the `ytp` fingerprint was unchanged (`m78b-after-g1-fp.txt`); `770710` is pending on `ytp`.
+5. **Until `770710` is on `ytp`,** these development screens fail against `ytp`: every mentorship page (messages),
+   the mentorship lists of mentors and mentees (unread counts), "My programmes" and the mentor's programmes, "Run
+   the programme", the programme dashboard and the data download.
+
+### D-195 — M7.8b accepted; D-085 gate 1 inspection for 770710 (product owner, 2026-12-12)
+**Date:** 2026-12-12 · **Status:** Accepted (product owner: "I commit and I accept")
+1. M7.8b (D-194) is accepted, including the own calls in D-194 §3. It is committed with this entry. The
+   migration file's sha256 is `dab6d649…a5b35533` (`m78b-gate1-migration-sha.txt`).
+2. **Gate 1 (read-only, `ytp`):**
+   - Connected database `ytp`, environment `local`, no cached config (`m78b-gate1-conn.txt`).
+   - The only pending migration is `2026_12_17_770710_mentorship_messages` (`m78b-gate1-pending.txt`). There
+     are 60 migrations, last batch 37, and `failed_jobs` is 0.
+   - None of the three new tables or guard functions exists. There are 3 users, 7 notifications,
+     0 mentorships, 0 programmes and 0 sessions (`m78b-gate1-checks.txt`).
+   - The programme events subject check allows the ten subjects of M7.7, and there are no programme events,
+     so the replacement check (the same list plus `announcement`) cannot fail on existing rows. The
+     `mentorship_programme_events_guard` trigger, which `down()` disables and re-enables, exists and is enabled.
+   - The fingerprint is identical to the one taken after the G1 browser run (`m78b-gate1-ytp-fp.txt`,
+     compared with `m78b-after-g1-fp.txt`).
+3. **What the migration does:** D-194 §1. It creates three tables with their checks and guards and replaces one
+   check constraint. It inserts no rows and changes no existing row. No role sync is needed: M7.8b changes
+   neither `config/rbac.php` nor the seeders.
+4. **Next:** gate 2 (approval for the `ytp` backup, tag `m78b`), then gate 3 (an approval naming
+   `2026_12_17_770710_mentorship_messages`). Until then the screens in D-194 §5 fail on the development app.

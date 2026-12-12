@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import { FormMessage } from "@/components/forms/form-parts";
 import { Section } from "@/components/mentorship/mentee-mentorship";
 import { SharedProfile } from "@/components/mentorship/mentor-requests";
-import { MentorProgrammeSessions, ProgrammeDeliveryPanel } from "@/components/mentorship/programme-delivery";
+import { AnnouncementList, MentorProgrammeSessions, ProgrammeDeliveryPanel } from "@/components/mentorship/programme-delivery";
 import { Button } from "@/components/ui/button";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import {
@@ -912,6 +912,12 @@ export function MyProgrammes({ initial }: { initial: MyProgrammeApplication[] })
                     Open your programme mentorship
                   </Link>
                 )}
+                {a.announcements && a.announcements.length > 0 && (
+                  <div className="space-y-2">
+                    <h3 className="font-medium">Announcements in {title}</h3>
+                    <AnnouncementList items={a.announcements} empty="" from={a.programme?.organisation} />
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2">
                   {a.status === "accepted" && (
                     <Button type="button" className="min-h-11" disabled={pending} onClick={() => act(a, "confirm")}>
@@ -1015,6 +1021,12 @@ export function MentorProgrammes({ initial, timeZone = "Africa/Lusaka" }: { init
                   </Button>
                 )}
               </div>
+              {i.announcements && i.announcements.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="font-medium">Announcements in {i.programme.title}</h3>
+                  <AnnouncementList items={i.announcements} empty="" from={i.programme.organisation} />
+                </div>
+              )}
               {i.status === "active" && i.programme.status === "active" && <MentorProgrammeSessions programmeId={i.programme.id} title={i.programme.title} timeZone={timeZone} />}
             </article>
           </li>

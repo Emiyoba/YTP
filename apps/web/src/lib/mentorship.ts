@@ -237,6 +237,8 @@ export type MentorshipRow = {
   next_session_at: string | null;
   milestones_waiting: number;
   open_actions: number;
+  /** M7.8b: messages from the other person you have not read. */
+  unread_messages: number;
 };
 
 export type ProfileView = { viewed_at: string; by: string; request_id: string | null; programme_application_id: string | null };
@@ -854,6 +856,8 @@ export type MyProgrammeApplication = {
   decision_message: string | null;
   confirm_by: string | null;
   participation: { status: ParticipantStatus; mentor: string | null; mentorship_id: string | null; removal_reason: string | null } | null;
+  /** M7.8b: the programme's announcements to participants (empty after leaving). */
+  announcements?: ProgrammeAnnouncement[];
 };
 
 export type ProgrammeDetail = ProgrammeCard & {
@@ -872,6 +876,8 @@ export type ProgrammeInvitation = {
   status: "invited" | "active";
   invited_at: string;
   programme: { id: string; title: string; summary: string; organisation: string | null; status: ProgrammeStatus; starts_on: string; ends_on: string; per_mentor_limit: number | null };
+  /** M7.8b: the programme's announcements to mentors (for an active place). */
+  announcements?: ProgrammeAnnouncement[];
 };
 
 export type ProgrammeOffer = {
@@ -1000,7 +1006,19 @@ export type ProgrammeDelivery = {
   sessions: ProgrammeSessionRow[];
   session_invitees: SessionInvitees | null;
   supporters: ProgrammeSupporterRow[];
-  limits: { resources: number; templates: number; session_people: number; upcoming_sessions: number; supporters: number; durations: number[] };
+  /** M7.8b: announcements with their audience and author; only managers post. */
+  announcements: ProgrammeAnnouncement[];
+  can_announce: boolean;
+  limits: {
+    resources: number;
+    templates: number;
+    session_people: number;
+    upcoming_sessions: number;
+    supporters: number;
+    durations: number[];
+    announcements_per_day: number;
+    announcement_length: number;
+  };
 };
 
 export type MentorProgrammeSessions = {
@@ -1096,4 +1114,43 @@ export type NoticeGroup = "requests" | "sessions" | "work" | "materials" | "prog
 export type NoticePreferences = {
   groups: { group: NoticeGroup; label: string; email: boolean }[];
   always_emailed: string;
+};
+
+/* M7.8b: messages and announcements (M7_8_PLAN §4.4, D-189) ------------------------------------- */
+
+export type MentorshipMessage = {
+  id: string;
+  from_you: boolean;
+  sender: string;
+  /** Null once withdrawn: the text is kept for safeguarding but shown to nobody. */
+  body: string | null;
+  withdrawn: boolean;
+  sent_at: string;
+  /** Until when you may still withdraw your own message; null otherwise. */
+  withdraw_until: string | null;
+};
+
+export type MessageThread = {
+  mentorship_id: string;
+  can_write: boolean;
+  max_length: number;
+  withdraw_minutes: number;
+  messages: MentorshipMessage[];
+};
+
+export type AnnouncementAudience = "participants" | "mentors" | "both";
+
+export type ProgrammeAnnouncement = {
+  id: string;
+  body: string;
+  posted_at: string;
+  /** Only for the programme's own staff. */
+  audience?: AnnouncementAudience;
+  author?: string;
+};
+
+export const AUDIENCE_LABEL: Record<AnnouncementAudience, string> = {
+  participants: "Participants",
+  mentors: "Mentors",
+  both: "Participants and mentors",
 };

@@ -27,6 +27,7 @@ import {
   type MilestoneAction,
   type MilestoneView,
   type MentorshipSummary,
+  type MessageThread,
   type PrivateNote,
   type SessionRow,
   type TimelineItem,
@@ -34,6 +35,7 @@ import {
 
 import { Section } from "./mentee-mentorship";
 import { MilestoneEvidence, SharedMaterials } from "./mentorship-library";
+import { MentorshipMessages } from "./mentorship-messages";
 import { AssignedModules } from "./mentorship-modules";
 import {
   ActionItems,
@@ -111,6 +113,8 @@ export function MentorshipWorkView({
     summary: MentorshipSummary | null;
     /** M7.6a, M7.6b: what the mentor may still share or assign here (null for the mentee). */
     options?: LibraryOptions | null;
+    /** M7.8b: the conversation (null if it could not be loaded). */
+    messages?: MessageThread | null;
   };
 }) {
   const [m, setM] = useState(initial);
@@ -204,6 +208,7 @@ export function MentorshipWorkView({
         onWarning={setWarning}
         reload={reload}
       />
+      <MentorshipMessages initial={tools.messages ?? null} other={m.other} timeZone={timeZone} />
       <SharedMaterials m={m} onChange={apply} library={tools.options?.materials ?? null} />
       <AssignedModules
         m={m}

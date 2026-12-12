@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Mentorship\Models\MentorshipMaterial as Material;
 use App\Modules\Mentorship\Models\MentorshipProgramme as Programme;
+use App\Modules\Mentorship\Models\MentorshipProgrammeAnnouncement as Announcement;
 use App\Modules\Mentorship\Models\MentorshipProgrammeContribution as Contribution;
 use App\Modules\Mentorship\Models\MentorshipProgrammeMilestoneTemplate as Template;
 use App\Modules\Mentorship\Models\MentorshipProgrammeResource as Resource;
 use App\Modules\Mentorship\Models\MentorshipProgrammeSupporter as Supporter;
 use App\Modules\Mentorship\Models\MentorshipSession as Session;
 use App\Modules\Mentorship\Models\MentorshipSessionParticipant as Participant;
+use App\Modules\Mentorship\Services\Announcements;
 use App\Modules\Mentorship\Services\ProgrammeDashboard;
 use App\Modules\Mentorship\Services\ProgrammeDelivery;
 use App\Modules\Mentorship\Services\ProgrammePresenter;
@@ -40,6 +42,7 @@ class ProgrammeDeliveryController extends Controller
         private readonly ProgrammeDashboard $dashboard,
         private readonly ProgrammePresenter $present,
         private readonly WorkPresenter $work,
+        private readonly Announcements $announcements,
     ) {}
 
     /* The programme's organisation ------------------------------------------------------------------- */
@@ -63,8 +66,12 @@ class ProgrammeDeliveryController extends Controller
                 'mentors' => $invitable['mentors']->count(),
             ],
             'supporters' => $this->supporters->forProgramme($found)->map(fn (Supporter $s) => $this->supporter($s))->values(),
+            // M7.8b (Q13): announcements with who posted them and to whom; only the programme's managers post.
+            'announcements' => $this->announcements->forProgramme($found)->map(fn (Announcement $a) => $this->present->announcement($a, true))->values(),
+            'can_announce' => $manages && in_array($found->status, Announcements::POSTABLE, true),
             'limits' => ['resources' => Resource::MAX_PER_PROGRAMME, 'templates' => Template::MAX_PER_PROGRAMME, 'session_people' => Session::PROGRAMME_MAX,
-                'upcoming_sessions' => Session::PROGRAMME_MAX_UPCOMING, 'supporters' => Supporter::MAX_PER_PROGRAMME, 'durations' => Session::DURATIONS],
+                'upcoming_sessions' => Session::PROGRAMME_MAX_UPCOMING, 'supporters' => Supporter::MAX_PER_PROGRAMME, 'durations' => Session::DURATIONS,
+                'announcements_per_day' => Announcement::PER_DAY, 'announcement_length' => Announcement::MAX_LENGTH],
         ]]);
     }
 
@@ -117,6 +124,21 @@ class ProgrammeDeliveryController extends Controller
         [, $warning] = $this->sessions->create($request->user(), $found, $this->sessionData($request));
 
         return response()->json($this->delivery($request, $organisation, $programme)->getData(true) + ['online_only_warning' => $warning], 201);
+    }
+
+    /** M7.8b (Q13): a one-way announcement to the participants, the mentors or both. */
+    public function announce(Request $request, string $organisation, string $programme): JsonResponse
+    {
+        if (is_string($request->input('body'))) {
+            $request->merge(['body' => SaveTalentProfileRequest::plainText($request->input('body'))]);
+        }
+        $data = $request->validate([
+            'audience' => ['required', Rule::in(Announcement::AUDIENCES)],
+            'body' => ['required', 'string', 'max:'.Announcement::MAX_LENGTH],
+        ], ['body.required' => 'Write the announcement first.', 'audience.required' => 'Choose who the announcement is for.']);
+        $this->announcements->post($this->programmes->member($request->user(), $organisation), $programme, $data['audience'], $data['body']);
+
+        return $this->delivery($request, $organisation, $programme)->setStatusCode(201);
     }
 
     public function supporterCandidates(Request $request, string $organisation, string $programme): JsonResponse

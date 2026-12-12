@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 
 import { FormMessage } from "@/components/forms/form-parts";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import {
@@ -411,6 +412,11 @@ export function MyMentorships({ initial, as = "mentee" }: { initial: MentorshipR
                   </p>
                 )}
                 {openActionsLabel(m.open_actions) && <p>{openActionsLabel(m.open_actions)}</p>}
+                {m.unread_messages > 0 && (
+                  <p>
+                    <Badge>{m.unread_messages === 1 ? "1 unread message" : `${m.unread_messages} unread messages`}</Badge>
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-3">
                   <Link href={`/app/mentorship/m/${m.id}`} className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground">
                     Open mentorship with {m.other}

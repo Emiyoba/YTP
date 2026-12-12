@@ -13,6 +13,7 @@ use App\Modules\Mentorship\Models\MentorshipMaterial;
 use App\Modules\Mentorship\Models\MentorshipMaterialProgress;
 use App\Modules\Mentorship\Models\MentorshipMaterialShare;
 use App\Modules\Mentorship\Models\MentorshipMaterialVersion;
+use App\Modules\Mentorship\Models\MentorshipMessage;
 use App\Modules\Mentorship\Models\MentorshipMilestone;
 use App\Modules\Mentorship\Models\MentorshipMilestoneEvidence;
 use App\Modules\Mentorship\Models\MentorshipModule;
@@ -23,6 +24,7 @@ use App\Modules\Mentorship\Models\MentorshipNoticePreference;
 use App\Modules\Mentorship\Models\MentorshipPrivateNote;
 use App\Modules\Mentorship\Models\MentorshipProfileView;
 use App\Modules\Mentorship\Models\MentorshipProgramme;
+use App\Modules\Mentorship\Models\MentorshipProgrammeAnnouncement;
 use App\Modules\Mentorship\Models\MentorshipProgrammeApplication;
 use App\Modules\Mentorship\Models\MentorshipProgrammeContribution;
 use App\Modules\Mentorship\Models\MentorshipProgrammeMember;
@@ -96,6 +98,9 @@ class MentorshipExport
                     ])->all(),
                     'reflections' => MentorshipReflection::where('mentorship_id', $m->id)->where('mentee_id', $user->id)->orderBy('created_at')->get()
                         ->map(fn (MentorshipReflection $r) => ['body' => $r->body, 'shared' => $r->shared, 'written_at' => $r->created_at->toIso8601ZuluString()])->all(),
+                    // M7.8b (Q15): the person's own messages in this mentorship, withdrawn ones included.
+                    'messages_sent' => MentorshipMessage::where('mentorship_id', $m->id)->where('sender_id', $user->id)->orderBy('sent_at')->get()
+                        ->map(fn (MentorshipMessage $x) => ['body' => $x->body, 'sent_at' => $x->sent_at->toIso8601ZuluString(), 'withdrawn_at' => $x->withdrawn_at?->toIso8601ZuluString()])->all(),
                     // M7.6a (D-170): shares in this mentorship with opened and done, and the person's own milestone evidence.
                     'materials_shared' => MentorshipMaterialShare::with('material')->where('mentorship_id', $m->id)->orderBy('shared_at')->get()
                         ->map(function (MentorshipMaterialShare $s) {
@@ -191,11 +196,39 @@ class MentorshipExport
                 ->map(fn (MentorshipNoticePreference $p) => ['group' => $p->notice_group, 'email' => $p->email, 'updated_at' => $p->updated_at?->toIso8601ZuluString()])->values()->all(),
             'private_notes' => MentorshipPrivateNote::where('author_id', $user->id)->orderBy('created_at')->get()
                 ->map(fn (MentorshipPrivateNote $n) => ['mentorship_id' => $n->mentorship_id, 'session_id' => $n->session_id, 'body' => $n->body, 'written_at' => $n->created_at->toIso8601ZuluString()])->all(),
+            // M7.8b (Q15): announcements the person posted as a manager, and those they received as a participant or mentor.
+            'announcements_posted' => MentorshipProgrammeAnnouncement::where('author_id', $user->id)->orderBy('posted_at')->get()
+                ->map(fn (MentorshipProgrammeAnnouncement $a) => $this->announcement($a) + ['audience' => $a->audience])->all(),
+            'announcements_received' => $this->announcementsReceived($user),
             'blocks_made' => MentorshipBlock::where('blocker_id', $user->id)->orderBy('created_at')->get()
                 ->map(fn (MentorshipBlock $b) => [
                     'blocked' => User::whereKey($b->blocked_id)->first(['id', 'first_name', 'last_name'])?->full_name,
                     'at' => $b->created_at->toIso8601ZuluString(),
                 ])->all(),
         ];
+    }
+
+    /**
+     * Announcements sent to the person while they were a participant or an active mentor of the programme.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function announcementsReceived(User $user): array
+    {
+        $windows = MentorshipProgrammeMember::where('mentee_id', $user->id)->get(['programme_id', 'joined_at', 'ended_at'])
+            ->map(fn (MentorshipProgrammeMember $m) => [$m->programme_id, ['participants', 'both'], $m->joined_at, $m->ended_at])
+            ->concat(MentorshipProgrammeMentor::where('user_id', $user->id)->whereNotNull('responded_at')->whereIn('status', [MentorshipProgrammeMentor::ACTIVE, MentorshipProgrammeMentor::LEFT])
+                ->get(['programme_id', 'responded_at', 'ended_at'])
+                ->map(fn (MentorshipProgrammeMentor $r) => [$r->programme_id, ['mentors', 'both'], $r->responded_at, $r->ended_at]));
+
+        return $windows->flatMap(fn (array $w) => MentorshipProgrammeAnnouncement::where('programme_id', $w[0])->whereIn('audience', $w[1])
+            ->where('posted_at', '>=', $w[2])->when($w[3] !== null, fn ($q) => $q->where('posted_at', '<=', $w[3]))->get())
+            ->unique('id')->sortBy('posted_at')->map(fn (MentorshipProgrammeAnnouncement $a) => $this->announcement($a))->values()->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function announcement(MentorshipProgrammeAnnouncement $a): array
+    {
+        return ['programme' => MentorshipProgramme::whereKey($a->programme_id)->value('title'), 'body' => $a->body, 'posted_at' => $a->posted_at->toIso8601ZuluString()];
     }
 }

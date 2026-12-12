@@ -4,6 +4,7 @@ namespace App\Modules\Mentorship\Services;
 
 use App\Models\User;
 use App\Modules\Mentorship\Models\MentorshipProgramme as Programme;
+use App\Modules\Mentorship\Models\MentorshipProgrammeAnnouncement as Announcement;
 use App\Modules\Mentorship\Models\MentorshipProgrammeApplication as Application;
 use App\Modules\Mentorship\Models\MentorshipProgrammeManager as Manager;
 use App\Modules\Mentorship\Models\MentorshipProgrammeMember as Member;
@@ -166,6 +167,9 @@ class ProgrammePresenter
                 'mentorship_id' => $member->status === Member::MATCHED ? $member->mentorship_id : null,
                 'removal_reason' => $member->removal_reason,
             ],
+            // M7.8b (Q13): announcements to participants, while the person is or was a participant (not after leaving).
+            'announcements' => $member !== null && in_array($member->status, [...Member::OPEN, Member::COMPLETED], true)
+                ? $this->announcementsFor($a->programme_id, 'participants') : [],
         ];
     }
 
@@ -178,6 +182,8 @@ class ProgrammePresenter
             'id' => $row->id, 'status' => $row->status, 'invited_at' => $row->invited_at->toIso8601ZuluString(),
             'programme' => ['id' => $p->id, 'title' => $p->title, 'summary' => $p->summary, 'organisation' => $p->organisation?->name, 'status' => $p->status,
                 'starts_on' => $p->starts_on->toDateString(), 'ends_on' => $p->ends_on->toDateString(), 'per_mentor_limit' => $p->per_mentor_limit],
+            // M7.8b (Q13): announcements to mentors, while the mentor holds an active place.
+            'announcements' => $row->status === ProgrammeMentor::ACTIVE ? $this->announcementsFor($p->id, 'mentors') : [],
         ];
     }
 
@@ -189,6 +195,25 @@ class ProgrammePresenter
             'programme' => ['id' => $m->programme_id, 'title' => $m->programme?->title, 'organisation' => $m->programme?->organisation?->name],
             'offer_expires_at' => $m->offer_expires_at?->toIso8601ZuluString(),
         ];
+    }
+
+    /**
+     * One announcement (M7.8b, Q13). Participants and mentors see the organisation as the sender; the programme's
+     * own staff also see who posted it and to whom.
+     *
+     * @return array<string, mixed>
+     */
+    public function announcement(Announcement $a, bool $forStaff = false): array
+    {
+        return ['id' => $a->id, 'body' => $a->body, 'posted_at' => $a->posted_at->toIso8601ZuluString()]
+            + ($forStaff ? ['audience' => $a->audience, 'author' => $a->author?->full_name ?? 'Deleted account'] : []);
+    }
+
+    /** @param  'participants'|'mentors'  $as  @return list<array<string, mixed>> */
+    private function announcementsFor(string $programmeId, string $as): array
+    {
+        return Announcement::where('programme_id', $programmeId)->whereIn('audience', [$as, 'both'])->orderByDesc('posted_at')->orderByDesc('id')
+            ->limit(Announcement::SHOWN)->get()->map(fn (Announcement $x) => $this->announcement($x))->values()->all();
     }
 
     /** An accepted place not confirmed in time shows as lapsed before the daily round marks it. */

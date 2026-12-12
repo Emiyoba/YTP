@@ -108,9 +108,12 @@ describe("NotificationsPanel and links", () => {
   it("follows only links inside the workspaces and to one posting's page", () => {
     expect(safeNotificationLink("/app/employer/organisations/o1/postings/p1")).toBe("/app/employer/organisations/o1/postings/p1");
     expect(safeNotificationLink("/opportunities/9f1c2d3e-0000-4000-8000-000000000001")).toBe("/opportunities/9f1c2d3e-0000-4000-8000-000000000001");
+    // M7.8b: a plain fragment opens a section of a workspace page.
+    expect(safeNotificationLink("/app/mentorship/m/m1#messages")).toBe("/app/mentorship/m/m1#messages");
     for (const bad of [
       "https://x.example", "//x.example", "/app/../admin", "/app/x?y=1", "javascript:alert(1)", null,
       "/opportunities", "/opportunities/", "/opportunities/p1/apply", "/opportunities/../app", "/opportunities/p1?x=1", "/opportunities//x.example",
+      "/app/x#", "/app/x#a/b", "/app/x#a#b", "/app/x#javascript:alert(1)", "/opportunities/p1#x",
     ]) {
       expect(safeNotificationLink(bad)).toBeNull();
     }
