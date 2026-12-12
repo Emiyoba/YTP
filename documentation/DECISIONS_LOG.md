@@ -5072,7 +5072,7 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
 5. The development screens listed in D-194 §5 work against `ytp` again. **M7.8 is complete.**
 
 ### D-199 — M7_9_PLAN approved under D-196; M7.9a built (2026-12-12)
-**Date:** 2026-12-12 · **Status:** M7.9a built and accepted under D-196
+**Date:** 2026-12-12 · **Status:** M7.9a built and accepted under D-196; `770800` on `ytp` (D-201)
 1. **Plan.** `documentation/M7_9_PLAN.md` (mentorship safety, safeguarding and monitoring) is approved under the
    standing approval D-196, with **T1 to T16 taken as recommended**. Two parts: **M7.9a** (reports, safeguarding,
    moderation and appeals; `2026_12_18_770800_mentorship_safety`) and **M7.9b** (feedback, check-ins, inactivity,
@@ -5116,3 +5116,32 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    `d422bfa7…7535d4a02e`. Until it is applied, the mentorship, library and programme screens that read the new
    hidden markers, and the new report and moderation screens, fail on the development site. The role sync
    (`RbacSeeder`) runs with it at gate 3.
+
+### D-200 — ytp backup before M7.9a taken (D-085 gate 2) (2026-12-12)
+**Date:** 2026-12-12 · **Status:** Done (under D-196, after gate 1 in D-199 §5)
+1. Backup `ytp-before-m79a-20261212T230811Z.dump` (832,508 bytes, sha256 `58a52b82…e92f9375`), checksum
+   verified. The archive (database `ytp`, 1338 TOC entries, 156 table data entries) was listed
+   (`m79a-gate2-backup.txt`, `m79a-gate2-list.txt`).
+2. Also taken: `ytp_e2e-before-m79a-20261212T230813Z.dump` (`m79a-gate2-backup-e2e.txt`) and the documentation
+   archive `docs-m79a-20261212T230815Z.zip`.
+3. The `ytp` fingerprint is unchanged by the backups (`m79a-gate2-after-fp.txt`, compared with
+   `m79a-gate1-ytp-fp.txt`).
+
+### D-201 — M7.9a migration applied to ytp under the D-085 gates, with the role sync (2026-12-12)
+**Date:** 2026-12-12 · **Status:** Done
+1. Gate 3 approval: D-196 in place of the per-file question, naming `2026_12_18_770800_mentorship_safety`.
+2. **Before applying:** connected database `ytp`, environment `local`, no cached config (`m79a-gate3-conn.txt`).
+   The only pending migration was `770800` (`m79a-gate3-pending-before.txt`). The fingerprint was identical to
+   gate 1's (`m79a-gate3-before-fp.txt`), and the file still matched the sha256 recorded in D-199 §5.
+3. **Applied** with `php artisan migrate --path=database/migrations/2026_12_18_770800_mentorship_safety.php` as
+   **batch 39** (166 ms); then the role sync `php artisan db:seed --class=RbacSeeder`. No migration is pending
+   (`m79a-gate3-migrate.txt`, `m79a-gate3-rbac-sync.txt`, `m79a-gate3-pending-after.txt`).
+4. **Role sync** (`m79a-gate3-rbac-before.txt` / `-after.txt`): permissions 33 → 35; the new role
+   `mentorship_safeguarding_officer` holds `mentorship.moderate`, `mentorship.safeguarding` and
+   `workspace.admin.access`; `mentorship.moderate` added to `iaz_admin` and `super_admin`. **No role lost a
+   permission**; no other role changed; one `rbac.synced` audit entry records it.
+5. **After applying** (`m79a-gate3-after-fp.txt`, `m79a-gate3-checks-after.txt`): 62 migrations, `failed_jobs` 0;
+   `mentorship_reports`, `mentorship_safeguarding_views`, `mentorship_moderation_actions` and `mentorship_appeals`
+   exist and are empty, with their three guard triggers; no material is hidden. Compared with the fingerprint
+   before, only the schema hashes, the migration count and the one audit entry changed; the users hash is
+   identical. The development screens listed in D-199 §5 work against `ytp` again. **M7.9a is complete.**
