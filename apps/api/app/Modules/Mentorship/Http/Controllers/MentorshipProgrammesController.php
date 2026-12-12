@@ -301,7 +301,7 @@ class MentorshipProgrammesController extends Controller
     /** @return Builder<Programme> */
     private function listed(): Builder
     {
-        return Programme::query()->whereIn('status', Programme::LISTED)
+        return Programme::query()->whereIn('status', Programme::LISTED)->whereNull('moderation_hidden_at')
             ->whereIn('organisation_id', $this->discovery->organisations()->where('mentorship_mode', 'offers')->select('organisations.id'));
     }
 

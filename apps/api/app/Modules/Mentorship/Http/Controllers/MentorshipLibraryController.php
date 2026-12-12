@@ -234,6 +234,8 @@ class MentorshipLibraryController extends Controller
             'id' => $m->id, 'kind' => $m->kind, 'title' => $m->title, 'description' => $m->description,
             'topic_id' => $m->topic_id, 'topic' => $m->topic_id ? MentorTopic::whereKey($m->topic_id)->value('name') : null,
             'usage' => $m->usage, 'licence' => $m->licence, 'status' => $m->status, 'version' => $m->version,
+            // M7.9a (T7): hidden by moderation, with the reason the owner sees.
+            'hidden' => $m->isHidden(), 'hidden_reason' => $m->hidden_reason,
             'file' => $current?->document ? $this->file($current->document) : null,
             'url' => $current?->url,
             'open_shares' => $org ? null : $shares->count(),

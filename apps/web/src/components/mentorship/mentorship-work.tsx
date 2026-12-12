@@ -37,6 +37,7 @@ import { Section } from "./mentee-mentorship";
 import { MilestoneEvidence, SharedMaterials } from "./mentorship-library";
 import { MentorshipMessages } from "./mentorship-messages";
 import { AssignedModules } from "./mentorship-modules";
+import { ReportButton } from "./report-button";
 import {
   ActionItems,
   PrivateNotes,
@@ -198,6 +199,14 @@ export function MentorshipWorkView({
           >
             Back to all mentorships
           </Link>
+        </div>
+        {m.status === "suspended" && (
+          <p className="mt-4 text-sm font-medium">
+            YTP has suspended this mentorship while a concern is reviewed. You can read it, but nothing can be added until the review ends.
+          </p>
+        )}
+        <div className="mt-4">
+          <ReportButton targetType="mentorship" targetId={m.id} what="this mentorship" blockName={m.other} />
         </div>
       </Section>
       <Agreement m={m} onChange={apply} />

@@ -45,6 +45,18 @@ export default function AdminWorkspacePage() {
               title: "Content moderation",
               description: "Restrict exact wordings in custom entries and decide review requests from users.",
             },
+            (hasPermission(user, "mentorship.safeguarding") || hasPermission(user, "mentorship.moderate")) && {
+              href: "/app/admin/mentorship/safeguarding",
+              title: "Mentorship safeguarding",
+              description: hasPermission(user, "mentorship.safeguarding")
+                ? "Handle mentorship reports and read a reported mentorship while its report is open; every view is recorded."
+                : "Handle mentorship reports: warn, hide or suspend, or close them without action.",
+            },
+            hasPermission(user, "mentorship.moderate") && {
+              href: "/app/admin/mentorship/moderation",
+              title: "Mentorship moderation",
+              description: "Decide requests for review of mentorship decisions taken by other moderators.",
+            },
             hasPermission(user, "mentorship.settings.manage") && {
               href: "/app/admin/mentorship/meeting-providers",
               title: "Meeting services",

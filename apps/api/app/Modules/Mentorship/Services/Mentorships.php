@@ -147,6 +147,47 @@ class Mentorships
         }
     }
 
+    /**
+     * M7.9a (T7): moderation suspends an open mentorship. Nothing can be written while it is suspended; upcoming
+     * sessions are cancelled for both. The record and its shares stay as they are.
+     */
+    public function suspendForModeration(Mentorship $mentorship, User $moderator): void
+    {
+        $before = $mentorship->status;
+        $mentorship->forceFill(['status' => Mentorship::SUSPENDED])->save();
+        MentorshipEvent::create(['mentorship_id' => $mentorship->id, 'actor_id' => $moderator->id, 'event' => 'suspended']);
+        app(Sessions::class)->cancelForMentorship($mentorship, $moderator, array_values(array_filter([$mentorship->mentor_id, $mentorship->mentee_id])));
+        $this->audit->record('mentorship.mentorship.suspended', $moderator, $mentorship, ['status' => $before], ['status' => Mentorship::SUSPENDED], ['mentorship_id' => $mentorship->id]);
+    }
+
+    /**
+     * M7.9a (T7): moderation ends a mentorship (open or suspended). Shares and modules end with it, as for any end.
+     */
+    public function endForModeration(Mentorship $mentorship, User $moderator): void
+    {
+        $this->close($mentorship, Mentorship::TERMINATED, $moderator, 'moderation', null);
+        app(Sessions::class)->cancelForMentorship($mentorship, $moderator, array_values(array_filter([$mentorship->mentor_id, $mentorship->mentee_id])));
+    }
+
+    /**
+     * M7.9a (T7, T8): moderation reinstates a suspended mentorship, or one it ended. It becomes active again unless
+     * the two people already have another open mentorship. Materials and modules that ended with it stay ended;
+     * the mentor can share them again.
+     */
+    public function reinstateForModeration(Mentorship $mentorship, User $moderator): void
+    {
+        if ($mentorship->mentor_id === null || $mentorship->mentee_id === null) {
+            abort(409, 'One of the two people has closed their account, so this mentorship cannot be reinstated.');
+        }
+        if (Mentorship::where('id', '<>', $mentorship->id)->where('mentor_id', $mentorship->mentor_id)->where('mentee_id', $mentorship->mentee_id)->whereIn('status', Mentorship::OPEN)->exists()) {
+            abort(409, 'These two people already have another open mentorship.');
+        }
+        $before = $mentorship->status;
+        $mentorship->forceFill(['status' => Mentorship::ACTIVE, 'ended_at' => null, 'ended_by' => null, 'end_reason' => null, 'end_note' => null])->save();
+        MentorshipEvent::create(['mentorship_id' => $mentorship->id, 'actor_id' => $moderator->id, 'event' => 'reinstated']);
+        $this->audit->record('mentorship.mentorship.reinstated', $moderator, $mentorship, ['status' => $before], ['status' => Mentorship::ACTIVE], ['mentorship_id' => $mentorship->id]);
+    }
+
     public function start(MentorshipRequest $request, string $mentorId, User $actor): Mentorship
     {
         $mentorship = Mentorship::create([

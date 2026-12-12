@@ -44,13 +44,19 @@ class MentorshipMaterial extends Model
 
     protected function casts(): array
     {
-        return ['version' => 'integer'];
+        return ['version' => 'integer', 'hidden_at' => 'datetime'];
     }
 
     /** @return HasMany<MentorshipMaterialVersion, $this> */
     public function versions(): HasMany
     {
         return $this->hasMany(MentorshipMaterialVersion::class, 'material_id')->orderByDesc('version');
+    }
+
+    /** M7.9a (T7): hidden by moderation; only its owner can open it, and it cannot be shared. */
+    public function isHidden(): bool
+    {
+        return $this->hidden_at !== null;
     }
 
     public function current(): ?MentorshipMaterialVersion

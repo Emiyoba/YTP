@@ -94,7 +94,7 @@ class MentorshipProgramme extends Model
             'eligibility' => 'array', 'places' => 'integer', 'per_mentor_limit' => 'integer',
             'applications_open_on' => 'date', 'applications_close_on' => 'date', 'starts_on' => 'date', 'ends_on' => 'date',
             'published_at' => 'datetime', 'started_at' => 'datetime', 'completed_at' => 'datetime', 'archived_at' => 'datetime',
-            'ending_notice_sent_at' => 'datetime',
+            'ending_notice_sent_at' => 'datetime', 'moderation_hidden_at' => 'datetime',
         ];
     }
 

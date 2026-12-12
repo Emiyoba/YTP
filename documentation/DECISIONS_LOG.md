@@ -5070,3 +5070,49 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    - Compared with the fingerprint before, only the three new empty tables, the schema hashes and the migration
      count changed; the users and audit hashes are identical. No role sync was needed (D-195 §3).
 5. The development screens listed in D-194 §5 work against `ytp` again. **M7.8 is complete.**
+
+### D-199 — M7_9_PLAN approved under D-196; M7.9a built (2026-12-12)
+**Date:** 2026-12-12 · **Status:** M7.9a built and accepted under D-196
+1. **Plan.** `documentation/M7_9_PLAN.md` (mentorship safety, safeguarding and monitoring) is approved under the
+   standing approval D-196, with **T1 to T16 taken as recommended**. Two parts: **M7.9a** (reports, safeguarding,
+   moderation and appeals; `2026_12_18_770800_mentorship_safety`) and **M7.9b** (feedback, check-ins, inactivity,
+   monitoring and settings; `2026_12_19_770810_mentorship_monitoring`).
+2. **M7.9a built** (T1 to T9):
+   - **Database (`770800`):** `mentorship_reports` (never deleted; one open report per person and target, one
+     open automatic report per subject), `mentorship_safeguarding_views` (append-only), `mentorship_moderation_actions`
+     (append-only; only links to deleted rows may be cleared; `reverses_id` links an undo to its action),
+     `mentorship_appeals` (one per action). Hidden markers on materials and programmes, each with a paired check; the
+     mentorship end reason `moderation`.
+   - **Roles (T5):** `mentorship.safeguarding` and `mentorship.moderate`; the staff role **Mentorship Safeguarding
+     Officer** (rank 50, admin workspace) holding both with `workspace.admin.access`; `mentorship.moderate` added to
+     YTP Administrator and Super Administrator without safeguarding. **The role sync runs at gate 3.**
+   - **API:** reporting (what the reporter can see, else 404; 10 a day; "also block"), the safeguarding queue and
+     report page (audited), section-by-section reading for safeguarding officers on an open report (each opening
+     recorded and audited; private notes never read), moderation actions with a reason the person sees (always
+     emailed), dismissal, the person's moderation notices, one appeal decided by a different moderator who is not in
+     the organisation concerned. Data download and deletion cover reports made and moderation about the person.
+   - **Web:** "Report" on mentor profiles, mentorships, messages, shared materials, sessions, programmes and
+     announcements; "Moderation notices" (`/app/mentorship/moderation`); staff "Mentorship safeguarding"
+     (`/app/admin/mentorship/safeguarding`, queue tabs and report page) and "Mentorship moderation"
+     (`/app/admin/mentorship/moderation`, appeals and recent decisions), linked from the admin home.
+3. **Own calls (under D-196, listed for the final M7 report):**
+   - The super administrator and YTP Administrator moderate but cannot read relationship content; only the new
+     role reads it (stricter reading of T5).
+   - Reinstating an ended or suspended mentorship does not bring back material shares withdrawn when it ended.
+   - A report about a message, session or material share links to its mentorship, so safeguarding reading is
+     available for it while the report is open.
+   - **[Legal] T9:** no copyright complaint or counter-notice wording was added; flagged for legal advice.
+4. **Tests (evidence in `D:/Xampp/ytp-backups/evidence`):**
+   - **API:** `MentorshipSafetyTest` 10 tests; the first runs found a self-referencing foreign key added before
+     the primary key (moved after the table is created) and five test mistakes, fixed (`m79a-t1` to `m79a-t4`).
+     Full suite `m79a-full`: **1127/1127**; Pint clean; identity and fingerprints identical before and after.
+   - **Web:** 355 unit tests (`m79a-web-unit.txt`); lint and typecheck clean; the build passes (`m79a-web-build.txt`).
+   - **Browser (`ytp_e2e`):** `e2e/m7-9a-safety.spec.ts`, with axe and 44 px checks at 390 px: 3/3 after two
+     spec fixes (`m79a-e2e-spec3`). G7, now including `M7\.9a:`: 37 passed and 1 failed (`m79a-e2e-g7`), a real
+     regression: "Report" showed on a shared material no longer available; fixed (only for available items), and
+     M7.6a with M7.9a then passed 7/7 (`m79a-e2e-g7-fix`). G1, now including `M7\.9a:`: 47/47 (`m79a-e2e-g1`).
+     Every run ended with the API on `ytp`; the `ytp` fingerprint is unchanged (`m79a-after-g1-fp.txt`).
+5. **Accepted under D-196.** Gate 1 (read-only): `770800` is the only pending migration on `ytp`; file sha256
+   `d422bfa7…7535d4a02e`. Until it is applied, the mentorship, library and programme screens that read the new
+   hidden markers, and the new report and moderation screens, fail on the development site. The role sync
+   (`RbacSeeder`) runs with it at gate 3.

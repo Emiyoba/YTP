@@ -124,6 +124,12 @@ export function MenteeMentorship(props: Props) {
       <MyMentorships initial={props.mentorships} />
       <ProfileViews views={props.views} />
       <BlockedPeople initial={props.blocks} />
+      <p className="text-sm">
+        <Link href="/app/mentorship/moderation" className="inline-flex min-h-11 items-center text-primary underline underline-offset-2">
+          Moderation notices
+        </Link>{" "}
+        · decisions YTP moderators made about your mentorship activity, if any.
+      </p>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import {
 import { Section } from "./mentee-mentorship";
 import { useWork } from "./mentorship-work";
 import { PrivateNotes, SessionTools } from "./mentorship-tools";
+import { ReportButton } from "./report-button";
 
 const input = "h-11 w-full rounded-md border bg-background px-3 text-sm";
 
@@ -480,6 +481,7 @@ export function SessionDetailView({
       </Section>
       <SessionTools session={s} onChange={setS} timeZone={timeZone} />
       <PrivateNotes target={{ session_id: s.id }} initial={privateNotes} />
+      <ReportButton targetType="session" targetId={s.id} what="this session" />
     </div>
   );
 }

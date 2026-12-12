@@ -2,6 +2,7 @@
 
 namespace App\Modules\Mentorship;
 
+use App\Models\User;
 use App\Modules\Identity\Events\RolesChanged;
 use App\Modules\Mentorship\Console\ExpireAffiliationInvitations;
 use App\Modules\Mentorship\Console\ExpireMentorshipRequests;
@@ -16,6 +17,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,6 +30,8 @@ class MentorshipServiceProvider extends ServiceProvider
         // M7.8a (Q3, Q6): mentorship email preferences, and failed mentorship emails recorded.
         OpportunityNotice::$channelFilters['mentorship'] = MentorshipNoticePreference::channelsFor(...);
         Event::listen(JobFailed::class, RecordMentorshipNoticeFailure::class);
+        // M7.9a (T5): the safeguarding queue is open to safeguarding officers and moderators alike.
+        Gate::define('mentorship.safety', fn (User $user) => $user->hasPermission('mentorship.safeguarding') || $user->hasPermission('mentorship.moderate'));
         if ($this->app->runningInConsole()) {
             $this->commands([ExpireAffiliationInvitations::class, ExpireMentorshipRequests::class, MentorshipSessionTick::class, MentorshipProgrammesTick::class,
                 MentorshipReminders::class]);

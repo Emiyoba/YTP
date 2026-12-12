@@ -38,6 +38,8 @@ class MentorshipNoticePreference extends Model
     /** Always emailed, whatever the preference: session reminders and safety notices (Q3). */
     public const ALWAYS_EMAILED = [
         'mentorship_session_reminder', 'mentorship_ended', 'programme_removed', 'programme_mentor_left', 'mentor_affiliation_ended',
+        // M7.9a (T7, T8): moderation decisions and appeal outcomes.
+        'mentorship_moderation', 'mentorship_appeal_decided',
     ];
 
     protected $fillable = ['user_id', 'notice_group', 'email'];

@@ -110,7 +110,7 @@ class Programmes
     {
         $organisation = $programme->organisation;
 
-        return in_array($programme->status, Programme::LISTED, true) && $organisation !== null && $organisation->mentorship_mode === 'offers'
+        return in_array($programme->status, Programme::LISTED, true) && $programme->moderation_hidden_at === null && $organisation !== null && $organisation->mentorship_mode === 'offers'
             && $this->organisations->visible($organisation, OrganisationMentorshipProfile::where('organisation_id', $organisation->id)->first());
     }
 

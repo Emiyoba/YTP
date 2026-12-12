@@ -182,6 +182,9 @@ class Library
             if ($material->status !== Material::ACTIVE) {
                 throw ValidationException::withMessages(['material' => 'Restore this item before sharing it.']);
             }
+            if ($material->isHidden()) {
+                throw ValidationException::withMessages(['material' => 'YTP has hidden this item, so it cannot be shared.']);
+            }
             if ($material->kind === Material::FILE && ! $material->current()?->document?->isUsable()) {
                 throw ValidationException::withMessages(['material' => 'This file can be shared once its security check has passed.']);
             }
@@ -261,6 +264,8 @@ class Library
     /** @return array{url: string, expires_at: ?string} */
     public function openCurrent(User $user, Material $material, string $why): array
     {
+        // M7.9a (T7): a hidden item opens only for its owner (openOwn), never through a share, module or programme.
+        abort_if($material->isHidden(), 404);
         $current = $material->current();
         if ($material->kind === Material::LINK) {
             return ['url' => (string) $current?->url, 'expires_at' => null];
@@ -312,7 +317,7 @@ class Library
             ? $mentorship->organisation_id : null;
         $open = Share::where('mentorship_id', $mentorship->id)->whereNull('withdrawn_at')->select('material_id');
 
-        return Material::where('status', Material::ACTIVE)
+        return Material::where('status', Material::ACTIVE)->whereNull('hidden_at')
             ->where(fn ($q) => $q->where('owner_user_id', $mentor->id)->when($orgId !== null, fn ($o) => $o->orWhere('owner_organisation_id', $orgId)))
             ->whereNotIn('id', $open)->orderBy('title')->limit(300)->get()
             ->filter(fn (Material $m) => $m->kind === Material::LINK || $m->current()?->document?->isUsable())->values();
@@ -332,11 +337,13 @@ class Library
 
         return $shares->map(function (Share $s) use ($asMentor, $progress, $mentorship) {
             $p = $progress->get($s->id);
-            $available = $s->isOpen() && $mentorship->isOpen() && $s->material !== null;
+            $available = $s->isOpen() && $mentorship->isOpen() && $s->material !== null && ! $s->material->isHidden();
             $current = $available ? $s->material->current() : null;
 
             return [
                 'id' => $s->id,
+                // M7.9a (T2): what the mentee reports when reporting the item.
+                'material_id' => $s->material_id,
                 'available' => $available,
                 'title' => $s->material?->title ?? 'Deleted item',
                 'description' => $available ? $s->material->description : null,

@@ -9,6 +9,7 @@ import { zonedTime, type MessageThread } from "@/lib/mentorship";
 
 import { Section } from "./mentee-mentorship";
 import { useWork } from "./mentorship-work";
+import { ReportButton } from "./report-button";
 
 type Payload = { data: MessageThread; online_only_warning?: string | null };
 
@@ -101,6 +102,11 @@ export function MentorshipMessages({
                       <p className="mt-1 text-muted-foreground italic">Message withdrawn</p>
                     ) : (
                       <p className="mt-1 break-words whitespace-pre-line">{m.body}</p>
+                    )}
+                    {!m.from_you && (
+                      <div className="mt-2">
+                        <ReportButton targetType="message" targetId={m.id} what="this message" blockName={other} />
+                      </div>
                     )}
                     {m.withdraw_until && (
                       <Button

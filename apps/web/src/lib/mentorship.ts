@@ -562,6 +562,9 @@ export type Material = {
   usage: MaterialUsage;
   licence: string | null;
   status: "active" | "archived";
+  /** M7.9a (T7): hidden by YTP moderation, with the reason; only the owner can open it, and it cannot be shared. */
+  hidden?: boolean;
+  hidden_reason?: string | null;
   version: number;
   file: MaterialFile | null;
   url: string | null;
@@ -583,6 +586,8 @@ export type LibraryMeta = {
 
 export type SharedMaterialView = {
   id: string;
+  /** M7.9a: the item itself, for reporting it. */
+  material_id?: string;
   available: boolean;
   title: string;
   description: string | null;
@@ -1153,4 +1158,122 @@ export const AUDIENCE_LABEL: Record<AnnouncementAudience, string> = {
   participants: "Participants",
   mentors: "Mentors",
   both: "Participants and mentors",
+};
+
+/* M7.9a (M7_9_PLAN T2 to T8): reports, moderation notices and the staff safeguarding and moderation screens. */
+
+export type ReportTarget = "mentor_profile" | "mentorship" | "message" | "material" | "session" | "programme" | "announcement";
+
+export type ReportReason = "unsafe" | "harassment" | "inappropriate" | "in_person" | "spam" | "copyright" | "other";
+
+export const REPORT_REASON_LABEL: Record<ReportReason, string> = {
+  unsafe: "Unsafe or harmful",
+  harassment: "Harassment or bullying",
+  inappropriate: "Inappropriate content",
+  in_person: "Asked to meet in person or move off YTP",
+  spam: "Spam or a scam",
+  copyright: "Copyright: this is someone else's work",
+  other: "Something else",
+};
+
+export const STAFF_REASON_LABEL: Record<ReportReason | "repeated_concerns", string> = {
+  ...REPORT_REASON_LABEL,
+  repeated_concerns: "Repeated concerns from feedback (automatic)",
+};
+
+export const REPORT_TARGET_LABEL: Record<ReportTarget, string> = {
+  mentor_profile: "Mentor profile",
+  mentorship: "Mentorship",
+  message: "Message",
+  material: "Material",
+  session: "Session",
+  programme: "Programme",
+  announcement: "Programme announcement",
+};
+
+export type ModerationActionName =
+  | "warn_person"
+  | "hide_profile"
+  | "restore_profile"
+  | "suspend_mentorship"
+  | "reinstate_mentorship"
+  | "end_mentorship"
+  | "hide_material"
+  | "restore_material"
+  | "hide_programme"
+  | "restore_programme";
+
+export const MODERATION_ACTION_LABEL: Record<ModerationActionName, string> = {
+  warn_person: "Warning",
+  hide_profile: "Mentor profile hidden",
+  restore_profile: "Mentor profile restored",
+  suspend_mentorship: "Mentorship suspended",
+  reinstate_mentorship: "Mentorship reinstated",
+  end_mentorship: "Mentorship ended",
+  hide_material: "Material hidden",
+  restore_material: "Material restored",
+  hide_programme: "Programme hidden",
+  restore_programme: "Programme restored",
+};
+
+export type ModerationNotice = {
+  id: string;
+  action: ModerationActionName;
+  what: string;
+  reason: string;
+  created_at: string;
+  reversed: boolean;
+  appeal: { status: "pending" | "upheld" | "overturned"; message: string; decision_reason: string | null; decided_at: string | null } | null;
+  can_appeal: boolean;
+};
+
+export type SafeguardingSection = "messages" | "agreement" | "milestones" | "sessions" | "shared_notes" | "action_items" | "reflections";
+
+export const SECTION_LABEL: Record<SafeguardingSection, string> = {
+  messages: "Messages",
+  agreement: "Agreement and goals",
+  milestones: "Milestones",
+  sessions: "Sessions and agendas",
+  shared_notes: "Shared notes",
+  action_items: "Action items",
+  reflections: "Shared reflections",
+};
+
+export type StaffReportRow = {
+  id: string;
+  status: "open" | "actioned" | "dismissed";
+  automatic: boolean;
+  target_type: ReportTarget;
+  target_id: string;
+  reason: ReportReason | "repeated_concerns";
+  reporter: string;
+  subject: string | null;
+  subject_id: string | null;
+  mentorship_id: string | null;
+  programme_id: string | null;
+  organisation_id: string | null;
+  created_at: string;
+  handled_at: string | null;
+};
+
+export type StaffReportDetail = StaffReportRow & {
+  details: string | null;
+  target: Record<string, string | boolean | null> & { label: string };
+  mentorship: { id: string; status: string; mentor: string; mentee: string; organisation: string | null; programme: string | null; started_at: string; ended_at: string | null } | null;
+  sections: SafeguardingSection[];
+  actions: { id: string; action: ModerationActionName; reason: string; moderator: string; created_at: string }[];
+  other_reports: number;
+  views?: { section: SafeguardingSection; viewer: string; viewed_at: string }[];
+};
+
+export type StaffModeration = {
+  appeals: {
+    id: string;
+    message: string;
+    submitted_by: string;
+    created_at: string;
+    action: { id: string; action: ModerationActionName; what: string; reason: string; moderator: string; created_at: string };
+    can_decide: boolean;
+  }[];
+  actions: { id: string; action: ModerationActionName; what: string; reason: string; target_type: string; target_id: string; moderator: string; created_at: string }[];
 };

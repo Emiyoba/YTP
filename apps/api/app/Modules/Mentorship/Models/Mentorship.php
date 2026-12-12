@@ -40,6 +40,12 @@ class Mentorship extends Model
 
     public const CANCELLED = 'cancelled';
 
+    /** M7.9a (T7): moderation holds the mentorship; nothing can be written until it is reinstated or ended. */
+    public const SUSPENDED = 'suspended';
+
+    /** M7.9a (T7): ended by moderation. */
+    public const TERMINATED = 'terminated';
+
     /** Active and paused mentorships count against the mentor's capacity. */
     public const OPEN = [self::ACTIVE, self::PAUSED];
 

@@ -420,7 +420,7 @@ class Modules
         $materialId = null;
         if ($data['kind'] === 'resource') {
             $material = isset($data['material_id']) ? $owner->scope(Material::whereKey($data['material_id']))->first() : null;
-            if ($material === null || $material->status !== Material::ACTIVE) {
+            if ($material === null || $material->status !== Material::ACTIVE || $material->isHidden()) {
                 throw ValidationException::withMessages(['material_id' => 'Choose an active item from the same library.']);
             }
             $materialId = $material->id;

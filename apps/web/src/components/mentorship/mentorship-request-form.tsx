@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { FormMessage } from "@/components/forms/form-parts";
 import { MenteeDeclaration, Section, useAction } from "@/components/mentorship/mentee-mentorship";
+import { ReportButton } from "@/components/mentorship/report-button";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api-client";
 import {
@@ -229,6 +230,7 @@ export function MentorDetailView({ mentor, topics, hasTalentProfile, declared }:
         )}
       </Section>
       <BlockButton profileId={mentor.id} name={mentor.display_name} onDone={() => setBlocked(true)} />
+      <ReportButton targetType="mentor_profile" targetId={mentor.id} what={`${mentor.display_name}'s profile`} blockName={mentor.display_name} onBlocked={() => setBlocked(true)} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { FormMessage } from "@/components/forms/form-parts";
 import { Section } from "@/components/mentorship/mentee-mentorship";
 import { SharedProfile } from "@/components/mentorship/mentor-requests";
 import { AnnouncementList, MentorProgrammeSessions, ProgrammeDeliveryPanel } from "@/components/mentorship/programme-delivery";
+import { ReportButton } from "@/components/mentorship/report-button";
 import { Button } from "@/components/ui/button";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import {
@@ -864,6 +865,7 @@ export function ProgrammeView({ initial }: { initial: ProgrammeDetail }) {
           </form>
         )}
       </Section>
+      <ReportButton targetType="programme" targetId={p.id} what="this programme" />
     </div>
   );
 }

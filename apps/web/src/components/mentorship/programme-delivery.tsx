@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { FormMessage } from "@/components/forms/form-parts";
 import { Section } from "@/components/mentorship/mentee-mentorship";
+import { ReportButton } from "@/components/mentorship/report-button";
 import { Button } from "@/components/ui/button";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import {
@@ -990,6 +991,11 @@ export function AnnouncementList({
             {!staff && from ? ` · from ${from}` : ""}
           </p>
           <p className="mt-1 break-words whitespace-pre-line">{a.body}</p>
+          {!staff && (
+            <div className="mt-2">
+              <ReportButton targetType="announcement" targetId={a.id} what="this announcement" />
+            </div>
+          )}
         </li>
       ))}
     </ol>

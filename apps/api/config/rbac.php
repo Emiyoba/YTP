@@ -72,9 +72,12 @@ return [
         // M5a (D-139): allowances. Approving a grant or an agreement needs finance.approve and a second person.
         'entitlements.view' => 'See the feature catalogue, partner agreements, grants, requests for more from organisations and the usage report',
         'entitlements.grants.manage' => 'Request grants and partner agreements, add or remove organisations, revoke grants, ask to cancel agreements and decline requests',
-        // M7.2 (M7_1_DESIGN §3, D-146). mentorship.monitor, .safeguarding and .moderate come with M7.9.
+        // M7.2 (M7_1_DESIGN §3, D-146). mentorship.monitor comes with M7.9b.
         'mentorship.mentor' => 'Create and manage your own mentor profile and availability (M7)',
         'mentorship.settings.manage' => 'Maintain mentorship settings: the mentoring topics catalogue (M7)',
+        // M7.9a (M7_9_PLAN T5, D-199): safeguarding only for named staff (the Mentorship Safeguarding Officer role).
+        'mentorship.safeguarding' => 'Open the mentorship safeguarding queue and, during an open report, the reported mentorship\'s messages and shared content (never private notes)',
+        'mentorship.moderate' => 'Act on mentorship reports (warn, hide profiles, materials and programmes, suspend or end mentorships) and decide appeals',
     ],
 
     'roles' => [
@@ -174,6 +177,17 @@ return [
             'requestable' => false,
             'permissions' => ['workspace.admin.access', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile', 'credits.prices.manage', 'entitlements.view', 'entitlements.grants.manage'],
         ],
+        // M7.9a (M7_9_PLAN T5, D-199): named safeguarding staff. A staff-workspace role, so only a super administrator
+        // assigns or removes it. No access to users, profiles, documents or finance.
+        'mentorship_safeguarding_officer' => [
+            'name' => 'Mentorship Safeguarding Officer',
+            'description' => 'Handles mentorship reports: reads a reported mentorship\'s messages and shared content while the report is open (each view recorded), and moderates',
+            'workspace' => 'admin',
+            'rank' => 50,
+            'self_registrable' => false,
+            'requestable' => false,
+            'permissions' => ['workspace.admin.access', 'mentorship.safeguarding', 'mentorship.moderate'],
+        ],
         'iaz_admin' => [
             'name' => 'YTP Administrator',
             'description' => 'Manages user accounts, non-staff roles and role requests',
@@ -181,7 +195,7 @@ return [
             'rank' => 80,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'organisations.verify', 'opportunities.moderate', 'entitlements.view', 'mentorship.settings.manage'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'organisations.verify', 'opportunities.moderate', 'entitlements.view', 'mentorship.settings.manage', 'mentorship.moderate'],
         ],
         'super_admin' => [
             'name' => 'Super Administrator',
@@ -190,7 +204,7 @@ return [
             'rank' => 100,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify', 'opportunities.moderate', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile', 'credits.prices.manage', 'entitlements.view', 'entitlements.grants.manage', 'mentorship.settings.manage'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify', 'opportunities.moderate', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile', 'credits.prices.manage', 'entitlements.view', 'entitlements.grants.manage', 'mentorship.settings.manage', 'mentorship.moderate'],
         ],
     ],
 

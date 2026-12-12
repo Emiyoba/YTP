@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 import { FormMessage } from "@/components/forms/form-parts";
@@ -23,6 +24,7 @@ import {
 import { uploadFile } from "@/lib/upload";
 
 import { Section } from "./mentee-mentorship";
+import { ReportButton } from "./report-button";
 import { useWork } from "./mentorship-work";
 
 /*
@@ -342,6 +344,15 @@ function LibraryItem({
         {organisation && ` · added by ${m.added_by ?? "a former member"}`}
       </p>
       {m.description && <p className="mt-1 break-words">{m.description}</p>}
+      {m.hidden && (
+        <p className="mt-1 break-words font-medium">
+          Hidden by YTP: only you can open it, and it cannot be shared. Reason: {m.hidden_reason}. You can ask for a review in{" "}
+          <Link href="/app/mentorship/moderation" className="underline">
+            Moderation notices
+          </Link>
+          .
+        </p>
+      )}
       <div className="mt-2">
         <Notice result={result} warning={warning} />
       </div>
@@ -591,6 +602,11 @@ export function SharedMaterials({
                       Withdraw: {s.title}
                     </Button>
                   )}
+                </div>
+              )}
+              {!isMentor && s.available && s.material_id && (
+                <div className="mt-2">
+                  <ReportButton targetType="material" targetId={s.material_id} what={`the item ${s.title}`} />
                 </div>
               )}
             </li>

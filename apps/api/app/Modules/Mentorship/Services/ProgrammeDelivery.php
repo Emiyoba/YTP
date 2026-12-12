@@ -132,7 +132,7 @@ class ProgrammeDelivery
             return;
         }
         $material = Material::find($resource->material_id);
-        if ($material === null || $material->status !== Material::ACTIVE || ($material->kind === Material::FILE && ! $material->current()?->document?->isUsable())
+        if ($material === null || $material->status !== Material::ACTIVE || $material->isHidden() || ($material->kind === Material::FILE && ! $material->current()?->document?->isUsable())
             || Share::where('material_id', $material->id)->where('mentorship_id', $mentorship->id)->whereNull('withdrawn_at')->exists()) {
             return;
         }

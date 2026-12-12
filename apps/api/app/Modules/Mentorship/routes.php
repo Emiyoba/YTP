@@ -13,6 +13,7 @@ use App\Modules\Mentorship\Http\Controllers\MentorshipLibraryController as Libra
 use App\Modules\Mentorship\Http\Controllers\MentorshipMessagesController as Messages;
 use App\Modules\Mentorship\Http\Controllers\MentorshipModulesController as Modules;
 use App\Modules\Mentorship\Http\Controllers\MentorshipProgrammesController as Programmes;
+use App\Modules\Mentorship\Http\Controllers\MentorshipSafetyController as Safety;
 use App\Modules\Mentorship\Http\Controllers\MentorshipSessionController as Sessions;
 use App\Modules\Mentorship\Http\Controllers\MentorshipToolsController as Tools;
 use App\Modules\Mentorship\Http\Controllers\MentorshipWorkController as Work;
@@ -425,3 +426,32 @@ Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanct
         Route::post('messages/{message}/withdraw', [Messages::class, 'withdraw'])->whereUuid('message')->name('messages.withdraw');
     });
 });
+
+/*
+| M7.9a (M7_9_PLAN §4.3, D-199, T2 to T8): reporting and the person's moderation notices; the staff safeguarding
+| queue (`mentorship.safeguarding` or `mentorship.moderate`; sections need `mentorship.safeguarding`, checked in
+| the service) and moderation (`mentorship.moderate`).
+*/
+Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
+    Route::post('reports', [Safety::class, 'report'])->middleware('throttle:mentorship-writes')->name('reports.store');
+    Route::get('moderation', [Safety::class, 'notices'])->name('moderation.index');
+    Route::post('moderation/{action}/appeal', [Safety::class, 'appeal'])->whereUuid('action')->middleware('throttle:mentorship-writes')->name('moderation.appeal');
+});
+
+Route::prefix('admin/mentorship/safeguarding')->name('api.v1.admin.mentorship.safeguarding.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.admin.access', 'can:mentorship.safety'])->group(function () {
+        Route::get('reports', [Safety::class, 'queue'])->name('queue');
+        Route::get('reports/{report}', [Safety::class, 'show'])->whereUuid('report')->name('show');
+        Route::get('reports/{report}/sections/{section}', [Safety::class, 'section'])->whereUuid('report')
+            ->whereIn('section', ['messages', 'agreement', 'milestones', 'sessions', 'shared_notes', 'action_items', 'reflections'])->name('section');
+    });
+
+Route::prefix('admin/mentorship/moderation')->name('api.v1.admin.mentorship.moderation.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.admin.access', 'can:mentorship.moderate'])->group(function () {
+        Route::get('/', [Safety::class, 'staffModeration'])->name('index');
+        Route::middleware('throttle:organisation-review')->group(function () {
+            Route::post('actions', [Safety::class, 'act'])->name('act');
+            Route::post('reports/{report}/dismiss', [Safety::class, 'dismiss'])->whereUuid('report')->name('dismiss');
+            Route::post('appeals/{appeal}/decide', [Safety::class, 'decide'])->whereUuid('appeal')->name('appeals.decide');
+        });
+    });
