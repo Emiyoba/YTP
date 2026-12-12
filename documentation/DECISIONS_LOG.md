@@ -5028,3 +5028,45 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    neither `config/rbac.php` nor the seeders.
 4. **Next:** gate 2 (approval for the `ytp` backup, tag `m78b`), then gate 3 (an approval naming
    `2026_12_17_770710_mentorship_messages`). Until then the screens in D-194 §5 fail on the development app.
+
+### D-196 — Standing approval to finish M7 (product owner, 2026-12-12)
+**Date:** 2026-12-12 · **Status:** Accepted
+1. The product owner wrote "i approve M7.8 please proceed to finish M7, i give you permision but ensure everything
+   is clean and tested, report once done", and then chose **full standing approval** when asked how far it goes.
+2. **Scope:** M7 only: the remaining D-085 gates for `770710`, and the plans, build, tests, commits and `ytp`
+   migrations of M7.9, M7.10 and M7.11. Like D-111 and D-116:
+   - Each stage plan follows `M7_PLAN.md` v1.1 and H1–H30; its decisions are taken as recommended and recorded as
+     approved under D-196. Own calls are listed for the product owner in the final report.
+   - For `ytp`, D-196 replaces the per-file question only. Every D-085 safeguard still applies: read-only
+     inspection, verified backups of `ytp` and `ytp_e2e` and a documentation archive, only the named migration
+     file, verification afterwards, and a record here.
+   - Code and tests stay clean (full API suite, web unit tests, lint, typecheck, build, browser groups); the
+     working tree is clean after each commit. One report at the end of M7.
+   - Anything outside `M7_PLAN.md` (for example new legal or consent wording) is flagged rather than decided.
+3. After M7, approvals are asked for again.
+
+### D-197 — ytp backup before M7.8b taken (D-085 gate 2) (2026-12-12)
+**Date:** 2026-12-12 · **Status:** Done (under D-196, after the gate 1 report in D-195)
+1. Backup `ytp-before-m78b-20261212T205244Z.dump` (818,955 bytes, sha256 `04c3b4c4…3c3a1846326`), checksum
+   verified. The archive (database `ytp`, 1312 TOC entries, 153 table data entries) was listed
+   (`m78b-gate2-backup.txt`).
+2. Also taken: `ytp_e2e-before-m78b-20261212T205248Z.dump` (`m78b-gate2-backup-e2e.txt`) and the documentation
+   archive `docs-m78b-20261212T205252Z.zip`.
+3. The `ytp` fingerprint is unchanged by the backups (`m78b-gate2-after-fp.txt`, compared with
+   `m78b-gate1-ytp-fp.txt`).
+
+### D-198 — M7.8b migration applied to ytp under the D-085 gates (2026-12-12)
+**Date:** 2026-12-12 · **Status:** Done
+1. Gate 3 approval: D-196 in place of the per-file question, naming `2026_12_17_770710_mentorship_messages`.
+2. **Before applying:** connected database `ytp`, environment `local`, no cached config (`m78b-gate3-conn.txt`).
+   The only pending migration was `770710` (`m78b-gate3-pending-before.txt`). The fingerprint was identical to
+   gate 1's (`m78b-gate3-before-fp.txt`), and the migration file still matched the sha256 recorded in D-195.
+3. **Applied** with `php artisan migrate --path=database/migrations/2026_12_17_770710_mentorship_messages.php`
+   as **batch 38** (315 ms). No migration is pending (`m78b-gate3-migrate.txt`, `m78b-gate3-pending-after.txt`).
+4. **After applying** (`m78b-gate3-after-fp.txt`, `m78b-gate3-checks-after.txt`):
+   - There are 61 migrations, and `failed_jobs` is 0.
+   - `mentorship_messages`, `mentorship_message_reads` and `mentorship_programme_announcements` exist and are
+     empty, with their three guard triggers; the programme events subject check allows `announcement`.
+   - Compared with the fingerprint before, only the three new empty tables, the schema hashes and the migration
+     count changed; the users and audit hashes are identical. No role sync was needed (D-195 §3).
+5. The development screens listed in D-194 §5 work against `ytp` again. **M7.8 is complete.**
