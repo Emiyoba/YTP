@@ -116,6 +116,13 @@ export function SessionDetailView({
             <FormMessage tone={result.tone}>{result.text}</FormMessage>
           </div>
         )}
+        {s.reminder_failed && (
+          <div className="mb-4">
+            <FormMessage tone="error">
+              We could not email you a reminder for this session. Note the time here, and check that your email address in your account is right.
+            </FormMessage>
+          </div>
+        )}
         <dl className="grid gap-2 text-sm sm:grid-cols-[9rem_1fr]">
           <dt className="font-medium">When</dt>
           <dd>

@@ -6,12 +6,12 @@ use App\Models\User;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipMilestone;
 use App\Modules\Mentorship\Models\MentorshipSession;
-use App\Modules\Opportunities\Notifications\OpportunityNotice;
+use App\Modules\Mentorship\Notifications\MentorshipNotice;
 use Carbon\CarbonInterface;
 
 /**
- * Emails while working together (M7.5a, L7, D-161). Email only until M7.8 brings the mentorship
- * notification list. Never the meeting link: emails say "open YTP to see the link" (M7_PLAN §4.4). Times are
+ * Notices while working together (M7.5a, L7, D-161), in the mentorship notification list and by email since
+ * M7.8a (D-189). Never the meeting link: emails say "open YTP to see the link" (M7_PLAN §4.4). Times are
  * written in the recipient's own time zone, with the zone named (H20).
  */
 class WorkNotices
@@ -102,7 +102,7 @@ class WorkNotices
         $this->send($recipient, 'mentorship_session_reminder', 'Your mentorship session is tomorrow', [
             "Reminder: \"{$session->title}\" is on {$this->when($session->starts_at, $recipient)}.",
             'Open YTP to see the meeting link. Sessions are online only.',
-        ], $this->sessionPath($session));
+        ], $this->sessionPath($session), ['session_id' => $session->id]);
     }
 
     public function when(?CarbonInterface $at, User $recipient): string
@@ -125,9 +125,12 @@ class WorkNotices
         return "/app/mentorship/sessions/{$session->id}";
     }
 
-    /** @param list<string> $lines */
-    private function send(User $recipient, string $kind, string $subject, array $lines, string $path): void
+    /**
+     * @param  list<string>  $lines
+     * @param  array<string, scalar>  $extra
+     */
+    private function send(User $recipient, string $kind, string $subject, array $lines, string $path, array $extra = []): void
     {
-        $recipient->notify(new OpportunityNotice($kind, 'mentorship', $subject, $lines, $path, channels: ['mail']));
+        $recipient->notify(MentorshipNotice::make($kind, $subject, $lines, $path, extra: $extra));
     }
 }

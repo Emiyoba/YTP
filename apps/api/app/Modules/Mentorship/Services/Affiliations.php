@@ -7,6 +7,7 @@ use App\Modules\Audit\AuditLogger;
 use App\Modules\Mentorship\Models\MentorAffiliation as Affiliation;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Models\OrganisationMemberPermission as Key;
+use App\Modules\Mentorship\Notifications\MentorshipNotice;
 use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Models\OrganisationMember;
 use App\Modules\Opportunities\Notifications\OpportunityNotice;
@@ -64,10 +65,10 @@ class Affiliations
 
         if ($invited !== null) {
             [$mentor, $organisation] = $invited;
-            // Mentors have no notification list yet (M7.8): email only; the invitation shows in the Mentor workspace.
-            $mentor->notify(new OpportunityNotice('mentor_affiliation_invited', 'mentor', "{$organisation->name} invites you to mentor with them",
+            // M7.8a: kept in the mentorship list and emailed (the "requests" group).
+            $mentor->notify(MentorshipNotice::make('mentor_affiliation_invited', "{$organisation->name} invites you to mentor with them",
                 ["{$organisation->name} has invited you to be one of their affiliated mentors on YTP. You do not join the organisation; you can accept, decline or leave at any time.",
-                    'The invitation is open for '.Affiliation::VALID_DAYS.' days.'], '/app/mentor', channels: ['mail']));
+                    'The invitation is open for '.Affiliation::VALID_DAYS.' days.'], '/app/mentor'));
         }
     }
 
@@ -90,8 +91,8 @@ class Affiliations
 
             return $affiliation;
         });
-        $affiliation->user->notify(new OpportunityNotice('mentor_affiliation_ended', 'mentor', "Your affiliation with {$actor->organisation->name} has ended",
-            ["{$actor->organisation->name} has ended your affiliation as one of their mentors. Your mentor profile and your own mentorships are not affected."], '/app/mentor', channels: ['mail']));
+        $affiliation->user->notify(MentorshipNotice::make('mentor_affiliation_ended', "Your affiliation with {$actor->organisation->name} has ended",
+            ["{$actor->organisation->name} has ended your affiliation as one of their mentors. Your mentor profile and your own mentorships are not affected."], '/app/mentor'));
     }
 
     /** The mentor's invitations (open ones) and affiliations (active and past). @return Collection<int, Affiliation> */

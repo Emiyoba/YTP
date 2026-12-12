@@ -100,3 +100,10 @@ Schedule::command('ytp:mentorship-sessions')->everyFiveMinutes()->withoutOverlap
 | programme offers lapse after 7 days.
 */
 Schedule::command('ytp:mentorship-programmes')->dailyAt('00:20')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();
+
+/*
+| M7.8a (M7_8_PLAN Q4, D-189): the morning mentorship reminders (action items and milestones due or overdue,
+| milestones waiting for the mentee's confirmation, agreements and programme places waiting for an answer),
+| once each; failed-email records older than 180 days are removed.
+*/
+Schedule::command('ytp:mentorship-reminders')->dailyAt('07:00')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();

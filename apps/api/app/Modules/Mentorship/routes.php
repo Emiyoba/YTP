@@ -16,6 +16,7 @@ use App\Modules\Mentorship\Http\Controllers\MentorshipSessionController as Sessi
 use App\Modules\Mentorship\Http\Controllers\MentorshipToolsController as Tools;
 use App\Modules\Mentorship\Http\Controllers\MentorshipWorkController as Work;
 use App\Modules\Mentorship\Http\Controllers\MentorTopicController as Topics;
+use App\Modules\Mentorship\Http\Controllers\NoticePreferencesController as NoticePreferences;
 use App\Modules\Mentorship\Http\Controllers\OrganisationMentorshipController as OrgMentorship;
 use App\Modules\Mentorship\Http\Controllers\ProgrammeDeliveryController as Delivery;
 use Illuminate\Support\Facades\Route;
@@ -400,4 +401,12 @@ Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanct
         Route::post('programme-mentoring/{programme}/sessions', [Delivery::class, 'mentorCreateSession'])->whereUuid('programme')->name('programme-mentoring.sessions.store');
         Route::post('goals/{goal}/milestones/adopt', [Delivery::class, 'adopt'])->whereUuid('goal')->name('milestones.adopt');
     });
+});
+
+/*
+| M7.8a (M7_8_PLAN Q3, D-189): "Emails about mentorship", for anyone signed in (mentors, mentees and both).
+*/
+Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
+    Route::get('notice-preferences', [NoticePreferences::class, 'show'])->name('notice-preferences.show');
+    Route::put('notice-preferences', [NoticePreferences::class, 'update'])->middleware('throttle:mentorship-writes')->name('notice-preferences.update');
 });

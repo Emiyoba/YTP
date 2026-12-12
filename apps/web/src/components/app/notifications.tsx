@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { noticesChanged } from "@/components/app/notification-bell";
 import { FormMessage } from "@/components/forms/form-parts";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -44,6 +45,7 @@ export function NotificationList({
     try {
       await api.post(`/me/notifications/${id}/read`);
       markLocally(id);
+      noticesChanged();
     } catch (e) {
       setMessage({ tone: "error", text: describeError(e) });
     }
@@ -56,6 +58,7 @@ export function NotificationList({
       await api.post("/me/notifications/read-all", { workspace });
       setItems((list) => list.map((n) => ({ ...n, read: true })));
       setUnread(0);
+      noticesChanged();
       setMessage({ tone: "success", text: "All notifications are marked as read." });
       router.refresh();
     } catch (e) {
@@ -98,7 +101,7 @@ export function NotificationList({
                     {link ? (
                       <Link
                         href={link}
-                        onClick={() => void (n.read ? null : api.post(`/me/notifications/${n.id}/read`).catch(() => null))}
+                        onClick={() => void (n.read ? null : api.post(`/me/notifications/${n.id}/read`).then(noticesChanged).catch(() => null))}
                         className="font-medium break-words text-primary underline-offset-2 hover:underline"
                       >
                         {n.title}

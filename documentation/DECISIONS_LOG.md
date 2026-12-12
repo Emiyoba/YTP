@@ -4816,3 +4816,97 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
      migration count changed; the users and audit hashes and the triggers are identical. No role sync was
      needed (D-185 §3).
 5. The development screens listed in D-184 §4 work against `ytp` again. M7.7b and M7.7 are complete.
+
+### D-188 — M7.7 closing checkpoint: outdated texts fixed, full API and G7 runs (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Done (product owner: "lets proceed as recommended")
+1. **Texts brought up to date (web only, no migration):** the organisation permission descriptions for the
+   coordinator, programme manager, content manager and reporting officer now say what each does (they still
+   said "coming in a later stage"); the mentor's weekly availability no longer says booking comes later
+   (built in M7.5a). Lint and typecheck are clean; 348 unit tests pass.
+2. **Gaps from D-180 and D-184 closed:** the full API suite passed 1106/1106 (`m77-checkpoint-full`; Pint
+   clean; identity and fingerprints identical before and after), and the full G7 browser group passed 30/30
+   (`m77-checkpoint-g7.txt`). The run ended with the API connected to `ytp`, and the `ytp` fingerprint matches
+   the one taken after `770610` was applied (`m77-checkpoint-after-g7-fp.txt`).
+3. Nothing from M7.7 is open. The next stage, M7.8 (notifications and communication), needs its detailed plan
+   approved first (H22).
+
+### D-189 — M7.8 plan approved (2026-12-11)
+**Date:** 2026-12-11 · **Status:** Approved (product owner: "approved start building")
+1. `M7_8_PLAN.md` is approved as v1.0, with decisions **Q1 to Q15 taken as recommended** in the plan.
+2. It is built in two parts, each with its own acceptance and D-085 gates:
+   - **M7.8a, notices, reminders and preferences:** migration `2026_12_16_770700_mentorship_notices`;
+   - **M7.8b, messages:** migration `770710_mentorship_messages`, started only after M7.8a is accepted.
+3. Each part follows the stage rules: build; tests one at a time (full API suite on `ytp_test` with evidence,
+   the part's browser spec, G7 and G1 with the part's prefix added, web unit tests, lint, typecheck, build);
+   a "built, awaiting acceptance" entry; then the owner commits and accepts, and the D-085 gates run.
+
+### D-190 — M7.8a built: mentorship notices, reminders and email choices (2026-12-12)
+**Date:** 2026-12-12 · **Status:** Built and tested (accepted in D-191)
+1. **Built to the approved plan** (`M7_8_PLAN.md` §4.1 to §4.3, §4.5 and §4.6, D-189, Q1 to Q6 and Q14), first of
+   two parts.
+   - **Migration `2026_12_16_770700_mentorship_notices`:**
+     - `mentorship_notice_preferences`: person (CASCADE), email group (check: requests, sessions, work,
+       materials, programmes, messages), email on or off; one row per person and group; no row means email on.
+     - `mentorship_notice_failures`: person (CASCADE), notice kind, the session for a session reminder, the
+       error class and when; never the content or an address. Kept 180 days.
+     - It inserts no rows and changes no existing row. `down()` reverses it.
+   - **The mentorship list (Q2):** `OpportunityNotice` gains the `mentorship` workspace and the notifications
+     API lists and counts it. Every M7 notice goes to it; `MentorshipNotice` builds them. One list per person,
+     whether they mentor, are mentored or both. The bell shows it on the Mentor workspace and the mentorship
+     and session pages.
+   - **Email choices (Q3):** `GET`/`PUT /mentorship/notice-preferences`, for anyone signed in. Email is
+     dropped for a group the person turned off; session reminders and safety notices (blocks, endings,
+     account changes) are always emailed.
+   - **Morning reminders (Q4):** `ytp:mentorship-reminders`, daily at 07:00 Africa/Lusaka, without overlap and
+     on one server. Action items due tomorrow or overdue, milestones due in 3 days or overdue, milestones
+     waiting 7 days for the mentee's confirmation, and agreement proposals and programme places waiting
+     5 days. Each is sent once per person (a reminder key kept in the notice). Only active mentorships get
+     them. The same round removes failure records older than 180 days. No digest (Q5).
+   - **Failed emails (Q6):** a listener on the failed notice job records `mentorship_notice_failures` after
+     the last retry. The session page tells the person when their reminder could not be emailed.
+   - **Organisation-side list entries (Q14):** a supporter answering, a link offered for review, a programme
+     mentor leaving and a participant leaving make Employer list entries for the programme's managers,
+     without email.
+   - **Data download:** the person's email choices. **Deletion:** choices and failure records go with the
+     account (CASCADE).
+2. **Web:** the mentorship notifications page (`/app/mentorship/notifications`) with "Emails about mentorship"
+   (six switches; the ones that cannot be turned off are named), the bell on mentorship pages, and the
+   failed-reminder notice on the session page. First data comes from the server page (D-166).
+   - **Fix found by the browser runs:** after a notice was opened from the list, the bell could still show it
+     as unread for up to a minute. The mark-read request raced the bell's recount on the new page. The list now
+     tells the bell once each mark-read finishes ("open", "Mark as read", "Mark all as read"), and the bell
+     recounts at once. This applies to the Talent and Employer lists too.
+3. **Tests:**
+   - **API:** `MentorshipNoticesTest` (5 tests): list and email per choice, the kinds that cannot be turned
+     off, the list and unread count, each reminder once and only for active mentorships, failure recording and
+     the session-page flag, and the database guards. Existing tests were updated for the new list entries.
+     - Earlier partial runs: `m78a-notices` 5/5; `m78a-mods` 253 passed, 2 failed (`OrganisationMentorshipTest`,
+       new list entries), fixed; `m78a-fix` 33/33.
+     - `m78a-full`: **1111/1111** passed; Pint clean; the identity and `ytp` fingerprint files were identical
+       before and after.
+   - **Web:** 350 unit tests pass (including the bell recount); lint and typecheck are clean; the build passes
+     (`m78a-web-build.txt`).
+   - **Browser (`ytp_e2e`):** `e2e/m7-8a-notices.spec.ts`, with axe and 44 px checks at 390 px: 2/2
+     (`m78a-e2e-spec`). G7, now including `M7\.8a:`: 32/32 (`m78a-e2e-g7`). G1, now including `M7\.8a:`:
+     39 passed, 1 failed (`m78a-e2e-g1`, the bell race above); after the fix 41/41 (`m78a-e2e-g1b`). Every run
+     ended with the API connected to `ytp`.
+4. **Until `770700` is on `ytp`,** these development screens fail against `ytp`: the mentorship notifications
+   page and its email choices, the session page, the data download, and the morning reminder command. Sending
+   any mentorship notice also fails while the preferences table is missing.
+
+### D-191 — M7.8a accepted; D-085 gate 1 inspection for 770700 (product owner, 2026-12-12)
+**Date:** 2026-12-12 · **Status:** Accepted (product owner: "commit and i accept")
+1. M7.8a (D-190) is accepted, including the bell fix. It is committed with this entry. The migration file's
+   sha256 is `9d45ace5…e352456e` (`m78a-gate1-migration-sha.txt`).
+2. **Gate 1 (read-only, `ytp`):**
+   - Connected database `ytp`, environment `local`, no cached config (`m78a-gate1-conn.txt`).
+   - The only pending migration is `2026_12_16_770700_mentorship_notices` (`m78a-gate1-pending.txt`). There
+     are 59 migrations, last batch 36, and `failed_jobs` is 0.
+   - Neither new table exists. There are 3 users, 7 notifications, 0 mentorships and 0 sessions
+     (`m78a-gate1-checks.txt`).
+   - The fingerprint is identical to the ones taken before the browser runs and after the full API run
+     (`m78a-gate1-ytp-fp.txt`).
+3. **What the migration does:** D-190 §1. It creates two tables, inserts no rows and changes no existing row.
+   No role sync is needed: M7.8a changes neither `config/rbac.php` nor the seeders.
+4. **Next:** gate 2 (approval for the `ytp` backup, tag `m78a`), then gate 3 (an approval naming
+   `2026_12_16_770700_mentorship_notices`). M7.8b starts only after that (D-189).

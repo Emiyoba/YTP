@@ -87,10 +87,10 @@ class ProgrammeSupporters
         $row->load(['programme.organisation', 'organisation']);
         foreach (OrganisationMember::with('user')->where('organisation_id', $organisationId)
             ->whereIn('id', Key::where('permission', Key::ADMIN)->select('organisation_member_id'))->get() as $admin) {
-            $admin->user?->notify(new OpportunityNotice('programme_supporter_invited', 'mentorship', "{$row->programme->organisation->name} invites you to support a programme", [
+            $admin->user?->notify(new OpportunityNotice('programme_supporter_invited', 'employer', "{$row->programme->organisation->name} invites you to support a programme", [
                 "{$row->programme->organisation->name} invites {$row->organisation->name} to support its mentorship programme \"{$row->programme->title}\". "
                 .'A mentorship administrator can accept or decline the invitation on your organisation\'s mentorship page.',
-            ], "/app/employer/organisations/{$organisationId}/mentorship", channels: ['mail']));
+            ], "/app/employer/organisations/{$organisationId}/mentorship"));
         }
 
         return $row;
@@ -151,6 +151,7 @@ class ProgrammeSupporters
             $row->forceFill(['status' => $to, 'responded_by' => $actor->user_id, 'responded_at' => now(),
                 'statement' => $accept ? trim((string) $statement) : null, 'sponsored_places' => $accept ? $places : null])->save();
             $this->programmes->event($programme, 'supporter', $row->id, Supporter::INVITED, $to, $accept ? 'supporter_accepted' : 'supporter_declined', $actor->user);
+            app(ProgrammeNotices::class)->supporterAnswered($row->load(['programme', 'organisation']), $accept);
 
             return $row;
         });
@@ -198,6 +199,7 @@ class ProgrammeSupporters
                 'licence' => $data['usage'] === 'open_licence' ? trim((string) ($data['licence'] ?? '')) : null, 'status' => Contribution::SUBMITTED,
             ]);
             $this->programmes->event($programme, 'contribution', $contribution->id, null, Contribution::SUBMITTED, 'contribution_submitted', $actor->user);
+            app(ProgrammeNotices::class)->contributionOffered($contribution->load(['programme', 'organisation']));
 
             return $contribution;
         });

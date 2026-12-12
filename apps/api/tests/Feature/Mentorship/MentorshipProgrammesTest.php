@@ -548,6 +548,8 @@ class MentorshipProgrammesTest extends IdentityTestCase
         $this->assertSame(['waiting_for_mentor', null], [$member->fresh()->status, $member->fresh()->mentorship_id]);
         Notification::assertSentTo($member->mentee, OpportunityNotice::class, fn ($n) => $n->kind === 'programme_mentor_left');
         Notification::assertSentTo($manager, OpportunityNotice::class, fn ($n) => $n->kind === 'programme_participant_waiting');
+        // M7.8a (Q14): the managers' Employer list, without email.
+        Notification::assertSentTo($manager, OpportunityNotice::class, fn ($n, array $channels) => $n->kind === 'programme_mentor_left_programme' && $n->workspace === 'employer' && $channels === ['database']);
 
         // A second mentor is matched; their affiliation ends: the same hand-over.
         $second = $this->mentor();
@@ -574,6 +576,7 @@ class MentorshipProgrammesTest extends IdentityTestCase
         $this->actingAsFresh($member->mentee)->postJson("/api/v1/mentorship/programme-applications/{$application}/leave")->assertOk()->assertJsonPath('data.participation.status', 'left');
         $this->assertSame(['cancelled', 'left_programme'], [$last->fresh()->status, $last->fresh()->end_reason]);
         Notification::assertSentTo($third, OpportunityNotice::class, fn ($n) => $n->kind === 'mentorship_ended');
+        Notification::assertSentTo($manager, OpportunityNotice::class, fn ($n, array $channels) => $n->kind === 'programme_participant_left' && $channels === ['database']);
         $this->apply($member->mentee, $id)->assertJsonValidationErrors('application');
 
         // A manager removes another participant, with a reason they see.

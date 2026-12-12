@@ -138,10 +138,10 @@ export const MODE_LABEL: Record<MentorshipMode, string> = {
 
 export const KEY_HELP: Record<OrgKey, string> = {
   "mentorship.admin": "Turns mentorship on or off, edits the mentorship profile and gives the other mentorship permissions. Only owners can give this one.",
-  "mentorship.coordinator": "Invites mentors to be affiliated with the organisation and ends affiliations.",
-  "mentorship.programme_manager": "Will run mentorship programmes (coming in a later stage).",
-  "mentorship.content_manager": "Will manage mentorship materials (coming in a later stage).",
-  "mentorship.reporting": "Will see counts for the organisation's own programmes (coming in a later stage).",
+  "mentorship.coordinator": "Invites mentors to be affiliated with the organisation, ends affiliations and matches programme participants with mentors.",
+  "mentorship.programme_manager": "Creates and runs mentorship programmes: applications, participants, resources, sessions, suggested milestones, supporters and the programme dashboard.",
+  "mentorship.content_manager": "Manages the organisation's mentorship library and modules, and reviews links offered by supporting organisations.",
+  "mentorship.reporting": "Sees totals for the organisation's programmes on the programme dashboard, without names.",
 };
 
 export const AFFILIATION_STATUS_LABEL: Record<AffiliationStatus, string> = {
@@ -373,6 +373,8 @@ export type SessionDetail = SessionRow & {
   tools: ("agenda" | "note")[];
   /** M7.7b: in a programme session, other participants' names are hidden from all but the organiser. */
   names_hidden?: boolean;
+  /** M7.8a (Q6): the reminder email for this session could not be sent to the viewer. */
+  reminder_failed?: boolean;
   attending?: number;
   programme?: { id: string; title: string | null } | null;
 };
@@ -1087,4 +1089,11 @@ export const CONTRIBUTION_STATUS_LABEL: Record<ContributionStatus, string> = {
   submitted: "Waiting for review",
   accepted: "Accepted into the library",
   declined: "Declined",
+};
+
+/** M7.8a (Q3, D-189): "Emails about mentorship". The mentorship list keeps every notice whatever is chosen. */
+export type NoticeGroup = "requests" | "sessions" | "work" | "materials" | "programmes" | "messages";
+export type NoticePreferences = {
+  groups: { group: NoticeGroup; label: string; email: boolean }[];
+  always_emailed: string;
 };

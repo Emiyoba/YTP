@@ -12,9 +12,19 @@ import type { NotificationWorkspace, SessionUser, UnreadCounts } from "@/lib/aut
 /** Refreshed every minute while the page is open and visible (M3.10.4, D-134 T7). */
 export const UNREAD_REFRESH_MS = 60_000;
 
+/** Window event sent once a notice is marked read, so the bell recounts at once rather than at the next minute. */
+export const NOTICES_CHANGED = "ytp:notices-changed";
+
+/** Tells the bell that notices were marked read. Send it after the request has finished. */
+export function noticesChanged(): void {
+  window.dispatchEvent(new Event(NOTICES_CHANGED));
+}
+
 /** The notifications workspace for the current page: the one in the path, else the first the person has. */
 export function noticeWorkspace(pathname: string, workspaces: SessionUser["workspaces"]): NotificationWorkspace | null {
-  const own = workspaces.map((w) => w.slug).filter((s): s is NotificationWorkspace => s === "talent" || s === "employer");
+  // M7.8a (D-189): mentorship pages (the Mentor workspace and the mentee pages) show the mentorship list, open to everyone signed in.
+  if (/^\/app\/(mentor|mentorship|talent\/mentorship)(\/|$)/.test(pathname)) return "mentorship";
+  const own = workspaces.map((w) => w.slug).filter((s): s is "talent" | "employer" => s === "talent" || s === "employer");
   const inPath = own.find((s) => pathname.startsWith(`/app/${s}`));
   return inPath ?? own[0] ?? null;
 }
@@ -25,7 +35,7 @@ export function unreadLabel(count: number): string {
 
 /**
  * The Notifications link in the header (M3.10.4): opens the list for the current workspace and shows
- * how many notices are unread there, refreshed when the page changes and every minute.
+ * how many notices are unread there, refreshed when the page changes, when a notice is marked read and every minute.
  */
 export function NotificationBell({ workspaces }: { workspaces: SessionUser["workspaces"] }) {
   const pathname = usePathname() ?? "";
@@ -49,10 +59,12 @@ export function NotificationBell({ workspaces }: { workspaces: SessionUser["work
     load();
     const timer = window.setInterval(load, UNREAD_REFRESH_MS);
     document.addEventListener("visibilitychange", load);
+    window.addEventListener(NOTICES_CHANGED, load);
     return () => {
       alive = false;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", load);
+      window.removeEventListener(NOTICES_CHANGED, load);
     };
   }, [workspace, pathname]);
 

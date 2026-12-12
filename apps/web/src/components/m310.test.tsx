@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { JobAlertSettings, RecommendedOpportunity } from "@/lib/auth/types";
@@ -23,7 +23,7 @@ const { ApiError } = await import("@/lib/api-client");
 const { AlertSettings } = await import("./talent/job-alerts-manager");
 const { RecommendedOpportunities } = await import("./talent/recommended-opportunities");
 const { NoticePreferenceForm } = await import("./employer/notice-preference");
-const { NotificationBell, noticeWorkspace, unreadLabel } = await import("./app/notification-bell");
+const { NotificationBell, noticeWorkspace, noticesChanged, unreadLabel } = await import("./app/notification-bell");
 
 beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset());
@@ -133,6 +133,11 @@ describe("NotificationBell (M3.10.4, D-134 T7)", () => {
     expect(noticeWorkspace("/app/employer/organisations/1", both)).toBe("employer");
     expect(noticeWorkspace("/app/account", both)).toBe("talent");
     expect(noticeWorkspace("/app/admin", [{ slug: "admin", name: "Admin" }])).toBeNull();
+    // M7.8a: mentorship pages show the mentorship list, for anyone signed in.
+    expect(noticeWorkspace("/app/mentorship/sessions/1", both)).toBe("mentorship");
+    expect(noticeWorkspace("/app/mentor", [{ slug: "mentor", name: "Mentor" }])).toBe("mentorship");
+    expect(noticeWorkspace("/app/talent/mentorship", both)).toBe("mentorship");
+    expect(noticeWorkspace("/app/mentorships-elsewhere", both)).toBe("talent");
     expect(unreadLabel(0)).toBe("Notifications, none unread");
     expect(unreadLabel(1)).toBe("Notifications, 1 unread");
     expect(unreadLabel(4)).toBe("Notifications, 4 unread");
@@ -145,6 +150,16 @@ describe("NotificationBell (M3.10.4, D-134 T7)", () => {
     const link = await screen.findByRole("link", { name: "Notifications, 3 unread" });
     expect(link).toHaveAttribute("href", "/app/employer/notifications");
     expect(api.get).toHaveBeenCalledWith("/me/notifications/unread");
+  });
+
+  it("recounts as soon as a notice is marked read, without waiting for the minute", async () => {
+    navigation.pathname = "/app/mentorship";
+    api.get.mockResolvedValueOnce({ data: { talent: 0, employer: 0, mentorship: 1 } }).mockResolvedValue({ data: { talent: 0, employer: 0, mentorship: 0 } });
+    render(<NotificationBell workspaces={both} />);
+    await screen.findByRole("link", { name: "Notifications, 1 unread" });
+    act(() => noticesChanged());
+    expect(await screen.findByRole("link", { name: "Notifications, none unread" })).toBeVisible();
+    expect(api.get).toHaveBeenCalledTimes(2);
   });
 
   it("sends a person suspended while the page is open to sign-in with the reason", async () => {

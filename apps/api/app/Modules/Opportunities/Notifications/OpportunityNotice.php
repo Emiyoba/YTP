@@ -39,10 +39,20 @@ class OpportunityNotice extends Notification implements ShouldQueue
         $this->afterCommit();
     }
 
+    /**
+     * Per-workspace channel filters, registered at boot by the module that owns the workspace (M7.8a: the
+     * mentorship email preferences). Not serialised with the notice.
+     *
+     * @var array<string, callable(object, string, list<string>): list<string>>
+     */
+    public static array $channelFilters = [];
+
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return $this->channels;
+        $filter = self::$channelFilters[$this->workspace] ?? null;
+
+        return $filter === null ? $this->channels : $filter($notifiable, $this->kind, $this->channels);
     }
 
     /**

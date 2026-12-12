@@ -378,7 +378,7 @@ function AvailabilityForm({ state, save }: { state: MentorProfileState; save: (b
     <Section
       id="availability"
       title="Weekly availability"
-      description={<>When you are usually free to mentor, in your time zone ({state.time_zone}). You can change your time zone in account settings. Mentees will book from these times in a later stage.</>}
+      description={<>When you are usually free to mentor, in your time zone ({state.time_zone}). You can change your time zone in account settings. Your mentees book sessions from these times.</>}
     >
       <form aria-label="Weekly availability" onSubmit={onSubmit} className="space-y-4" noValidate>
         {result && <FormMessage tone={result.tone}>{result.text}</FormMessage>}

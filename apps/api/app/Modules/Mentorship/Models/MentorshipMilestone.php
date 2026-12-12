@@ -58,4 +58,10 @@ class MentorshipMilestone extends Model
     {
         return $this->belongsTo(MentorshipGoal::class, 'goal_id');
     }
+
+    /** @return BelongsTo<Mentorship, $this> */
+    public function mentorship(): BelongsTo
+    {
+        return $this->belongsTo(Mentorship::class);
+    }
 }

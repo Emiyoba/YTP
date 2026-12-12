@@ -6,8 +6,14 @@ use App\Models\User;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipProgramme as Programme;
 use App\Modules\Mentorship\Models\MentorshipProgrammeApplication as Application;
+use App\Modules\Mentorship\Models\MentorshipProgrammeContribution;
+use App\Modules\Mentorship\Models\MentorshipProgrammeManager;
 use App\Modules\Mentorship\Models\MentorshipProgrammeMember as Member;
 use App\Modules\Mentorship\Models\MentorshipProgrammeMentor as ProgrammeMentor;
+use App\Modules\Mentorship\Models\MentorshipProgrammeSupporter;
+use App\Modules\Mentorship\Models\OrganisationMemberPermission as Key;
+use App\Modules\Mentorship\Notifications\MentorshipNotice;
+use App\Modules\Opportunities\Models\OrganisationMember;
 use App\Modules\Opportunities\Notifications\OpportunityNotice;
 use Illuminate\Support\Facades\Notification;
 
@@ -128,9 +134,57 @@ class ProgrammeNotices
         }
     }
 
+    /* M7.8a (Q14): organisation-side list entries in the Employer workspace, without email -------------- */
+
+    public function participantLeft(Member $member): void
+    {
+        $programme = $member->programme;
+        if ($programme !== null) {
+            $this->toManagers($programme, 'programme_participant_left', 'A participant left a programme',
+                "{$member->mentee?->full_name} has left the programme \"{$programme->title}\".");
+        }
+    }
+
+    public function mentorLeftProgramme(ProgrammeMentor $row): void
+    {
+        $programme = $row->programme;
+        if ($programme !== null) {
+            $this->toManagers($programme, 'programme_mentor_left_programme', 'A mentor left a programme',
+                "{$row->user?->full_name} has left the programme \"{$programme->title}\". Their participants wait for a new mentor.");
+        }
+    }
+
+    public function supporterAnswered(MentorshipProgrammeSupporter $row, bool $accepted): void
+    {
+        $programme = $row->programme;
+        if ($programme !== null) {
+            $this->toManagers($programme, 'programme_supporter_answered', $accepted ? 'A supporter accepted' : 'A supporter declined',
+                "{$row->organisation?->name} has ".($accepted ? 'accepted' : 'declined')." the invitation to support \"{$programme->title}\".");
+        }
+    }
+
+    public function contributionOffered(MentorshipProgrammeContribution $contribution): void
+    {
+        $programme = $contribution->programme;
+        if ($programme === null) {
+            return;
+        }
+        $users = OrganisationMember::with('user')->where('organisation_id', $programme->organisation_id)
+            ->whereIn('id', Key::where('permission', Key::CONTENT_MANAGER)->select('organisation_member_id'))->get()->pluck('user')->filter();
+        Notification::send($users, MentorshipNotice::employerListOnly('programme_contribution_offered', 'A supporter offered a link',
+            ["{$contribution->organisation?->name} offered a link for \"{$programme->title}\". Review it on your organisation's mentorship page."],
+            "/app/employer/organisations/{$programme->organisation_id}/mentorship"));
+    }
+
+    private function toManagers(Programme $programme, string $kind, string $subject, string $line): void
+    {
+        $users = MentorshipProgrammeManager::with('member.user')->where('programme_id', $programme->id)->get()->pluck('member.user')->filter();
+        Notification::send($users, MentorshipNotice::employerListOnly($kind, $subject, [$line], "/app/employer/organisations/{$programme->organisation_id}/mentorship"));
+    }
+
     /** @param list<string> $lines */
     private function mail(string $kind, string $subject, array $lines, string $path = self::MENTEE_PATH): OpportunityNotice
     {
-        return new OpportunityNotice($kind, 'mentorship', $subject, $lines, $path, channels: ['mail']);
+        return MentorshipNotice::make($kind, $subject, $lines, $path);
     }
 }

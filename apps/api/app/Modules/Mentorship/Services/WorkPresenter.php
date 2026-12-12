@@ -10,6 +10,7 @@ use App\Modules\Mentorship\Models\MentorshipAgendaItem as AgendaItem;
 use App\Modules\Mentorship\Models\MentorshipAgreement as Agreement;
 use App\Modules\Mentorship\Models\MentorshipGoal;
 use App\Modules\Mentorship\Models\MentorshipMilestone as Milestone;
+use App\Modules\Mentorship\Models\MentorshipNoticeFailure;
 use App\Modules\Mentorship\Models\MentorshipProgramme;
 use App\Modules\Mentorship\Models\MentorshipProgrammeMilestoneTemplate as Template;
 use App\Modules\Mentorship\Models\MentorshipReflection as Reflection;
@@ -248,6 +249,8 @@ class WorkPresenter
             'participants' => $shown->map(fn (Participant $p) => [
                 'name' => $p->user?->full_name ?? 'Deleted account', 'role' => $p->role, 'response' => $p->response, 'you' => $p->user_id === $viewer->id,
             ])->values(),
+            // M7.8a (Q6): the viewer's reminder email for this session could not be sent.
+            'reminder_failed' => MentorshipNoticeFailure::where('subject_id', $session->id)->where('user_id', $viewer->id)->exists(),
             'names_hidden' => $hideOthers,
             'attending' => $participants->where('response', 'accepted')->count(),
             'programme' => $session->programme_id === null ? null

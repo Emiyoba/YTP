@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
  */
 class NotificationController extends Controller
 {
-    public const WORKSPACES = ['talent', 'employer'];
+    public const WORKSPACES = ['talent', 'employer', 'mentorship'];
 
     public function index(Request $request): JsonResponse
     {

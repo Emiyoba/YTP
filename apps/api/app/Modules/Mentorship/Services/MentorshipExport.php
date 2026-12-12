@@ -19,6 +19,7 @@ use App\Modules\Mentorship\Models\MentorshipModule;
 use App\Modules\Mentorship\Models\MentorshipModuleAssignment;
 use App\Modules\Mentorship\Models\MentorshipModuleItem;
 use App\Modules\Mentorship\Models\MentorshipModuleItemProgress;
+use App\Modules\Mentorship\Models\MentorshipNoticePreference;
 use App\Modules\Mentorship\Models\MentorshipPrivateNote;
 use App\Modules\Mentorship\Models\MentorshipProfileView;
 use App\Modules\Mentorship\Models\MentorshipProgramme;
@@ -185,6 +186,9 @@ class MentorshipExport
                 ->map(fn (MentorshipAgendaItem $i) => ['session_id' => $i->session_id, 'text' => $i->text, 'done' => $i->done])->all(),
             'shared_notes' => MentorshipSharedNote::where('author_id', $user->id)->orderBy('created_at')->get()
                 ->map(fn (MentorshipSharedNote $n) => ['session_id' => $n->session_id, 'body' => $n->body, 'version' => $n->version, 'updated_at' => $n->updated_at->toIso8601ZuluString()])->all(),
+            // M7.8a: which mentorship email groups the person turned off.
+            'notice_preferences' => MentorshipNoticePreference::where('user_id', $user->id)->orderBy('notice_group')->get(['notice_group', 'email', 'updated_at'])
+                ->map(fn (MentorshipNoticePreference $p) => ['group' => $p->notice_group, 'email' => $p->email, 'updated_at' => $p->updated_at?->toIso8601ZuluString()])->values()->all(),
             'private_notes' => MentorshipPrivateNote::where('author_id', $user->id)->orderBy('created_at')->get()
                 ->map(fn (MentorshipPrivateNote $n) => ['mentorship_id' => $n->mentorship_id, 'session_id' => $n->session_id, 'body' => $n->body, 'written_at' => $n->created_at->toIso8601ZuluString()])->all(),
             'blocks_made' => MentorshipBlock::where('blocker_id', $user->id)->orderBy('created_at')->get()

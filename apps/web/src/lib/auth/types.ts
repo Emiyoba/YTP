@@ -877,7 +877,8 @@ export type NotificationEntry = {
   created_at: string;
 };
 
-export type NotificationWorkspace = "talent" | "employer";
+/** M7.8a (D-189): "mentorship" is the mentorship list, for anyone signed in. */
+export type NotificationWorkspace = "talent" | "employer" | "mentorship";
 
 export type NotificationsResponse = {
   data: NotificationEntry[];

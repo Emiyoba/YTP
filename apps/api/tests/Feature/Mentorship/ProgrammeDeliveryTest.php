@@ -419,6 +419,7 @@ class ProgrammeDeliveryTest extends IdentityTestCase
             ->assertOk()->assertJsonPath('data.0.status', 'active')->assertJsonPath('data.0.programme.title', 'Graduate engineers programme');
         $this->assertStringNotContainsString($member->mentee->full_name, $seen->getContent());
         $this->assertStringNotContainsString($manager->full_name, $seen->getContent());
+        Notification::assertSentTo($manager, OpportunityNotice::class, fn ($n, array $channels) => $n->kind === 'programme_supporter_answered' && $n->workspace === 'employer' && $channels === ['database']);
         $this->actingAsFresh($member->mentee)->getJson("/api/v1/mentorship/programmes/{$id}")->assertOk()
             ->assertJsonPath('data.supporters.0.name', 'Copper Foundation')->assertJsonPath('data.supporters.0.sponsored_places', 10);
 
@@ -429,6 +430,7 @@ class ProgrammeDeliveryTest extends IdentityTestCase
         $contribute(['url' => 'http://example.org/videos'])->assertJsonValidationErrors('url');
         $contribute(['usage' => 'open_licence'])->assertJsonValidationErrors('licence');
         $contribute([])->assertCreated()->assertJsonPath('data.0.contributions.0.status', 'submitted');
+        Notification::assertSentTo($manager, OpportunityNotice::class, fn ($n, array $channels) => $n->kind === 'programme_contribution_offered' && $channels === ['database']);
         $contribute(['title' => 'A second link'])->assertCreated();
         $this->actingAsFresh($this->colleague($org, [Key::COORDINATOR]))->getJson($this->url($org, '/programme-contributions'))->assertForbidden();
         $list = $this->actingAsFresh($manager)->getJson($this->url($org, '/programme-contributions'))->assertOk()->assertJsonCount(2, 'data')

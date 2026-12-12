@@ -5,12 +5,13 @@ namespace App\Modules\Mentorship\Services;
 use App\Models\User;
 use App\Modules\Mentorship\Models\Mentorship;
 use App\Modules\Mentorship\Models\MentorshipRequest;
+use App\Modules\Mentorship\Notifications\MentorshipNotice;
 use App\Modules\Opportunities\Notifications\OpportunityNotice;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Mentorship request and mentorship notices (M7.4 §4.4, D-156). Mentors and mentees have no mentorship
- * notification list yet (M7.8): they get email, and everything shows on their mentorship pages.
+ * Mentorship request and mentorship notices (M7.4 §4.4, D-156). Since M7.8a (D-189) mentors and mentees get
+ * each notice in their mentorship notification list, and by email unless they turned off its group.
  * Coordinators get the Employer workspace list too, as in M7.3. Blocks never send anything (K5).
  * Emails name only what the recipient may already see; an organisation request does not name the
  * offered mentor to the mentee until they accept.
@@ -85,7 +86,7 @@ class MentorshipNotices
     /** @param list<string> $lines */
     private function mail(string $kind, string $subject, array $lines, string $path): OpportunityNotice
     {
-        return new OpportunityNotice($kind, 'mentorship', $subject, $lines, $path, channels: ['mail']);
+        return MentorshipNotice::make($kind, $subject, $lines, $path);
     }
 
     private function toCoordinators(MentorshipRequest $request, string $kind, string $subject, string $line): void

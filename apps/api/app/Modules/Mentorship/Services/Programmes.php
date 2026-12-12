@@ -351,6 +351,7 @@ class Programmes
             $row = ProgrammeMentor::whereKey($rowId)->where('user_id', $mentor->id)->where('status', ProgrammeMentor::ACTIVE)->lockForUpdate()->first();
             abort_if($row === null, 404);
             $this->endMentor($mentor, $row, 'by_mentor');
+            $this->notices->mentorLeftProgramme($row->load(['user', 'programme']));
         });
     }
 

@@ -4,6 +4,7 @@ namespace App\Modules\Mentorship\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -31,5 +32,11 @@ class MentorshipActionItem extends Model
     protected function casts(): array
     {
         return ['due_on' => 'date', 'done_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<Mentorship, $this> */
+    public function mentorship(): BelongsTo
+    {
+        return $this->belongsTo(Mentorship::class);
     }
 }

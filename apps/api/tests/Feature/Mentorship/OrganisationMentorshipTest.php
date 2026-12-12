@@ -167,7 +167,7 @@ class OrganisationMentorshipTest extends IdentityTestCase
         $this->assertSame($real, $notMentor);
         $this->assertSame($real, $nobody);
         $this->assertSame(1, MentorAffiliation::count());
-        Notification::assertSentTo($mentor, OpportunityNotice::class, fn ($n) => $n->kind === 'mentor_affiliation_invited' && $n->channels === ['mail']);
+        Notification::assertSentTo($mentor, OpportunityNotice::class, fn ($n) => $n->kind === 'mentor_affiliation_invited' && $n->workspace === 'mentorship' && $n->channels === ['mail', 'database']);
         Notification::assertNotSentTo($youth, OpportunityNotice::class);
     }
 

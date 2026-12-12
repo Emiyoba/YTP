@@ -148,6 +148,7 @@ class ProgrammeParticipants
             $member = Member::where('application_id', $application->id)->whereIn('status', Member::OPEN)->lockForUpdate()->first();
             abort_if($member === null, 404);
             $this->endMember($member, Member::LEFT, 'left', $applicant, 'left_programme', null);
+            $this->notices->participantLeft($member->load(['mentee', 'programme']));
 
             return $member;
         });
