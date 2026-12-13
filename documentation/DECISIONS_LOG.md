@@ -5145,3 +5145,68 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    exist and are empty, with their three guard triggers; no material is hidden. Compared with the fingerprint
    before, only the schema hashes, the migration count and the one audit entry changed; the users hash is
    identical. The development screens listed in D-199 §5 work against `ytp` again. **M7.9a is complete.**
+
+### D-202 — M7.9b built: feedback, check-ins, inactivity, monitoring and settings (2026-12-13)
+**Date:** 2026-12-13 · **Status:** M7.9b built and accepted under D-196
+1. **Scope (M7_9_PLAN T10 to T16, approved in D-199):**
+   - **Database (`2026_12_19_770810_mentorship_monitoring`):** `mentorship_feedback` (append-only; one answer per
+     author and session, one end answer per author and mentorship; only the clearing of a deleted person is
+     allowed), `mentorship_checkins` (one open per mentorship), `mentorship_inactivity` (one row per active
+     mentorship) and `mentorship_settings` (three rows with the defaults 21, 45 and 28 days, inserted by the
+     migration).
+   - **Role sync:** the permission `mentorship.monitor` goes to YTP Staff, YTP Administrator and Super
+     Administrator. **`RbacSeeder` runs at gate 3.**
+   - **Feedback (T10, T11):** after a completed one-to-one session (within 14 days) and when a mentorship ends
+     (completed or cancelled, within 30 days); four scores 1 to 5, objectives met at the end, an optional comment.
+     The person written about never reads answers; a mentor sees rounded averages only after 5 answers from 3
+     different mentees. Low "respectful" (2 or lower) from 2 different people within 90 days opens one automatic
+     report; nothing is restricted automatically.
+   - **Check-ins (T12):** every 28 days (a setting) of an active mentorship; well, okay or not well, an optional
+     comment; skip; closed after 14 days; only `mentorship.monitor` staff read answers; a follow-up sends the
+     mentee a message on how to report a concern.
+   - **Inactivity (T13):** last activity from timestamps only (events, messages, sessions held or booked, action
+     items, milestone changes, shared notes); a nudge to both after 21 days, a flag after 45 days (to programme
+     managers on their dashboard, or to YTP staff); new activity clears both; paused and ended mentorships are left
+     alone.
+   - **Monitoring (T14):** counts, flagged individual mentorships and check-in alerts; a mentorship's detail
+     (states, counts, dates, check-in answers) is audited (`mentorship.monitoring.viewed`). No query reads
+     messages, notes, reflections, agendas or feedback comments (a test reads the SQL).
+   - **Settings (T15):** nudge 7 to 60, flag 14 to 120 and more than nudge, check-in 14 to 90; audited.
+   - **Daily command** `ytp:mentorship-monitoring` at 07:30 Africa/Lusaka, without overlap, on one server.
+   - **Web:** private feedback on the mentorship page; the check-in card on the mentee's mentorship page; the
+     mentor's feedback summary; "What YTP monitors" (T16) on the mentorship page and the Mentor workspace; staff
+     "Mentorship monitoring" (with a detail page) and "Mentorship settings", linked from the admin home; "Flagged
+     for follow-up" on the programme dashboard.
+   - **Download and deletion (T16):** the download adds the person's own feedback answers and check-ins; a deleted
+     mentee's check-ins go with the account; feedback stays without the deleted person's name.
+2. **Own calls (under D-196, listed for the final M7 report):**
+   - Session feedback is for one-to-one sessions only (group and programme sessions have many people, which would
+     identify the author too easily), within 14 days; end feedback is for completed or cancelled mentorships
+     (not those ended by moderation), within 30 days.
+   - Ending, pausing or suspending a mentorship closes its open check-in and removes its inactivity row.
+   - Flags are shown on screens; no email is sent for a flag (the nudge emails both people).
+   - The mentor's summary route is `GET /mentorship/feedback-summary` (under the mentor permission) rather than
+     `/mentor/feedback-summary`.
+   - **[Legal] T16:** the transparency text is plain YTP wording; the lawful-basis wording is flagged for legal advice.
+3. **Found and fixed in the regression run (outside M7, recorded here):** the M3.10 instant job-alert cap of ten
+   emails a day compared deliveries with Lusaka midnight bound as UTC, so from 00:00 to 02:00 Lusaka time the cap
+   was not enforced (`InstantAlertTest` failed when the suite ran at 01:43 Lusaka). `JobAlerts` now binds the
+   time in UTC; a new test checks the cap at 01:30 Lusaka. No other query had the pattern.
+4. **Tests (evidence in `D:/Xampp/ytp-backups/evidence`):**
+   - **API:** `MentorshipMonitoringTest` 8/8 (`m79b-t2`; the first run stopped on a helper named like a Laravel
+     method). Full suite `m79b-full`: 1132 passed and 3 failed: two Identity tests listing YTP Staff's exact
+     permissions (updated for `mentorship.monitor`) and the job-alert bug above (fixed); those three classes then
+     passed 35/35 (`m79b-fix2`). Identity and fingerprints identical before and after every run.
+   - **Web:** 359 unit tests (`m79b-web-unit.txt`); lint and typecheck clean; the build passes (`m79b-web-build.txt`).
+   - **Browser (`ytp_e2e`):** `e2e/m7-9b-monitoring.spec.ts` 3/3 after one locator fix (`m79b-e2e-spec2`). G7 with
+     `M7\.9b:`: the first run was stopped by the system for low memory after 37 passes (`m79b-e2e-g7`; the API was
+     left on `ytp_e2e` and switched back, `ytp` fingerprint unchanged); the re-run passed 40 and failed 1
+     (`m79b-e2e-g7b`): the M7.9a spec picked an appeal left by the stopped run, because e2e names repeat between
+     runs. The spec now opens its own report by id and its own appeal by a run stamp; M7.9a with M7.9b then passed
+     6/6 (`m79b-e2e-g7-fix`, with ClamAV stopped to save memory, as neither uses uploads). G1 with `M7\.9b:` (ClamAV
+     running): **50/50** (`m79b-e2e-g1`). Every run ended on `ytp`; the `ytp` fingerprint is unchanged
+     (`m79b-after-g1-fp.txt`).
+5. **Accepted under D-196.** Gate 1 (read-only): `770810` is the only pending migration on `ytp`
+   (`m79b-gate1-pending.txt`); file sha256 `24ec5129…b4dddcc2a1`. Until it is applied, the mentorship page, the
+   mentee and Mentor workspaces, the programme dashboard and the new monitoring and settings screens fail on the
+   development site. The role sync runs with it at gate 3.

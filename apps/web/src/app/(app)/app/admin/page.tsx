@@ -57,6 +57,16 @@ export default function AdminWorkspacePage() {
               title: "Mentorship moderation",
               description: "Decide requests for review of mentorship decisions taken by other moderators.",
             },
+            hasPermission(user, "mentorship.monitor") && {
+              href: "/app/admin/mentorship/monitoring",
+              title: "Mentorship monitoring",
+              description: "See how mentorships are going: counts, quiet mentorships and check-in alerts, never what anyone wrote.",
+            },
+            hasPermission(user, "mentorship.settings.manage") && {
+              href: "/app/admin/mentorship/settings",
+              title: "Mentorship settings",
+              description: "Set when quiet mentorships are nudged and flagged, and how often mentees are asked to check in.",
+            },
             hasPermission(user, "mentorship.settings.manage") && {
               href: "/app/admin/mentorship/meeting-providers",
               title: "Meeting services",

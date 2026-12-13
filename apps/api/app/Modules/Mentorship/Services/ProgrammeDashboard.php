@@ -101,6 +101,7 @@ class ProgrammeDashboard
             'mentorships_paused' => $rows->where('status', 'paused')->count(),
             'mentorships_completed' => $rows->where('status', 'completed')->count(),
             'mentorships_quiet' => $rows->where('quiet', true)->count(),
+            'mentorships_flagged' => $rows->where('flagged', true)->count(),
             'sessions_held' => (int) $rows->sum('sessions_held'),
             'sessions_missed' => (int) $rows->sum('sessions_missed'),
             'milestones_achieved' => (int) $rows->sum('milestones_achieved'),
@@ -137,6 +138,8 @@ class ProgrammeDashboard
         // M7.8b (Q12): a message counts as activity. Only the mentorship and the time are read, never the text.
         $messages = DB::table('mentorship_messages')->whereIn('mentorship_id', $ids)->select('mentorship_id', DB::raw('max(sent_at) as last'))
             ->groupBy('mentorship_id')->pluck('last', 'mentorship_id');
+        // M7.9b (T13): mentorships flagged after 45 quiet days (a setting) by the daily monitoring round.
+        $flagged = DB::table('mentorship_inactivity')->whereIn('mentorship_id', $ids)->whereNotNull('flagged_at')->pluck('mentorship_id')->flip();
 
         // Modules completed: every current required item done. Only ids and done times are read, never answers.
         $assignments = DB::table('mentorship_module_assignments')->whereIn('mentorship_id', $ids)->get(['id', 'mentorship_id', 'module_id']);
@@ -150,7 +153,7 @@ class ProgrammeDashboard
             return $need->isNotEmpty() && $need->diff(collect($done->get($a->id, []))->pluck('item_id'))->isEmpty();
         })->countBy('mentorship_id');
 
-        return $mentorships->map(function ($m) use ($sessions, $milestones, $milestoneEvents, $events, $messages, $completedModules, $today) {
+        return $mentorships->map(function ($m) use ($sessions, $milestones, $milestoneEvents, $events, $messages, $completedModules, $today, $flagged) {
             $mine = $sessions->where('mentorship_id', $m->id);
             $stones = $milestones->where('mentorship_id', $m->id);
             $last = collect([$m->started_at, $events[$m->id] ?? null, $milestoneEvents[$m->id] ?? null, $messages[$m->id] ?? null, $mine->max('last')])
@@ -170,6 +173,7 @@ class ProgrammeDashboard
                 'modules_completed' => (int) ($completedModules[$m->id] ?? 0),
                 'days_since_activity' => $open ? $days : null,
                 'quiet' => $open && $days !== null && $days >= self::QUIET_DAYS,
+                'flagged' => $m->status === 'active' && isset($flagged[$m->id]),
             ];
         })->values();
     }

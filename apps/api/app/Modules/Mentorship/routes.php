@@ -12,6 +12,7 @@ use App\Modules\Mentorship\Http\Controllers\MentorshipDiscoveryController as Dis
 use App\Modules\Mentorship\Http\Controllers\MentorshipLibraryController as Library;
 use App\Modules\Mentorship\Http\Controllers\MentorshipMessagesController as Messages;
 use App\Modules\Mentorship\Http\Controllers\MentorshipModulesController as Modules;
+use App\Modules\Mentorship\Http\Controllers\MentorshipMonitoringController as Monitoring;
 use App\Modules\Mentorship\Http\Controllers\MentorshipProgrammesController as Programmes;
 use App\Modules\Mentorship\Http\Controllers\MentorshipSafetyController as Safety;
 use App\Modules\Mentorship\Http\Controllers\MentorshipSessionController as Sessions;
@@ -454,4 +455,32 @@ Route::prefix('admin/mentorship/moderation')->name('api.v1.admin.mentorship.mode
             Route::post('reports/{report}/dismiss', [Safety::class, 'dismiss'])->whereUuid('report')->name('dismiss');
             Route::post('appeals/{appeal}/decide', [Safety::class, 'decide'])->whereUuid('appeal')->name('appeals.decide');
         });
+    });
+
+/*
+| M7.9b (M7_9_PLAN §4.3, D-202, T10 to T15): private feedback, check-ins and the mentor's feedback summary; staff
+| monitoring (`mentorship.monitor`) and settings (`mentorship.settings.manage`).
+*/
+Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
+    Route::get('mentorships/{mentorship}/feedback', [Monitoring::class, 'pendingFeedback'])->whereUuid('mentorship')->name('feedback.pending');
+    Route::get('check-ins', [Monitoring::class, 'checkins'])->name('check-ins.index');
+    Route::get('feedback-summary', [Monitoring::class, 'feedbackSummary'])->middleware('can:mentorship.mentor')->name('feedback.summary');
+    Route::middleware('throttle:mentorship-writes')->group(function () {
+        Route::post('sessions/{session}/feedback', [Monitoring::class, 'sessionFeedback'])->whereUuid('session')->name('feedback.session');
+        Route::post('mentorships/{mentorship}/feedback', [Monitoring::class, 'endFeedback'])->whereUuid('mentorship')->name('feedback.end');
+        Route::post('check-ins/{checkin}', [Monitoring::class, 'answerCheckin'])->whereUuid('checkin')->name('check-ins.answer');
+    });
+});
+
+Route::prefix('admin/mentorship/monitoring')->name('api.v1.admin.mentorship.monitoring.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.admin.access', 'can:mentorship.monitor'])->group(function () {
+        Route::get('/', [Monitoring::class, 'overview'])->name('index');
+        Route::get('mentorships/{mentorship}', [Monitoring::class, 'detail'])->whereUuid('mentorship')->name('detail');
+        Route::post('check-ins/{checkin}/follow-up', [Monitoring::class, 'followUp'])->whereUuid('checkin')->middleware('throttle:organisation-review')->name('follow-up');
+    });
+
+Route::prefix('admin/mentorship/settings')->name('api.v1.admin.mentorship.settings.')
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:workspace.admin.access', 'can:mentorship.settings.manage'])->group(function () {
+        Route::get('/', [Monitoring::class, 'showSettings'])->name('show');
+        Route::put('/', [Monitoring::class, 'updateSettings'])->name('update');
     });

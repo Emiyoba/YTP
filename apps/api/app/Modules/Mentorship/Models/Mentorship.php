@@ -104,6 +104,12 @@ class Mentorship extends Model
         return $this->hasMany(MentorshipSession::class);
     }
 
+    /** @return HasMany<MentorshipCheckin, $this> */
+    public function checkins(): HasMany
+    {
+        return $this->hasMany(MentorshipCheckin::class);
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, self::OPEN, true);

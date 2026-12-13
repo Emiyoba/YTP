@@ -601,6 +601,7 @@ function Totals({ t, label }: { t: DashboardTotals; label: string }) {
     ["Paused mentorships", t.mentorships_paused],
     ["Completed mentorships", t.mentorships_completed],
     ["Quiet mentorships", t.mentorships_quiet],
+    ["Flagged for follow-up", t.mentorships_flagged],
     ["Sessions held", t.sessions_held],
     ["Sessions missed", t.sessions_missed],
     ["Milestones achieved", t.milestones_achieved],
@@ -633,6 +634,7 @@ function ProgrammeDashboardTable({ view }: { view: ProgrammeDashboardView }) {
               <p>
                 <span className="font-medium">{m.mentee}</span> with {m.mentor} · {m.status}
                 {m.quiet && ` · quiet for ${m.days_since_activity} days`}
+                {m.flagged && " · flagged for follow-up"}
               </p>
               <p className="text-muted-foreground">
                 {m.sessions_held} sessions held · {m.sessions_missed} missed · {m.milestones_achieved} milestones achieved · {m.milestones_overdue} overdue ·{" "}

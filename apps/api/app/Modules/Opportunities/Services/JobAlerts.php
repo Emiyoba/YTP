@@ -209,7 +209,7 @@ class JobAlerts
             $settings = JobAlertPreference::settings($user->id);
             $wantsEmail = $source === JobAlertDelivery::RECOMMENDATION ? $settings['recommendations_email'] : $settings['email_enabled'];
             $emailedToday = JobAlertDelivery::where('user_id', $user->id)->where('emailed', true)->where('channel', 'instant')
-                ->where('created_at', '>=', now('Africa/Lusaka')->startOfDay())->count();
+                ->where('created_at', '>=', now('Africa/Lusaka')->startOfDay()->utc())->count();
             $email = $wantsEmail && $emailedToday < self::DAILY_EMAIL_LIMIT;
             JobAlertDelivery::create([
                 'user_id' => $user->id, 'posting_id' => $posting->id, 'saved_search_id' => $searchId,

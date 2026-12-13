@@ -13,6 +13,7 @@ use App\Modules\Talent\Models\TalentCareerInterest;
 use App\Modules\Talent\Models\TalentProfile;
 use App\Modules\Talent\Models\TalentSkill;
 use App\Modules\Talent\Support\TermKey;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification;
 
@@ -116,6 +117,19 @@ class InstantAlertTest extends M39TestCase
         $this->assertSame(0, JobAlertDelivery::where('user_id', $user->id)->where('email_pending', true)->count());
         Artisan::call('ytp:job-alerts');
         $this->assertCount(1, Notification::sent($user, JobAlertNotice::class)->filter(fn ($n) => $n->kind === 'job_alert_summary'));
+    }
+
+    /** Found in the M7.9b regression run (D-202): Lusaka's midnight was bound as UTC, so the cap failed from 00:00 to 02:00 Lusaka. */
+    public function test_the_daily_email_limit_holds_in_the_first_hours_of_the_lusaka_day(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2027-02-01 23:30:00', 'UTC')); // 01:30 on 2 February in Lusaka
+        Notification::fake();
+        $user = $this->youth();
+        $this->alertOn($user, ['q' => 'solar']);
+        for ($i = 1; $i <= JobAlerts::DAILY_EMAIL_LIMIT + 2; $i++) {
+            $this->solarPosting(['title' => "Solar installer {$i}"]);
+        }
+        $this->assertSame(JobAlerts::DAILY_EMAIL_LIMIT, collect($this->sentTo($user, 'job_alert'))->filter(fn ($s) => in_array('mail', $s['channels'], true))->count());
     }
 
     public function test_a_posting_that_opens_later_is_matched_when_it_becomes_public(): void

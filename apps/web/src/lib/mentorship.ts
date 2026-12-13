@@ -1066,6 +1066,7 @@ export type DashboardTotals = {
   mentorships_paused: number;
   mentorships_completed: number;
   mentorships_quiet: number;
+  mentorships_flagged: number;
   sessions_held: number;
   sessions_missed: number;
   milestones_achieved: number;
@@ -1088,6 +1089,7 @@ export type DashboardMentorship = {
   modules_completed: number;
   days_since_activity: number | null;
   quiet: boolean;
+  flagged: boolean;
 };
 
 export type ProgrammeDashboardView = DashboardTotals & {
@@ -1277,3 +1279,70 @@ export type StaffModeration = {
   }[];
   actions: { id: string; action: ModerationActionName; what: string; reason: string; target_type: string; target_id: string; moderator: string; created_at: string }[];
 };
+
+/* M7.9b (M7_9_PLAN T10 to T16, D-202): feedback, check-ins, monitoring and settings. */
+
+export type FeedbackScore = "useful" | "respectful" | "relevant" | "reliable";
+
+export const FEEDBACK_SCORE_LABEL: Record<FeedbackScore, string> = {
+  useful: "Useful",
+  respectful: "Respectful",
+  relevant: "Relevant to my goals",
+  reliable: "Reliable (on time, kept promises)",
+};
+
+export type PendingFeedback = { sessions: { id: string; title: string; starts_at: string }[]; end: boolean };
+
+export type FeedbackSummary = {
+  shown: boolean;
+  needs: { answers: number; people: number };
+  answers: number | null;
+  averages: Record<FeedbackScore, number> | null;
+};
+
+export type CheckinAnswer = "well" | "okay" | "not_well";
+
+export const CHECKIN_LABEL: Record<CheckinAnswer, string> = { well: "Going well", okay: "Okay", not_well: "Not going well" };
+
+export type OpenCheckin = { id: string; mentorship_id: string; mentor: string; due_at: string };
+
+export type CheckinAlert = { id: string; mentorship_id: string; mentee: string; mentor: string; comment: string | null; answered_at: string | null };
+
+export type MonitoringOverview = {
+  counts: Record<
+    | "active"
+    | "paused"
+    | "suspended"
+    | "ended"
+    | "flagged"
+    | "nudged"
+    | "milestones_overdue"
+    | "requests_waiting"
+    | "early_endings"
+    | "checkin_alerts"
+    | "open_reports"
+    | "failed_emails"
+    | "low_respectful",
+    number
+  >;
+  flagged: { id: string; mentor: string; mentee: string; started_at: string | null; last_activity_at: string | null; flagged_at: string | null }[];
+  checkin_alerts: CheckinAlert[];
+};
+
+export const MONITORING_COUNT_LABEL: Record<keyof MonitoringOverview["counts"], string> = {
+  active: "Active mentorships",
+  paused: "Paused",
+  suspended: "Suspended",
+  ended: "Ended",
+  flagged: "Flagged as quiet",
+  nudged: "Nudged",
+  milestones_overdue: "Overdue milestones",
+  requests_waiting: "Requests waiting over 3 days",
+  early_endings: "Early endings (last 30 days)",
+  checkin_alerts: "Check-in alerts",
+  open_reports: "Open reports",
+  failed_emails: "Failed emails (last 30 days)",
+  low_respectful: "Low \"respectful\" feedback (last 90 days)",
+};
+
+export type MonitoringSettings = { nudge_days: number; flag_days: number; checkin_days: number };

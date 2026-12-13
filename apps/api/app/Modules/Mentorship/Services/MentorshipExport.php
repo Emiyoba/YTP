@@ -203,6 +203,9 @@ class MentorshipExport
             // M7.9a (T16): reports the person made (never the outcome for anyone else), and moderation about them.
             'reports_made' => app(Reports::class)->madeBy($user),
             'moderation_about_me' => app(MentorshipModeration::class)->forPerson($user),
+            // M7.9b (T16): the person's own feedback answers and check-ins; never what others said about them.
+            'feedback_given' => app(Feedback::class)->givenBy($user),
+            'check_ins' => app(CheckIns::class)->ownedBy($user),
             'blocks_made' => MentorshipBlock::where('blocker_id', $user->id)->orderBy('created_at')->get()
                 ->map(fn (MentorshipBlock $b) => [
                     'blocked' => User::whereKey($b->blocked_id)->first(['id', 'first_name', 'last_name'])?->full_name,

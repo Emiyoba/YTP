@@ -107,3 +107,9 @@ Schedule::command('ytp:mentorship-programmes')->dailyAt('00:20')->timezone('Afri
 | once each; failed-email records older than 180 days are removed.
 */
 Schedule::command('ytp:mentorship-reminders')->dailyAt('07:00')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();
+
+/*
+| M7.9b (M7_9_PLAN T12, T13, D-202): quiet mentorships are nudged and flagged, check-ins are sent every 28 days
+| (a setting) and unanswered ones close after 14 days.
+*/
+Schedule::command('ytp:mentorship-monitoring')->dailyAt('07:30')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();

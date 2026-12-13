@@ -8,6 +8,7 @@ import {
   WorkspaceLoading,
 } from "@/components/app/workspace-shell";
 import { FormMessage } from "@/components/forms/form-parts";
+import { MentorshipFeedbackPanel, MonitoringTransparency } from "@/components/mentorship/mentorship-monitoring";
 import { MentorshipWorkView } from "@/components/mentorship/mentorship-work";
 import { adminGet } from "@/lib/auth/admin-data";
 import { requireUser } from "@/lib/auth/session";
@@ -16,6 +17,7 @@ import type {
   MentorshipSummary,
   MessageThread,
   MentorshipWork,
+  PendingFeedback,
   PrivateNote,
   TimelineItem,
 } from "@/lib/mentorship";
@@ -43,12 +45,14 @@ async function Work({
   await requireUser({ next: `/app/mentorship/m/${id}` });
   const key = encodeURIComponent(id);
   // M7.8b: loading the conversation here also marks it read for the viewer (D-189, Q11).
-  const [work, zone, notes, timeline, messages] = await Promise.all([
+  const [work, zone, notes, timeline, messages, feedback] = await Promise.all([
     adminGet<{ data: MentorshipWork }>(`/mentorship/mentorships/${key}`),
     adminGet<{ data: { time_zone: string } }>("/me/time-zone"),
     adminGet<{ data: PrivateNote[] }>(`/mentorship/private-notes?mentorship=${key}`),
     adminGet<{ data: TimelineItem[] }>(`/mentorship/mentorships/${key}/timeline`),
     adminGet<{ data: MessageThread }>(`/mentorship/mentorships/${key}/messages`),
+    // M7.9b (T10): the private feedback still open to the viewer.
+    adminGet<{ data: PendingFeedback }>(`/mentorship/mentorships/${key}/feedback`),
   ]);
   // The summary exists only once the mentorship has ended (M7.5b, D-166).
   const summary =
@@ -84,8 +88,9 @@ async function Work({
           </Link>
         }
       />
-      <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
         {work.status === "ok" ? (
+          <>
           <MentorshipWorkView
             initial={work.data.data}
             timeZone={
@@ -99,6 +104,11 @@ async function Work({
               messages: messages.status === "ok" ? messages.data.data : null,
             }}
           />
+          {feedback.status === "ok" && (
+            <MentorshipFeedbackPanel mentorshipId={work.data.data.id} initial={feedback.data.data} other={work.data.data.other} />
+          )}
+          <MonitoringTransparency role={work.data.data.role === "mentor" ? "mentor" : "mentee"} />
+          </>
         ) : (
           <FormMessage tone="error">
             This mentorship could not be loaded. Please reload the page.

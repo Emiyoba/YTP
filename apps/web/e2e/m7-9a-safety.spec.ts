@@ -5,7 +5,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { API, loadState, login, registerVerifiedUser } from "./support";
+import { API, artisan, loadState, login, registerVerifiedUser } from "./support";
 
 /**
  * M7.9a acceptance in the browser (M7_9_PLAN §4.4, D-199, T2 to T8), on the isolated database. A mentorship is
@@ -64,6 +64,7 @@ test.describe.serial("M7.9a: mentorship reports, safeguarding, moderation and ap
   let secondModerator: Account;
   let mentorshipId = "";
   let mentorName = "";
+  let reportId = "";
   const stamp = Date.now().toString(36);
   const secretMessage = `Meet me at the bus station ${stamp}`;
 
@@ -138,6 +139,9 @@ test.describe.serial("M7.9a: mentorship reports, safeguarding, moderation and ap
     await form.getByRole("button", { name: "Send report" }).click();
     await expect(page.getByText("Thank you. The YTP safeguarding team will look at your report.")).toBeVisible();
     await page.screenshot({ path: path.join(EVIDENCE, "1-reported.png"), fullPage: true });
+    const R = "App\\Modules\\Mentorship\\Models\\MentorshipReport";
+    reportId = artisan(["tinker", "--execute", `echo ${R}::where('mentorship_id', '${mentorshipId}')->latest()->value('id');`]).trim();
+    expect(reportId).toMatch(/^[0-9a-f-]{36}$/);
     await page.context().close();
   });
 
@@ -146,7 +150,8 @@ test.describe.serial("M7.9a: mentorship reports, safeguarding, moderation and ap
     await page.setViewportSize(MOBILE);
     await page.goto("/app/admin/mentorship/safeguarding");
     await expectNoSeriousA11yIssues(page, "the safeguarding queue");
-    await page.getByRole("article").filter({ hasText: `About ${mentorName}` }).getByRole("link", { name: /Open the mentorship report of/ }).click();
+    await expect(page.getByRole("article").filter({ hasText: `About ${mentorName}` }).first()).toBeVisible();
+    await page.goto(`/app/admin/mentorship/safeguarding/${reportId}`);
     await expect(page.getByRole("heading", { name: "Mentorship report", level: 1 })).toBeVisible();
     await expect(page.getByText("Asked to meet in person or move off YTP", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Open messages" }).click();
@@ -162,7 +167,7 @@ test.describe.serial("M7.9a: mentorship reports, safeguarding, moderation and ap
     const su = await signedIn(browser, loadState().admin);
     await su.setViewportSize(MOBILE);
     await su.goto("/app/admin/mentorship/safeguarding");
-    await su.getByRole("article").filter({ hasText: `About ${mentorName}` }).getByRole("link", { name: /Open the mentorship report of/ }).click();
+    await su.goto(`/app/admin/mentorship/safeguarding/${reportId}`);
     // The super administrator moderates but holds no safeguarding: no sections.
     await expect(su.getByRole("button", { name: "Open messages" })).toHaveCount(0);
     const decide = su.getByRole("form", { name: "Take a moderation action" });
@@ -179,7 +184,7 @@ test.describe.serial("M7.9a: mentorship reports, safeguarding, moderation and ap
     await m.goto("/app/mentorship/moderation");
     await expect(m.getByText("Reason: Asking to meet in person is against the online-only rule.")).toBeVisible();
     await m.getByRole("button", { name: "Ask for a review" }).click();
-    await m.getByRole("textbox", { name: "Why should it be reviewed?" }).fill("I suggested a video call, not a meeting. Please read the messages again.");
+    await m.getByRole("textbox", { name: "Why should it be reviewed?" }).fill(`I suggested a video call, not a meeting. Please read the messages again (${stamp}).`);
     await expectNoSeriousA11yIssues(m, "moderation notices");
     expect(await smallTargets(m), "touch targets under 44 px").toEqual([]);
     await m.getByRole("button", { name: "Send request for review" }).click();
@@ -189,7 +194,7 @@ test.describe.serial("M7.9a: mentorship reports, safeguarding, moderation and ap
     const other = await signedIn(browser, secondModerator);
     await other.setViewportSize(MOBILE);
     await other.goto("/app/admin/mentorship/moderation");
-    const appeal = other.getByRole("form", { name: `Decide the request from ${mentorName}` });
+    const appeal = other.getByRole("article").filter({ hasText: stamp }).getByRole("form", { name: `Decide the request from ${mentorName}` });
     await appeal.getByRole("radio", { name: "Reverse the action" }).check();
     await appeal.getByRole("textbox", { name: "Reason for your decision" }).fill("The messages show a video call was meant.");
     await expectNoSeriousA11yIssues(other, "mentorship moderation");

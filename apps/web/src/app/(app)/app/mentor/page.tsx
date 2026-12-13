@@ -9,10 +9,11 @@ import { MentorProfileEditor } from "@/components/mentorship/mentor-profile-edit
 import { MentorRequests } from "@/components/mentorship/mentor-requests";
 import { MentorLibrary } from "@/components/mentorship/mentorship-library";
 import { ModuleBuilder } from "@/components/mentorship/mentorship-modules";
+import { FeedbackSummaryCard, MonitoringTransparency } from "@/components/mentorship/mentorship-monitoring";
 import { MentorProgrammes } from "@/components/mentorship/mentorship-programmes";
 import { GroupSessions } from "@/components/mentorship/mentorship-tools";
 import { adminGet } from "@/lib/auth/admin-data";
-import type { LibraryMeta, Material, MentorProfileState, MentorshipModule, ModulesMeta, MentorRequest, MentorshipRow, MyAffiliation, NamedRef, ProgrammeInvitation, ProgrammeOffer, SessionRow, Topic } from "@/lib/mentorship";
+import type { FeedbackSummary, LibraryMeta, Material, MentorProfileState, MentorshipModule, ModulesMeta, MentorRequest, MentorshipRow, MyAffiliation, NamedRef, ProgrammeInvitation, ProgrammeOffer, SessionRow, Topic } from "@/lib/mentorship";
 import { workspaceContent } from "@/lib/workspaces";
 
 const content = workspaceContent.mentor;
@@ -36,7 +37,7 @@ export default function MentorWorkspacePage() {
 }
 
 async function MentorProfileLoader() {
-  const [state, topics, languages, industries, affiliations, received, mentees, booking, zone, groups, library, modules, programmes] = await Promise.all([
+  const [state, topics, languages, industries, affiliations, received, mentees, booking, zone, groups, library, modules, programmes, summary] = await Promise.all([
     adminGet<{ data: MentorProfileState }>("/mentorship/mentor-profile"),
     adminGet<{ data: Topic[] }>("/mentorship/topics"),
     adminGet<{ data: NamedRef[] }>("/reference/languages"),
@@ -50,6 +51,8 @@ async function MentorProfileLoader() {
     adminGet<{ data: Material[]; meta: LibraryMeta }>("/mentorship/library"),
     adminGet<{ data: MentorshipModule[]; meta: ModulesMeta }>("/mentorship/modules"),
     adminGet<{ data: { invitations: ProgrammeInvitation[]; offers: ProgrammeOffer[] } }>("/mentorship/programme-mentoring"),
+    // M7.9b (T10): averages of mentees' private feedback, once enough have answered.
+    adminGet<{ data: FeedbackSummary }>("/mentorship/feedback-summary"),
   ]);
   if (state.status !== "ok" || topics.status !== "ok" || languages.status !== "ok" || industries.status !== "ok") {
     return (
@@ -71,6 +74,8 @@ async function MentorProfileLoader() {
           />
           {library.status === "ok" && <MentorLibrary initial={library.data.data} meta={library.data.meta} topics={topics.data.data} />}
           {modules.status === "ok" && <ModuleBuilder initial={modules.data.data} meta={modules.data.meta} />}
+          {summary.status === "ok" && <FeedbackSummaryCard summary={summary.data.data} />}
+          <MonitoringTransparency role="mentor" />
         </div>
       )}
       <MentorProfileEditor initial={state.data.data} topics={topics.data.data} languages={languages.data.data} industries={industries.data.data} />
