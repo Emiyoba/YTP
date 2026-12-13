@@ -8,6 +8,7 @@ use App\Modules\Mentorship\Http\Controllers\MentorProfileController as Profile;
 use App\Modules\Mentorship\Http\Controllers\MentorRequestController as MentorRequests;
 use App\Modules\Mentorship\Http\Controllers\MentorshipAccountController as Account;
 use App\Modules\Mentorship\Http\Controllers\MentorshipBlockController as Blocks;
+use App\Modules\Mentorship\Http\Controllers\MentorshipDashboardController as Dashboard;
 use App\Modules\Mentorship\Http\Controllers\MentorshipDiscoveryController as Discovery;
 use App\Modules\Mentorship\Http\Controllers\MentorshipLibraryController as Library;
 use App\Modules\Mentorship\Http\Controllers\MentorshipMessagesController as Messages;
@@ -470,6 +471,13 @@ Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanct
         Route::post('mentorships/{mentorship}/feedback', [Monitoring::class, 'endFeedback'])->whereUuid('mentorship')->name('feedback.end');
         Route::post('check-ins/{checkin}', [Monitoring::class, 'answerCheckin'])->whereUuid('checkin')->name('check-ins.answer');
     });
+});
+
+/*
+| M7.10 (D-205): the mentor's (`?as=mentor`, needs `mentorship.mentor`) and the mentee's dashboard.
+*/
+Route::prefix('mentorship')->name('api.v1.mentorship.')->middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
+    Route::get('dashboard', [Dashboard::class, 'show'])->name('dashboard');
 });
 
 Route::prefix('admin/mentorship/monitoring')->name('api.v1.admin.mentorship.monitoring.')

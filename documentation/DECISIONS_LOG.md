@@ -5238,3 +5238,38 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
    Compared with the fingerprint before, only the schema hashes, the migration count, the three settings rows and
    the one audit entry changed; the users hash is identical. The daily `ytp:mentorship-monitoring` round now runs
    against `ytp` at 07:30 Lusaka. The development screens listed in D-202 §5 work again. **M7.9 is complete.**
+
+### D-205 — M7.10 built: mentor and mentee dashboards, and the accessibility sweep (2026-12-14)
+**Date:** 2026-12-14 · **Status:** M7.10 plan approved and built under D-196; no migration, so no `ytp` gate
+1. **Plan:** `M7_10_PLAN.md` v1.0 with U1 to U8 as recommended (approved under D-196).
+2. **Scope:**
+   - **API:** `GET /mentorship/dashboard` (mentee) and `?as=mentor` (needs `mentorship.mentor`, else 403), from the
+     `Dashboard` service: the viewer's open mentorships (at most 100) with sessions held and missed, milestones
+     achieved of total, progress per active goal, open and overdue action items and the last activity date (from
+     `Inactivity::lastActivity`, timestamps only); milestones waiting for the viewer (mentee: marked done by the mentor,
+     H23; mentor: achieved by the mentee and not acknowledged); overdue milestones; the viewer's own open action items
+     (at most 20, with the total); sessions in the next 14 days (at most 10) with agenda counts; for mentors, the
+     number of requests and offers waiting; for mentees, materials shared in the last 30 days (at most 5, hidden ones
+     left out). It never reads private notes, reflections, messages, feedback, check-ins or meeting links (U7, H30).
+   - **Web:** "At a glance" (`MentorshipDashboard`) at the top of the Mentor workspace, `/app/mentorship` and the
+     Talent workspace's mentorship page, loaded by the server page (D-166); goal progress as `<progress>` bars with a
+     text label.
+   - **Accessibility (U8):** one spec checks every mentee, mentor and YTP staff mentorship screen with axe and for
+     44 px targets and no sideways scrolling at 390 px, and both dashboards at 1280 px. The organisation and
+     supporting-organisation screens keep their checks in the M7.3, M7.7a and M7.7b specs.
+3. **Own calls (under D-196, listed for the final M7 report):** open mentorships only; the limits in U5; the mentee
+   prompt "Add your questions so your mentor can prepare" when they have no agenda item yet; the dashboard sits above
+   the existing sections rather than on a new page.
+4. **Tests (evidence in `D:/Xampp/ytp-backups/evidence`):**
+   - **API:** `MentorshipDashboardTest` 2/2 (`m710-t5`). Full suite `m710-full`: 1135 passed and 3 failed, all in
+     `ClamAvScannerTest` because ClamAV had been stopped to save memory; with ClamAV started, that class passed
+     (`m710-clam`). Identity and fingerprints identical before and after every run.
+   - **Web:** 362 unit tests (`m710-web-unit.txt`); lint and typecheck clean; the build passes (`m710-web-build.txt`).
+   - **Browser (`ytp_e2e`):** `e2e/m7-10-dashboards.spec.ts` 4/4 (`m710-e2e-spec6`) after two setup fixes: the client
+     mentee cannot open the Talent workspace (that page renders the same content as `/app/mentorship`, which is
+     checked), and sessions inserted by the spec now get their participant rows as `Sessions::create` does. G7 with
+     `M7\.10:`: 41 passed and 1 failed (`m710-e2e-g7`; 3 serial M7.5b tests did not run): M7.5b's
+     `getByText("1 open action")` also matched the new dashboard line, so it is now exact; M7.5b with M7.10 then
+     passed 8/8 (`m710-e2e-g7-fix`). G1 with `M7\.10:`: **54/54** (`m710-e2e-g1`). Every run ended on `ytp`; the `ytp`
+     fingerprint is unchanged (`m710-after-g1-fp.txt`).
+5. **Accepted under D-196.** No migration, so nothing goes to `ytp`; the dashboards work on the development site now.

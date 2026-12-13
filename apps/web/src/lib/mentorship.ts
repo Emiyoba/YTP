@@ -1346,3 +1346,66 @@ export const MONITORING_COUNT_LABEL: Record<keyof MonitoringOverview["counts"], 
 };
 
 export type MonitoringSettings = { nudge_days: number; flag_days: number; checkin_days: number };
+
+/* M7.10 (D-205): the mentor's and the mentee's dashboard. */
+
+export type DashboardRelationship = {
+  id: string;
+  other: string;
+  status: "active" | "paused";
+  programme: string | null;
+  sessions_held: number;
+  sessions_missed: number;
+  milestones: { achieved: number; total: number; waiting: number; overdue: number };
+  goals: { id: string; title: string; achieved: number; total: number }[];
+  actions: { open: number; overdue: number };
+  last_activity_at: string | null;
+};
+
+export type DashboardMilestone = { id: string; mentorship_id: string; other: string; title: string; status: MilestoneStatus; due_on: string | null; marked_done_at: string | null };
+
+export type DashboardAction = { id: string; mentorship_id: string; other: string; title: string; due_on: string | null; overdue: boolean };
+
+export type DashboardSession = {
+  id: string;
+  title: string;
+  kind: "one_to_one" | "group" | "programme";
+  status: SessionStatus;
+  starts_at: string;
+  duration_minutes: number;
+  mentorship_id: string | null;
+  other: string | null;
+  agenda_items: number;
+  my_agenda_items: number;
+};
+
+export type DashboardMaterial = { id: string; mentorship_id: string; other: string; title: string; kind: "file" | "link"; shared_at: string };
+
+export type MentorshipDashboardData = {
+  as: "mentor" | "mentee";
+  relationships: DashboardRelationship[];
+  milestones_waiting: DashboardMilestone[];
+  milestones_overdue: DashboardMilestone[];
+  actions: { total: number; items: DashboardAction[] };
+  upcoming: DashboardSession[];
+  requests_waiting?: number;
+  materials?: DashboardMaterial[];
+};
+
+/** "3 of 5 milestones achieved", for a progress bar's text and accessible name. */
+export function milestoneProgressLabel(achieved: number, total: number): string {
+  if (total === 0) return "No milestones yet";
+  return `${achieved} of ${total} milestones achieved`;
+}
+
+/** "2 held, 1 missed". */
+export function sessionsHeldLabel(held: number, missed: number): string {
+  const h = `${held} ${held === 1 ? "session" : "sessions"} held`;
+  return missed > 0 ? `${h}, ${missed} missed` : h;
+}
+
+/** A date with no time (YYYY-MM-DD), shown as written, never shifted by a time zone. */
+export function plainDate(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
+}

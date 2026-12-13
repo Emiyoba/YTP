@@ -174,7 +174,8 @@ test.describe.serial("M7.5b: between sessions", () => {
     const y = await signedIn(browser, first);
     await y.setViewportSize(MOBILE);
     await y.goto("/app/mentorship");
-    await expect(y.getByText("1 open action")).toBeVisible();
+    // Exact: the M7.10 dashboard also says "1 open action item" in its summary line.
+    await expect(y.getByText("1 open action", { exact: true })).toBeVisible();
     await y.getByRole("link", { name: `Open mentorship with ${mentorName}` }).click();
     await y.getByRole("region", { name: "Action items" }).getByRole("checkbox", { name: new RegExp(action) }).click();
     await expect(y.getByText("Marked done.")).toBeVisible();

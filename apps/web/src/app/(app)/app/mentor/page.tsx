@@ -7,20 +7,21 @@ import { MentorAffiliations } from "@/components/mentorship/mentor-affiliations"
 import { MentorBookingSettings, type BookingSettings } from "@/components/mentorship/mentor-booking-settings";
 import { MentorProfileEditor } from "@/components/mentorship/mentor-profile-editor";
 import { MentorRequests } from "@/components/mentorship/mentor-requests";
+import { MentorshipDashboard } from "@/components/mentorship/mentorship-dashboard";
 import { MentorLibrary } from "@/components/mentorship/mentorship-library";
 import { ModuleBuilder } from "@/components/mentorship/mentorship-modules";
 import { FeedbackSummaryCard, MonitoringTransparency } from "@/components/mentorship/mentorship-monitoring";
 import { MentorProgrammes } from "@/components/mentorship/mentorship-programmes";
 import { GroupSessions } from "@/components/mentorship/mentorship-tools";
 import { adminGet } from "@/lib/auth/admin-data";
-import type { FeedbackSummary, LibraryMeta, Material, MentorProfileState, MentorshipModule, ModulesMeta, MentorRequest, MentorshipRow, MyAffiliation, NamedRef, ProgrammeInvitation, ProgrammeOffer, SessionRow, Topic } from "@/lib/mentorship";
+import type { FeedbackSummary, MentorshipDashboardData, LibraryMeta, Material, MentorProfileState, MentorshipModule, ModulesMeta, MentorRequest, MentorshipRow, MyAffiliation, NamedRef, ProgrammeInvitation, ProgrammeOffer, SessionRow, Topic } from "@/lib/mentorship";
 import { workspaceContent } from "@/lib/workspaces";
 
 const content = workspaceContent.mentor;
 
 export const metadata: Metadata = { title: content.title };
 
-/** The Mentor workspace (M7.2, M7.4, M7.5a, M7.5b, M7.6a, M7.6b, M7.7a): requests, programmes, mentees, group sessions, the library, modules, the mentor's own profile and booking settings. */
+/** The Mentor workspace (M7.2, M7.4, M7.5a, M7.5b, M7.6a, M7.6b, M7.7a, M7.10): the dashboard, requests, programmes, mentees, group sessions, the library, modules, the mentor's own profile and booking settings. */
 export default function MentorWorkspacePage() {
   return (
     <Suspense fallback={<WorkspaceLoading />}>
@@ -37,7 +38,7 @@ export default function MentorWorkspacePage() {
 }
 
 async function MentorProfileLoader() {
-  const [state, topics, languages, industries, affiliations, received, mentees, booking, zone, groups, library, modules, programmes, summary] = await Promise.all([
+  const [state, topics, languages, industries, affiliations, received, mentees, booking, zone, groups, library, modules, programmes, summary, dashboard] = await Promise.all([
     adminGet<{ data: MentorProfileState }>("/mentorship/mentor-profile"),
     adminGet<{ data: Topic[] }>("/mentorship/topics"),
     adminGet<{ data: NamedRef[] }>("/reference/languages"),
@@ -53,6 +54,8 @@ async function MentorProfileLoader() {
     adminGet<{ data: { invitations: ProgrammeInvitation[]; offers: ProgrammeOffer[] } }>("/mentorship/programme-mentoring"),
     // M7.9b (T10): averages of mentees' private feedback, once enough have answered.
     adminGet<{ data: FeedbackSummary }>("/mentorship/feedback-summary"),
+    // M7.10 (D-205): the mentor dashboard across all mentees.
+    adminGet<{ data: MentorshipDashboardData }>("/mentorship/dashboard?as=mentor"),
   ]);
   if (state.status !== "ok" || topics.status !== "ok" || languages.status !== "ok" || industries.status !== "ok") {
     return (
@@ -65,6 +68,7 @@ async function MentorProfileLoader() {
     <>
       {received.status === "ok" && mentees.status === "ok" && (
         <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-10 sm:px-6">
+          {dashboard.status === "ok" && <MentorshipDashboard data={dashboard.data.data} timeZone={zone.status === "ok" ? zone.data.data.time_zone : "Africa/Lusaka"} />}
           <MentorRequests initial={received.data.data} mentorships={mentees.data.data} capacity={mentees.data.capacity} />
           {programmes.status === "ok" && <MentorProgrammes initial={programmes.data.data} timeZone={zone.status === "ok" ? zone.data.data.time_zone : undefined} />}
           <GroupSessions
