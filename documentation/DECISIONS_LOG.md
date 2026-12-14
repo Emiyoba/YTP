@@ -5273,3 +5273,79 @@ Records how M4.8 implements `M4_8_PLAN.md` with the choices accepted in D-124, a
      passed 8/8 (`m710-e2e-g7-fix`). G1 with `M7\.10:`: **54/54** (`m710-e2e-g1`). Every run ended on `ytp`; the `ytp`
      fingerprint is unchanged (`m710-after-g1-fp.txt`).
 5. **Accepted under D-196.** No migration, so nothing goes to `ytp`; the dashboards work on the development site now.
+
+### D-206 — M7.11 built: security, regression and acceptance (2026-12-14)
+**Date:** 2026-12-14 · **Status:** M7.11 plan approved and built under D-196; no migration, so no `ytp` gate
+1. **Plan:** `M7_11_PLAN.md` v1.0 with V1 to V8 as recommended (approved under D-196). Its §4 maps every `M7_PLAN` §7
+   scenario to the tests that cover it.
+2. **New API tests** (no application code changed; no defects found):
+   - `M7SecurityTest` (V2, V3): all 222 M7 routes, read from the route table, refuse signed-out callers (401). A
+     signed-in outsider holding the mentor, youth and employer roles, in nobody's mentorship and no organisation's
+     member, gets 403 or 404 on every route with a real id, or exactly the answer an unknown id gets; never a success
+     outside the three public pages; never a server error; and no private text in any answer. After a full flow made
+     through the API, every text and JSON column of every table is scanned: the meeting link, message, private note,
+     unshared reflection, shared note and agenda text are stored only in their own table and column, and in no email.
+   - `MentorshipTimeZonesTest` (V4): a mentor in London and a mentee in Lusaka across the 28 March 2027 clock change;
+     free times follow the mentor's zone, the API answers in UTC, each person's booking notice and reminder show their
+     own local time, and the calendar file is in UTC.
+   - `M7ScenariosTest` (V5): a member removed from an organisation loses its mentorship library at once, including a
+     signed file link issued before the removal (it answers 404 for them and still opens for the owner); a mentor who
+     leaves an organisation keeps their own materials, both their direct and organisation mentorships, and their
+     mentees keep what was shared.
+3. **Regression (V6; evidence in `D:/Xampp/ytp-backups/evidence`):**
+   - **API:** new classes 3/3 (`m711-t3`), 1/1 (`m711-t6`), 2/2 (`m711-t7`); **full suite 1144/1144** (`m711-full`), with
+     ClamAV running. Identity and fingerprints identical before and after every run.
+   - **Web:** lint and typecheck clean; **362/362** unit tests; the production build passes (`m711-web-*.txt`).
+   - **Browser (`ytp_e2e`), all seven groups one at a time:** G1 18/18, G2 28/28, G3 19/19, G4 23/23, G5 31/31,
+     G6 7/7, G7 45/45: **171/171** (`m711-e2e-g1` to `m711-e2e-g7`). Every run ended on `ytp`; the `ytp` fingerprint is
+     unchanged (`m711-after-g7-fp.txt`). G3, G4 and G6 had not been run during M7 before.
+   - Group selection by title: G1 `M1 user journey|API security|Session header`; G2 `M2 Stage 1:|M2 Stage 2:|M2 Stage
+     3:|M2 Stage 4\.1:|M2 Stage 5:`; G3 `M2 Stage 6:|M2 Stage 7:|M2 Stage 8:`; G4 `M2 Checkpoint 4\.2:|Checkpoint 4\.3
+     P8:|M3 Stage 6:`; G5 `M3 Stage [1-578]:|M3\.9:|M3\.10:`; G6 `M4:|M4\.8:|M5a:`; G7 `M7\.`. Together they cover
+     every spec once.
+4. **Accepted under D-196.** No migration, so nothing goes to `ytp`.
+
+### D-207 — M7 (Mentorship) complete: final report for the product owner's acceptance (2026-12-14)
+**Date:** 2026-12-14 · **Status:** M7.1 to M7.11 complete; **awaiting the product owner's acceptance** (`M7_PLAN` §9
+item 13). D-196 ends with this report; further work needs a new approval.
+1. **Delivered:** M7.1 design and M7.2 to M7.11, with migrations `770100` to `770810` (13 files) on `ytp` through the
+   D-085 gates (batches 28 to 40; the last, `770810`, in D-204). M7.10 and M7.11 needed no migration.
+2. **`M7_PLAN` §9 acceptance:**
+
+   | # | Criterion | Where |
+   |---|---|---|
+   | 1 | Mentor profiles; a person can be mentor and mentee | M7.2 (D-147) |
+   | 2 | Mentor organisations with per-member permissions | M7.3 (D-152), M7.6b (D-175) |
+   | 3 | Supporting organisations only within §4.3 | M7.3, M7.7b (D-184); `ProgrammeDeliveryTest` |
+   | 4 | Discovery, requests, relationships; capacity under concurrency | M7.4 (D-157); `MentorshipConcurrencyTest` |
+   | 5 | Online sessions, rescheduling, cancellation; private links | M7.5a (D-162); `M7SecurityTest` |
+   | 6 | Secure materials, modules, libraries, assignment, progress | M7.6a (D-171), M7.6b (D-175) |
+   | 7 | Programmes created and run | M7.7a (D-180), M7.7b (D-184) |
+   | 8 | Reliable notifications with failures handled | M7.8a (D-190), M7.8b (D-194) |
+   | 9 | Interactive tools; milestones confirmed only by the mentee | M7.5b (D-166) |
+   | 10 | Monitoring at three levels, nudges, flags, check-ins, no private content | M7.7b, M7.9b (D-202), M7.10 (D-205) |
+   | 11 | Reporting, blocking, safeguarding, moderation, appeals | M7.4, M7.9a (D-199) |
+   | 12 | Privacy and permissions (D-077, §4.3); security and regression | M7.11 (D-206) |
+   | 13 | Documentation complete; owner's acceptance recorded | stage plans and this log; **acceptance pending** |
+
+3. **Own calls made under D-196, for the owner to confirm or change:**
+   - **M7.9a (D-199):** super administrators and YTP Administrators moderate but cannot read relationship content
+     (only the Mentorship Safeguarding Officer can); reinstating an ended or suspended mentorship does not bring back
+     material shares withdrawn when it ended; a report about a message, session or material share links to its
+     mentorship, so safeguarding reading is available while the report is open.
+   - **M7.9b (D-202):** session feedback for one-to-one sessions only, within 14 days; end feedback for completed or
+     cancelled mentorships (not those ended by moderation), within 30 days; ending, pausing or suspending a mentorship
+     closes its open check-in and clears its inactivity row; flags are shown on screens with no email (the nudge
+     emails both people); the mentor's summary route is `GET /mentorship/feedback-summary`.
+   - **M7.10 (D-205):** dashboards show open mentorships only, with the U5 limits; the mentee prompt "Add your
+     questions so your mentor can prepare"; the dashboard sits above the existing sections rather than on a new page.
+   - **M7.11 (D-206):** none beyond V1 to V8.
+4. **Known limitations and open items:**
+   - **[Legal], not decided:** copyright complaint and counter-notice wording (T9); the lawful-basis wording for
+     monitoring (T16); and the `M7_PLAN` §11 questions (minors and the age self-declaration, the lawful basis for
+     safeguarding records and for sharing a talent profile, retention periods, terms for mentors, mentees and
+     organisations).
+   - The development machine cannot run the whole browser suite at once (D-093); the groups are run one at a time.
+     ClamAV must be running for M7.6a and for `ClamAvScannerTest`.
+   - `TEST_SELECTION_PROPOSAL.md` (2026-12-09) remains an unapproved proposal and is not part of M7.
+   - M6 stays deferred (D-144).
