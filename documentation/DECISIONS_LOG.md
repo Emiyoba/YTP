@@ -5378,3 +5378,33 @@ item 13). D-196 ends with this report; further work needs a new approval.
 3. **No roadmap change.** Each small build and each milestone still needs its own approved plan; the legal, tax and
    accounting questions in §11 of the plan stay open. The customer-concentration share (W16) and all prices (W17)
    are still to be set by the owner.
+
+### D-210 — M8 plan (Learning Centre) approved (product owner, 2026-12-14)
+**Date:** 2026-12-14 · **Status:** Accepted (product owner)
+1. The product owner wrote "i accept the changes" after reviewing `documentation/M8_PLAN.md` v0.1, drafted from the
+   owner's M8 brief of 2026-12-14 and a read-only readiness inspection. It is approved as **v1.0** with **X1 to X30 as
+   recommended**. Roadmap scope is unchanged (courses, resources, progress, certificates).
+2. **Stages:** M8.1 detailed design (approval before any code); M8.2 providers, roles and categories; M8.3 course
+   authoring; M8.4 review, publishing and versions; M8.5 Learning Centre and catalogue; M8.6 enrolment, learning and
+   progress; M8.7 quizzes; M8.8 certificates and verification; M8.9 cohorts and sponsored learning; M8.10 notices,
+   administration and moderation; M8.11 security, regression and acceptance; M8.12 commercial integration design only,
+   gated by M4/M5b and the owner's approval.
+3. **Decisions that change earlier positions:**
+   - **X3 settles founding principles §6.11:** courses come from verified organisations with a learning mode and
+     per-member learning keys, and from individual trainers holding the Training Partner role (D-030), which stays an
+     individual course-provider role rather than becoming an organisation type. Miotech is an ordinary provider.
+   - **X5:** a new staff role, Learning Reviewer (`learning.review`); a reviewer never reviews their own or their own
+     organisation's course.
+   - **X16:** a "Certificate of completion" only for courses with a passed final quiz; otherwise a "Record of
+     completion"; neither is presented as an accreditation, licence or qualification.
+   - **X20:** a learner may add a YTP-issued certificate to their talent profile as a verifiable certification; this
+     changes D-051 (certifications always self-declared) **for this source only**, in the M8.8 stage plan.
+   - **X22:** providers' instructors and cohort managers see learners' first names and progress for their own courses
+     and cohorts only; sponsors and reporters see counts only, with small numbers suppressed until the founding
+     principles §6.8 threshold is decided. YTP had no suppression rule (M7.7b shows exact counts); whether M7.7b adopts
+     the M8 rule is a later owner decision.
+4. **Size:** the brief's 20 weeks (18 to 24) for three part-time contributors, re-estimated after M8.1.
+5. **Open:** the legal questions in §11 of the plan (copyright process, certificate wording, the lawful basis for
+   sharing learner data with providers, retention, provider terms, embedded-video cookies, minors). No migration or
+   code before the M8.1 design is approved; migrations are numbered `8001xx` onwards and reach `ytp` only through the
+   D-085 gates.
