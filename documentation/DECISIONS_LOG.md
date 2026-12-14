@@ -5359,3 +5359,22 @@ item 13). D-196 ends with this report; further work needs a new approval.
    [Legal] questions (T9, T16 and `M7_PLAN` §11) still need legal or data-protection advice before they are decided.
 3. The standing approval D-196 has ended. Nothing beyond M7 starts until the product owner approves it; the next
    milestone needs its own plan and approval.
+
+### D-209 — Revenue model and pricing strategy approved (product owner, 2026-12-14)
+**Date:** 2026-12-14 · **Status:** Accepted (product owner)
+1. The product owner wrote "I approve the revenue plan". `documentation/REVENUE_MODEL_PLAN.md` is approved as
+   **v1.0** with **W1 to W19 as recommended** (v0.2 content, drafted 2026-12-14 from the owner's brief and revised at
+   the owner's request).
+2. **Key decisions:** institutions first, employers second, individuals voluntary (W1); institutional pricing as a
+   base fee plus payments for verified results (W2, W3: a placement counts only when the employer marks `selected`
+   and the participant confirms they started; funders see counts only); a free employer tier, verification never
+   charged (W4); employer pay-per-use first, subscriptions later (W5); organisation credit balances (W6); free core
+   learning (W8); learning hosts partners' content first, own paid courses only on demand, trainer revenue sharing
+   later (W9, W10); individuals pay per use in credits, mostly sponsored, never "pay to be seen" (W11 to W13); no paid
+   mentorship (W14); marketplace, advertising, insights and licensing parked (W15); a customer-concentration limit
+   set by the owner (W16); no prices in the plan (W17); money and invoices outside YTP until tax invoicing is settled
+   (W18); groundwork now, the four small builds (verified outcomes, organisation credits, a first credit-spending
+   feature, featured postings) planned with or just before M8, M5b once a real payment provider is chosen (W19).
+3. **No roadmap change.** Each small build and each milestone still needs its own approved plan; the legal, tax and
+   accounting questions in §11 of the plan stay open. The customer-concentration share (W16) and all prices (W17)
+   are still to be set by the owner.
