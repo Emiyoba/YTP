@@ -5479,3 +5479,24 @@ item 13). D-196 ends with this report; further work needs a new approval.
    stopped because the web container timed out fetching it; it recovered on restart. The dev-only Next.js "instant UI"
    message about `requireUser` redirects in the header and Talent layout comes from code paths U2 did not change.
 7. **Next:** U4 (Talent overview with real counts) under D-211. U5 to U8 still need approval.
+
+### D-214 — M8.1 design accepted, Z1 to Z10, M8.2 plan approved (product owner, 2026-12-14)
+**Date:** 2026-12-14 · **Status:** Accepted (product owner)
+1. The product owner reviewed `documentation/M8_1_DESIGN.md` v0.1 and wrote "I approve and commit the
+   recommendations". It is accepted as **v1.0**: the rules, the permissions, the learning keys, the access matrix,
+   the states, the data model, the API outline, the certificate rules and the test plan.
+2. **Z1 to Z10 as recommended:**
+   - **Z1:** a QR code on certificates through `chillerlan/php-qrcode` (MIT, SVG output). This is the one approved
+     exception to "no new dependencies"; it is added in M8.8, when it is first used.
+   - **Z2:** only the new Learning Reviewer role reviews courses.
+   - **Z3:** counts below 5 show as "fewer than 5" in M8 only; M7.7b keeps exact counts until the owner decides.
+   - **Z4:** YouTube (privacy-enhanced) and Vimeo at launch; staff may add hosts.
+   - **Z5:** no embedded video players in M8.
+   - **Z6:** a trainer's provider record is approved once they hold the Training Partner role.
+   - **Z7:** a seeded category list, maintained by staff.
+   - **Z8:** PostgreSQL full-text search for the catalogue.
+   - **Z9:** certificate references are `YTP-` plus 16 random characters.
+   - **Z10:** one G8 browser group, split into G8a and G8b past 20 tests.
+3. **Approved: the M8.2 detailed plan** (design §11: providers, roles and categories, migration `800100`).
+   - The owner asked to discuss the UI track before M8.2 is built, so building waits for that.
+4. The re-estimate is about 15 to 18 weeks for M8.2 to M8.11 (design §12).
