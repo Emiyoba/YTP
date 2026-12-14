@@ -9,6 +9,8 @@
   --color-brand-navy-700: var(--brand-navy-700);
   --color-brand-blue: var(--brand-blue);
   --color-brand-sky: var(--brand-sky);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-gold-soft: var(--brand-gold-soft);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -58,6 +60,9 @@
   --brand-navy-700: oklch(0.31 0.1 260);
   --brand-blue: oklch(0.53 0.19 257);
   --brand-sky: oklch(0.82 0.09 235);
+  /* Gold from the YTP mark (#f8a800): accents, highlights and progress only, never body text on white (D-211, Y3). */
+  --brand-gold: #f8a800;
+  --brand-gold-soft: #fff4d6;
 
   --background: oklch(1 0 0);
   --foreground: oklch(0.2 0.03 262);

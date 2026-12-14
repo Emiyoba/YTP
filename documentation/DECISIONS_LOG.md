@@ -5408,3 +5408,33 @@ item 13). D-196 ends with this report; further work needs a new approval.
    sharing learner data with providers, retention, provider terms, embedded-video cookies, minors). No migration or
    code before the M8.1 design is approved; migrations are numbered `8001xx` onwards and reach `ytp` only through the
    D-085 gates.
+
+### D-211 — UI modernisation track approved (product owner, 2026-12-14)
+**Date:** 2026-12-14 · **Status:** Accepted (product owner)
+1. The product owner asked for the YTP logo and a modern interface, kept separate from M8's backend work. A read-only
+   UI audit (32 screenshots at 1,280 px and 390 px, taken as the demo accounts, plus a code review) was presented.
+   The owner replied: "for logo use just [the mark] the words will apear as you write them and yes to the remaining".
+2. Approved: `documentation/UI_MODERNISATION_PLAN.md` v1.0 with decisions **Y1 to Y10**.
+   - The name stays "Youth Talent Portal".
+   - The logo is the mark only, with the name written as text.
+   - A gold accent is added, never for body text.
+   - The changes are visual only: no API, database or migration changes, and no new npm dependencies.
+   - **U1, U2 and U4** (with the U3 parts they need) may be built. U5 to U8 each need approval after U4.
+3. The track runs alongside M8. The new app shell lands before M8.5.
+
+### D-212 — UI step U1 (brand foundation) built (2026-12-14)
+**Date:** 2026-12-14 · **Status:** Built under D-211
+1. **The mark** is the owner's transparent PNG, cropped to its content and padded to a square:
+   `apps/web/public/brand/ytp-mark.png` (512 px) and `ytp-mark-128.png`.
+   - The app icons are generated from it: `src/app/icon.png` (192 px), `apple-icon.png` (180 px on white) and
+     `favicon.ico` (16, 32 and 48 px).
+   - The generating script stays outside the repository, as the D-116 scripts do.
+2. **The logo.** `components/site/logo.tsx` shows the mark on a white rounded tile, then "Youth Talent Portal" and
+   "Powered by Miotech" as text (in gold on navy). The image is decorative, so the link's accessible name is unchanged.
+3. **The gold token.** `--brand-gold` is #f8a800, sampled from the star, with `--brand-gold-soft` #fff4d6.
+4. **Checks.**
+   - Lint and typecheck pass; Vitest 362 of 362 pass.
+   - Browser tests: G1 plus "M2 Stage 1:", 25 of 25 pass, through the isolated runner.
+   - Before and after screenshots were taken at 1,280 px and 390 px.
+5. **Dev server.** The Docker web server did not pick up the CSS change until its Turbopack cache was cleared. Only
+   the cache was cleared; no data was touched.
