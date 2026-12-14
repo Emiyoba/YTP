@@ -100,8 +100,8 @@ test.describe.serial("M2 Stage 8: registry governance", () => {
 
   test("a verification officer gives a reason, finds the young person and opens the profile and a document, keyboard only", async ({ browser }) => {
     const page = await signedIn(browser, verifier, /\/app\/admin$/);
-    await expect(page.getByRole("link", { name: /Talent registry/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Registry access log/ })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Administration tools" }).getByRole("link", { name: /Talent registry/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Administration tools" }).getByRole("link", { name: /Registry access log/ })).toHaveCount(0);
     await page.goto("/app/admin/registry");
     await expect(page.getByRole("heading", { name: "Talent registry" })).toBeVisible();
     await page.waitForLoadState("networkidle");
@@ -183,8 +183,8 @@ test.describe.serial("M2 Stage 8: registry governance", () => {
 
   test("the super administrator sees the access log with the staff account; viewing it is recorded", async ({ browser }) => {
     const page = await signedIn(browser, admin, /\/app\/admin$/);
-    await expect(page.getByRole("link", { name: /Registry access log/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Talent registry/ })).toHaveCount(0); // sees the log, cannot search
+    await expect(page.getByRole("region", { name: "Administration tools" }).getByRole("link", { name: /Registry access log/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Administration tools" }).getByRole("link", { name: /Talent registry/ })).toHaveCount(0); // sees the log, cannot search
     await page.goto("/app/admin/registry/access-log");
     const table = page.getByRole("table", { name: "Registry access log, newest first" });
     await expect(table.getByText(verifier.email).first()).toBeVisible();

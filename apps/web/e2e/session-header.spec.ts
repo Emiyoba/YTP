@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { login, registerVerifiedUser } from "./support";
+import { login, logout, registerVerifiedUser } from "./support";
 
 /**
  * The signed-in state shows everywhere and changes cleanly (owner's report, 2026-12-03): public
@@ -38,7 +38,7 @@ test.describe.serial("Session header", () => {
     await login(page, user.email, user.password);
     await expect(page).toHaveURL(/\/app\/talent$/);
 
-    await page.getByRole("banner").getByRole("button", { name: "Log out" }).click();
+    await logout(page);
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("button", { name: "Log in" })).toBeEnabled();
     await expect(page.getByRole("banner").getByRole("link", { name: "Log in" })).toBeVisible();
@@ -48,11 +48,11 @@ test.describe.serial("Session header", () => {
     await page.getByLabel("Password").fill(user.password);
     await page.getByRole("button", { name: "Log in" }).click();
     await expect(page).toHaveURL(/\/app\/talent$/);
-    await expect(page.getByRole("banner").getByRole("button", { name: "Log out" })).toBeEnabled();
+    await expect(page.getByRole("banner").getByRole("button", { name: /^Account, / })).toBeEnabled();
     await page.goto("/opportunities");
     await expect(page.getByRole("banner").getByRole("link", { name: "My workspace" })).toBeVisible();
 
-    await page.getByRole("banner").getByRole("button", { name: "Log out" }).click();
+    await logout(page);
     await expect(page).toHaveURL(/\/login$/);
     await page.goto("/opportunities");
     await expect(page.getByRole("banner").getByRole("link", { name: "Log in" })).toBeVisible();

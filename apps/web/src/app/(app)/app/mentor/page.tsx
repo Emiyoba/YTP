@@ -69,27 +69,31 @@ async function MentorProfileLoader() {
       {received.status === "ok" && mentees.status === "ok" && (
         <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-10 sm:px-6">
           {dashboard.status === "ok" && <MentorshipDashboard data={dashboard.data.data} timeZone={zone.status === "ok" ? zone.data.data.time_zone : "Africa/Lusaka"} />}
-          <MentorRequests initial={received.data.data} mentorships={mentees.data.data} capacity={mentees.data.capacity} />
-          {programmes.status === "ok" && <MentorProgrammes initial={programmes.data.data} timeZone={zone.status === "ok" ? zone.data.data.time_zone : undefined} />}
-          <GroupSessions
-            timeZone={zone.status === "ok" ? zone.data.data.time_zone : "Africa/Lusaka"}
-            mentees={mentees.data.data.filter((m) => m.role === "mentor" && m.status === "active")}
-            initial={groups.status === "ok" ? groups.data.data : []}
-          />
-          {library.status === "ok" && <MentorLibrary initial={library.data.data} meta={library.data.meta} topics={topics.data.data} />}
-          {modules.status === "ok" && <ModuleBuilder initial={modules.data.data} meta={modules.data.meta} />}
-          {summary.status === "ok" && <FeedbackSummaryCard summary={summary.data.data} />}
-          <MonitoringTransparency role="mentor" />
+          <div id="mentor-requests"><MentorRequests initial={received.data.data} mentorships={mentees.data.data} capacity={mentees.data.capacity} /></div>
+          {programmes.status === "ok" && <div id="mentor-programmes"><MentorProgrammes initial={programmes.data.data} timeZone={zone.status === "ok" ? zone.data.data.time_zone : undefined} /></div>}
+          <div id="mentor-group-sessions">
+            <GroupSessions
+              timeZone={zone.status === "ok" ? zone.data.data.time_zone : "Africa/Lusaka"}
+              mentees={mentees.data.data.filter((m) => m.role === "mentor" && m.status === "active")}
+              initial={groups.status === "ok" ? groups.data.data : []}
+            />
+          </div>
+          {library.status === "ok" && <div id="mentor-library"><MentorLibrary initial={library.data.data} meta={library.data.meta} topics={topics.data.data} /></div>}
+          {modules.status === "ok" && <div id="mentor-modules"><ModuleBuilder initial={modules.data.data} meta={modules.data.meta} /></div>}
+          <div id="mentor-feedback" className="space-y-6">
+            {summary.status === "ok" && <FeedbackSummaryCard summary={summary.data.data} />}
+            <MonitoringTransparency role="mentor" />
+          </div>
         </div>
       )}
-      <MentorProfileEditor initial={state.data.data} topics={topics.data.data} languages={languages.data.data} industries={industries.data.data} />
+      <div id="mentor-profile"><MentorProfileEditor initial={state.data.data} topics={topics.data.data} languages={languages.data.data} industries={industries.data.data} /></div>
       {booking.status === "ok" && (
-        <div className="mx-auto w-full max-w-3xl px-4 pb-6 sm:px-6">
+        <div id="mentor-booking" className="mx-auto w-full max-w-3xl px-4 pb-6 sm:px-6">
           <MentorBookingSettings initial={booking.data.data} />
         </div>
       )}
       {affiliations.status === "ok" && (
-        <div className="mx-auto w-full max-w-3xl px-4 pb-10 sm:px-6">
+        <div id="mentor-organisations" className="mx-auto w-full max-w-3xl px-4 pb-10 sm:px-6">
           <MentorAffiliations initial={affiliations.data.data} limit={affiliations.data.limits.per_mentor} />
         </div>
       )}

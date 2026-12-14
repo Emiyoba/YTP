@@ -146,7 +146,7 @@ test.describe.serial("M4: credits and payments", () => {
     test.setTimeout(180_000);
     const a = await signedIn(browser, officerA, /\/app\//);
     await a.goto("/app/admin");
-    await a.getByRole("link", { name: /Finance/ }).first().click();
+    await a.getByRole("region", { name: "Administration tools" }).getByRole("link", { name: /Finance/ }).click();
     await expect(a.getByRole("heading", { name: "Finance", level: 1 })).toBeVisible();
     await a.getByLabel("Reference, email or name").fill(youth.email);
     await a.getByRole("button", { name: "Search" }).click();

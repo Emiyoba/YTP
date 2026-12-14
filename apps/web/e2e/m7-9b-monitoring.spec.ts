@@ -177,7 +177,7 @@ test.describe.serial("M7.9b: feedback, check-ins and monitoring", () => {
     const page = await signedIn(browser, staff);
     await page.setViewportSize(MOBILE);
     await page.goto("/app/admin");
-    await page.getByRole("link", { name: /Mentorship monitoring/ }).click();
+    await page.getByRole("region", { name: "Administration tools" }).getByRole("link", { name: /Mentorship monitoring/ }).click();
     await expect(page.getByRole("heading", { name: "Mentorship monitoring", level: 1 })).toBeVisible();
     const alert = page.getByRole("article", { name: `Check-in alert from ${menteeName}` });
     await expect(alert.getByText(`We keep missing sessions ${stamp}`)).toBeVisible();

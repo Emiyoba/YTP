@@ -89,7 +89,7 @@ test.describe.serial("Checkpoint 4.3 P8: moderation journey", () => {
   test("a moderator restricts the exact wording through the moderation screens", async ({ browser }) => {
     const page = await signedIn(browser, loadState().admin, /\/app\/admin$/);
     await page.setViewportSize(DESKTOP);
-    await page.getByRole("link", { name: /Content moderation/ }).click();
+    await page.getByRole("region", { name: "Administration tools" }).getByRole("link", { name: /Content moderation/ }).click();
     await expect(page).toHaveURL(/\/app\/admin\/moderation$/);
     await expectNoSeriousA11yIssues(page, "Moderation: restrictions");
 

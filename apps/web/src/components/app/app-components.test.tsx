@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AdminRole, AdminUser } from "@/lib/auth/types";
@@ -16,6 +16,7 @@ vi.mock("@/lib/navigation", () => ({ goTo: (...a: unknown[]) => goTo(...a) }));
 
 const { ApiError } = await import("@/lib/api-client");
 const { WorkspaceSwitcher } = await import("./workspace-switcher");
+const { AccountMenu, initials } = await import("./account-menu");
 const { AdminUserActions } = await import("./admin-user-actions");
 const { AccessDenied, PlannedFeatures } = await import("./workspace-shell");
 
@@ -26,9 +27,10 @@ function rejectWith(error: unknown) {
 describe("WorkspaceSwitcher", () => {
   beforeEach(() => {
     put.mockReset().mockResolvedValue({});
+    goTo.mockReset();
   });
 
-  it("lists only the workspaces the API granted, with the current one selected", () => {
+  it("lists only the workspaces the API granted, as a menu with the current one checked", async () => {
     navigation.pathname = "/app/mentor";
     render(
       <WorkspaceSwitcher
@@ -38,9 +40,13 @@ describe("WorkspaceSwitcher", () => {
         ]}
       />,
     );
-    const select = screen.getByRole("combobox", { name: "Switch workspace" }) as HTMLSelectElement;
-    expect([...select.options].map((o) => o.value)).toEqual(["talent", "mentor"]);
-    expect(select.value).toBe("mentor");
+    const trigger = screen.getByRole("button", { name: "Switch workspace, now Mentor" });
+    fireEvent.click(trigger);
+    const menu = await screen.findByRole("menu");
+    const items = within(menu).getAllByRole("menuitemradio");
+    expect(items.map((i) => i.textContent)).toEqual(["Talent", "Mentor"]);
+    expect(within(menu).getByRole("menuitemradio", { name: "Mentor" })).toHaveAttribute("aria-checked", "true");
+    expect(within(menu).getByRole("menuitemradio", { name: "Talent" })).toHaveAttribute("aria-checked", "false");
   });
 
   it("remembers the choice server-side, then navigates", async () => {
@@ -53,16 +59,64 @@ describe("WorkspaceSwitcher", () => {
         ]}
       />,
     );
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "client" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Switch workspace/ }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Client" }));
 
     await waitFor(() => expect(goTo).toHaveBeenCalledWith("/app/client"));
     expect(put).toHaveBeenCalledWith("/me/workspace", { workspace: "client" });
   });
 
+  it("does nothing when the current workspace is chosen again", async () => {
+    navigation.pathname = "/app/talent";
+    render(
+      <WorkspaceSwitcher
+        workspaces={[
+          { slug: "talent", name: "Talent" },
+          { slug: "client", name: "Client" },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Switch workspace/ }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Talent" }));
+    expect(put).not.toHaveBeenCalled();
+    expect(goTo).not.toHaveBeenCalled();
+  });
+
   it("shows a plain label when there is only one workspace", () => {
     render(<WorkspaceSwitcher workspaces={[{ slug: "talent", name: "Talent" }]} />);
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Switch workspace/ })).not.toBeInTheDocument();
     expect(screen.getByText("Talent")).toBeInTheDocument();
+  });
+});
+
+describe("AccountMenu", () => {
+  const user = { first_name: "Chanda", last_name: "Mwale", full_name: "Chanda Mwale", email: "chanda@example.org" };
+
+  beforeEach(() => {
+    post.mockReset().mockResolvedValue({});
+  });
+
+  it("draws initials from the name", () => {
+    expect(initials(user)).toBe("CM");
+    expect(initials({ first_name: " ", last_name: "", full_name: "zed" })).toBe("Z");
+  });
+
+  it("shows who is signed in, the account page, mentorship and Log out", async () => {
+    render(<AccountMenu user={user} />);
+    fireEvent.click(screen.getByRole("button", { name: "Account, Chanda Mwale" }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByText("chanda@example.org")).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Account" })).toHaveAttribute("href", "/app/account");
+    expect(within(menu).getByRole("menuitem", { name: "Mentorship" })).toHaveAttribute("href", "/app/mentorship");
+    expect(within(menu).getByRole("menuitem", { name: "Log out" })).toBeInTheDocument();
+  });
+
+  it("logs out through the API, then leaves the app", async () => {
+    render(<AccountMenu user={user} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Account, / }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Log out" }));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/login"));
+    expect(post).toHaveBeenCalledWith("/auth/logout");
   });
 });
 

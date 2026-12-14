@@ -87,7 +87,22 @@ export async function registerVerifiedUser(
   return user;
 }
 
+/** Opens the signed-in header's account menu (U2), which holds Account, Mentorship and Log out. */
+export async function openAccountMenu(page: Page) {
+  await page.getByRole("banner").getByRole("button", { name: /^Account, / }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+}
+
+/** Logs out from the app header's account menu, or from the public header's Log out button. */
 export async function logout(page: Page) {
-  await page.getByRole("button", { name: "Log out" }).click();
+  const banner = page.getByRole("banner");
+  const menu = banner.getByRole("button", { name: /^Account, / });
+  await expect(menu.or(banner.getByRole("button", { name: "Log out" })).first()).toBeVisible();
+  if (await menu.isVisible()) {
+    await openAccountMenu(page);
+    await page.getByRole("menuitem", { name: "Log out" }).click();
+  } else {
+    await banner.getByRole("button", { name: "Log out" }).click();
+  }
   await expect(page).toHaveURL(/\/login$/);
 }

@@ -142,6 +142,10 @@
   html {
     @apply font-sans;
   }
+  /* A sidebar link to a place on the page (U2) lands below the sticky 64 px header. */
+  [id] {
+    scroll-margin-top: 5rem;
+  }
 }
 /*
  * Touch targets (M2 Stage 8, D-087, D-098): on phone-width screens every button and form control in the

@@ -261,7 +261,7 @@ test.describe.serial("M7.5a: agreement, milestones and sessions", () => {
     const su = await signedIn(browser, loadState().admin);
     await su.setViewportSize(MOBILE);
     await su.goto("/app/admin");
-    await su.getByRole("link", { name: /Meeting services/ }).click();
+    await su.getByRole("region", { name: "Administration tools" }).getByRole("link", { name: /Meeting services/ }).click();
     await expect(su).toHaveURL(/\/app\/admin\/mentorship\/meeting-providers$/);
     const list = su.getByRole("list", { name: "Meeting services" });
     await expect(list).toContainText("Google Meet");

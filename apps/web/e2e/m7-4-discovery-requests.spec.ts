@@ -5,7 +5,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { API, artisan, loadState, login, registerVerifiedUser } from "./support";
+import { API, artisan, loadState, login, openAccountMenu, registerVerifiedUser } from "./support";
 
 /**
  * M7.4 acceptance in the browser (M7_4_PLAN §4.5, D-156), on the isolated database. A young person
@@ -121,8 +121,9 @@ test.describe.serial("M7.4: discovery and requests", () => {
     test.setTimeout(180_000);
     const y = await signedIn(browser, mentee);
     await y.setViewportSize(MOBILE);
-    // On a phone, mentorship is reached from the account page (the header link shows from 640 px).
-    await y.getByRole("navigation", { name: "Account" }).getByRole("link", { name: "Account" }).click();
+    // On a phone, mentorship is reached from the account page, opened from the account menu (U2).
+    await openAccountMenu(y);
+    await y.getByRole("menuitem", { name: "Account" }).click();
     await y.getByRole("link", { name: "Go to mentorship" }).click();
     await expect(y).toHaveURL(/\/app\/mentorship$/);
     const declaration = y.getByRole("form", { name: "Confirm your age" });

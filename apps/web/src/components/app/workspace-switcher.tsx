@@ -1,29 +1,40 @@
 "use client";
 
+import { ChevronDownIcon, LayoutGridIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { api } from "@/lib/api-client";
 import { workspacePaths } from "@/lib/auth/routing";
 import type { SessionUser, WorkspaceSlug } from "@/lib/auth/types";
 import { goTo } from "@/lib/navigation";
 
 /**
- * Lists only the workspaces the API says this user may open. Switching is
+ * Lists only the workspaces the API says this user may open, as a menu (U2). Switching is
  * remembered server-side (PUT /me/workspace), which also re-checks access.
  */
 export function WorkspaceSwitcher({ workspaces }: { workspaces: SessionUser["workspaces"] }) {
   const pathname = usePathname() ?? "";
   const [pending, setPending] = useState(false);
 
-  const current = workspaces.find((w) => pathname.startsWith(workspacePaths[w.slug]))?.slug ?? "";
+  const current = workspaces.find((w) => pathname.startsWith(workspacePaths[w.slug]));
 
   if (workspaces.length === 0) return null;
   if (workspaces.length === 1) {
-    return <span className="text-sm text-white/80">{workspaces[0].name}</span>;
+    return <span className="hidden text-sm text-white/80 sm:inline">{workspaces[0].name}</span>;
   }
 
   async function onChange(slug: WorkspaceSlug) {
+    if (slug === current?.slug) return;
     setPending(true);
     try {
       await api.put("/me/workspace", { workspace: slug });
@@ -34,22 +45,28 @@ export function WorkspaceSwitcher({ workspaces }: { workspaces: SessionUser["wor
   }
 
   return (
-    <label className="flex items-center gap-2 text-sm text-white/80">
-      <span className="hidden sm:inline">Workspace</span>
-      <select
-        aria-label="Switch workspace"
-        value={current}
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={current ? `Switch workspace, now ${current.name}` : "Switch workspace"}
         disabled={pending}
-        onChange={(e) => onChange(e.target.value as WorkspaceSlug)}
-        className="h-9 rounded-md border border-white/20 bg-brand-navy-700 px-2 text-white"
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-3 text-sm text-white transition-colors hover:bg-white/10 disabled:opacity-60 data-popup-open:bg-white/10"
       >
-        {current === "" && <option value="">Choose…</option>}
-        {workspaces.map((w) => (
-          <option key={w.slug} value={w.slug}>
-            {w.name}
-          </option>
-        ))}
-      </select>
-    </label>
+        <LayoutGridIcon aria-hidden="true" className="size-4 text-brand-gold" />
+        <span className="max-sm:sr-only">{current?.name ?? "Workspace"}</span>
+        <ChevronDownIcon aria-hidden="true" className="size-4 text-white/70" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={current?.slug ?? ""} onValueChange={(slug: WorkspaceSlug) => onChange(slug)}>
+            {workspaces.map((w) => (
+              <DropdownMenuRadioItem key={w.slug} value={w.slug}>
+                {w.name}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

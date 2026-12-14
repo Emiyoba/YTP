@@ -1,11 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { WorkspaceSidebar } from "@/components/app/workspace-sidebar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { canAccessWorkspace } from "@/lib/auth/routing";
-import { requireUser } from "@/lib/auth/session";
+import { getSession, requireUser } from "@/lib/auth/session";
 import type { SessionUser, WorkspaceSlug } from "@/lib/auth/types";
+import type { NavItem } from "@/lib/workspace-nav";
 
 /** Shown when a signed-in user opens a workspace they have no role for. */
 export function AccessDenied({ what = "this workspace" }: { what?: string }) {
@@ -77,4 +79,33 @@ export function PlannedFeatures({ items }: { items: { title: string; description
 
 export function WorkspaceLoading() {
   return <p className="mx-auto w-full max-w-6xl px-4 py-10 text-muted-foreground sm:px-6">Loading your workspace…</p>;
+}
+
+/**
+ * The workspace frame (U2): the sidebar and phone menu beside the page, for people who have this
+ * workspace. It never decides access: without the workspace (or signed out) the page renders alone
+ * and shows its own "Access denied" or sign-in redirect, exactly as before. Must be rendered inside
+ * <Suspense>.
+ */
+export async function WorkspaceFrame({
+  workspace,
+  label,
+  items,
+  children,
+}: {
+  workspace: WorkspaceSlug;
+  label: string;
+  items: (user: SessionUser) => readonly NavItem[];
+  children: ReactNode;
+}) {
+  const session = await getSession();
+  const user = session.status === "authenticated" && session.user.email_verified ? session.user : null;
+  if (!user || !canAccessWorkspace(user, workspace)) return <>{children}</>;
+
+  return (
+    <div className="flex flex-1 flex-col lg:flex-row">
+      <WorkspaceSidebar label={label} items={items(user)} />
+      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+    </div>
+  );
 }

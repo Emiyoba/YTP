@@ -53,9 +53,9 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     await expect(nav.getByRole("link", { name: /Overview/ })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByText("Coming soon")).toHaveCount(2); // My Talent Profile opened in Stage 2, My CVs in Stage 7, Jobs & Internships in M3.4, Mentorship in M7.4
 
-    // Header and branding unchanged.
+    // Header and branding.
     await expect(page.getByRole("banner").getByRole("link", { name: /Youth Talent Portal/ })).toBeVisible();
-    await expect(page.getByRole("banner").getByRole("button", { name: "Log out" })).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("button", { name: /^Account, / })).toBeVisible(); // holds Log out since U2
     await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
     await page.screenshot({ path: path.join(EVIDENCE, "1-desktop-overview.png"), fullPage: true });
   });
@@ -162,10 +162,11 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     }
     await page.screenshot({ path: path.join(EVIDENCE, "6-client-access-denied.png") });
 
-    // Other workspaces are unchanged: the client dashboard has no sidebar.
+    // Every workspace has its own sidebar since U2 (D-211); the client never sees the Talent one.
     await page.goto("/app/client");
     await expect(page.getByRole("heading", { name: "Client workspace" })).toBeVisible();
-    await expect(page.getByRole("complementary")).toHaveCount(0);
+    await expect(page.getByRole("complementary").getByRole("navigation", { name: "Client workspace" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Talent workspace" })).toHaveCount(0);
   });
 
   test("guests are sent to log in from any Talent route", async ({ page }) => {

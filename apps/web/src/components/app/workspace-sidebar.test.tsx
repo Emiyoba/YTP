@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { adminNavFor, adminTools } from "@/lib/admin-tools";
+import type { SessionUser } from "@/lib/auth/types";
 import { comingSoon, isCurrent, talentNav } from "@/lib/talent-nav";
+import { clientNav, currentItem, employerNavFor, mentorNav, partnerNav } from "@/lib/workspace-nav";
 import { navigation } from "../../../vitest.setup";
 import { ComingSoonModule, ComingSoonPanel } from "./coming-soon";
 import { WorkspaceSidebar } from "./workspace-sidebar";
@@ -78,5 +81,58 @@ describe("Coming soon content", () => {
     );
     expect(container.textContent).not.toMatch(/\d/);
     expect(screen.getByRole("status")).toHaveTextContent("This section is not open yet.");
+  });
+});
+
+describe("workspace navigation (U2)", () => {
+  const staff = (permissions: string[]) =>
+    ({
+      id: "s1",
+      first_name: "Ada",
+      last_name: "Staff",
+      full_name: "Ada Staff",
+      email: "ada@example.org",
+      email_verified: true,
+      status: "active",
+      roles: [],
+      permissions,
+      workspaces: [{ slug: "admin", name: "Administration" }],
+      active_workspace: "admin",
+    }) satisfies SessionUser;
+
+  it("lists only the admin tools the permissions open, the same as the landing page", () => {
+    const user = staff(["users.view", "talent.registry.view", "registry.audit.view"]);
+    expect(adminNavFor(user).map((i) => i.label)).toEqual(["Overview", "Users", "Talent registry", "Registry access log"]);
+    expect(adminTools(user).map((t) => t.href)).toEqual(adminNavFor(user).slice(1).map((i) => i.href));
+    expect(adminNavFor(staff([])).map((i) => i.label)).toEqual(["Overview"]);
+  });
+
+  it("marks only the most specific match current", () => {
+    const items = adminNavFor(staff(["talent.registry.view", "registry.audit.view"]));
+    expect(currentItem("/app/admin/registry/access-log", items)?.label).toBe("Registry access log");
+    expect(currentItem("/app/admin/registry", items)?.label).toBe("Talent registry");
+    expect(currentItem("/app/admin", items)?.label).toBe("Overview");
+    expect(currentItem("/app/mentor", mentorNav)?.label).toBe("Overview"); // page sections never count as current
+  });
+
+  it("shows the employer wallet only while payments are on", () => {
+    expect(employerNavFor(false).map((i) => i.label)).toEqual(["Overview", "Notifications"]);
+    expect(employerNavFor(true).map((i) => i.label)).toEqual(["Overview", "Notifications", "Credits and payments"]);
+  });
+
+  it("lists grouped items under their headings, ungrouped ones first", () => {
+    navigation.pathname = "/app/admin/finance/packages";
+    render(<WorkspaceSidebar label="Administration" items={adminNavFor(staff(["payments.view_all", "users.view"]))} />);
+    const nav = screen.getByRole("navigation", { name: "Administration" });
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Users", "Finance"]);
+    expect(within(nav).getByText("People")).toBeInTheDocument();
+    expect(within(nav).getByText("Finance and audit")).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Finance" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("links every mentor section to a place on the mentor page", () => {
+    expect(mentorNav.slice(1).every((i) => i.href.startsWith("/app/mentor#mentor-"))).toBe(true);
+    expect(clientNav.map((i) => i.href)).toEqual(["/app/client", "/app/mentorship"]);
+    expect(partnerNav.map((i) => i.href)).toEqual(["/app/partner", "/app/mentorship"]);
   });
 });

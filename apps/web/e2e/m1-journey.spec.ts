@@ -59,7 +59,7 @@ test.describe.serial("M1 user journey", () => {
   test("a pending Mentor application grants nothing", async ({ page }) => {
     await login(page, youth.email, youth.password);
     await expect(page).toHaveURL(/\/app\/talent$/);
-    await expect(page.getByRole("combobox", { name: "Switch workspace" })).toHaveCount(0); // one workspace only
+    await expect(page.getByRole("button", { name: /^Switch workspace/ })).toHaveCount(0); // one workspace only
 
     await page.goto("/app/mentor");
     await expect(page.getByRole("alert").filter({ hasText: "You do not have access" })).toBeVisible();
@@ -80,7 +80,7 @@ test.describe.serial("M1 user journey", () => {
     const { admin } = loadState();
     await login(page, admin.email, admin.password);
     await expect(page).toHaveURL(/\/app\/admin$/);
-    await page.getByRole("link", { name: /^Role applications/ }).click();
+    await page.getByRole("region", { name: "Administration tools" }).getByRole("link", { name: /^Role applications/ }).click();
 
     const review = page.getByRole("form", { name: "Review Mentor request from Chanda E2E" });
     await review.getByLabel(/Note to the applicant/).fill("Experience confirmed");
@@ -95,9 +95,9 @@ test.describe.serial("M1 user journey", () => {
     await login(page, youth.email, youth.password);
     await expect(page).toHaveURL(/\/app\/talent$/);
 
-    const switcher = page.getByRole("combobox", { name: "Switch workspace" });
-    await expect(switcher.locator("option")).toHaveText(["Talent", "Mentor"]);
-    await switcher.selectOption("mentor");
+    await page.getByRole("button", { name: "Switch workspace, now Talent" }).click(); // a menu since U2
+    await expect(page.getByRole("menu").getByRole("menuitemradio")).toHaveText(["Talent", "Mentor"]);
+    await page.getByRole("menuitemradio", { name: "Mentor" }).click();
     await expect(page).toHaveURL(/\/app\/mentor$/);
     await expect(page.getByRole("heading", { name: "Mentor workspace" })).toBeVisible();
 
@@ -127,7 +127,7 @@ test.describe.serial("M1 user journey", () => {
     await login(page, admin.email, admin.password);
     await expect(page).toHaveURL(/\/app\/admin$/);
 
-    await page.getByRole("link", { name: /^Users/ }).click();
+    await page.getByRole("region", { name: "Administration tools" }).getByRole("link", { name: /^Users/ }).click();
     await page.getByLabel("Name or email").fill(youth.email);
     await page.getByRole("button", { name: "Search" }).click();
     await page.getByRole("link", { name: "Chanda E2E" }).click();
@@ -161,7 +161,8 @@ test.describe.serial("M1 user journey", () => {
     await expect(page.getByText("The account is active again.")).toBeVisible();
     await login(youthPage, youth.email, youth.password);
     await expect(youthPage).toHaveURL(/\/app\//);
-    await expect(youthPage.getByRole("combobox", { name: "Switch workspace" }).locator("option")).toHaveText([
+    await youthPage.getByRole("button", { name: /^Switch workspace/ }).click();
+    await expect(youthPage.getByRole("menu").getByRole("menuitemradio")).toHaveText([
       "Talent",
       "Employer",
       "Mentor",

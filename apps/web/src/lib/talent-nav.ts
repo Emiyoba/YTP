@@ -6,14 +6,12 @@
  * their milestone (committed roadmap, D-032). My Talent Profile and My CVs
  * become functional in M2 stages 2–7.
  */
-export type TalentNavItem = {
-  href: string;
-  label: string;
-  icon: "overview" | "profile" | "cvs" | "jobs" | "marketplace" | "mentorship" | "learning" | "wallet" | "settings";
-  available: boolean;
-  /** Match only the exact path (Overview), not sub-pages. */
-  exact?: boolean;
-};
+import { isCurrent, type NavItem } from "@/lib/workspace-nav";
+
+export { isCurrent };
+
+/** The shared workspace item shape (U2); the name stays for existing imports. */
+export type TalentNavItem = NavItem;
 
 export const talentNav: readonly TalentNavItem[] = [
   { href: "/app/talent", label: "Overview", icon: "overview", available: true, exact: true },
@@ -35,11 +33,6 @@ export const walletNavItem: TalentNavItem = { href: "/app/talent/wallet", label:
 export function talentNavFor(payments: boolean): readonly TalentNavItem[] {
   if (!payments) return talentNav;
   return [...talentNav.slice(0, -1), walletNavItem, talentNav[talentNav.length - 1]];
-}
-
-export function isCurrent(pathname: string, item: TalentNavItem): boolean {
-  if (item.exact) return pathname === item.href;
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
 /** Copy for each module page while it is not yet available. No figures (D-010). */

@@ -141,7 +141,7 @@ test.describe.serial("M3 Stage 2: organisation verification", () => {
     test.setTimeout(120_000);
     const page = await signedIn(browser, reviewer, /\/app\//);
     await page.goto("/app/admin");
-    await page.getByRole("link", { name: /Organisation verification/ }).click();
+    await page.getByRole("region", { name: "Administration tools" }).getByRole("link", { name: /Organisation verification/ }).click();
     await expect(page.getByRole("heading", { name: "Organisation verification" })).toBeVisible();
     await page.getByRole("link", { name: new RegExp(orgName) }).click();
     await expect(page).toHaveURL(/\/app\/admin\/organisations\/[0-9a-f-]{36}$/);

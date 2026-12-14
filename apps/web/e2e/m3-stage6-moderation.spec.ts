@@ -134,7 +134,7 @@ test.describe.serial("M3 Stage 6: moderation", () => {
     test.setTimeout(120_000);
     const page = await signedIn(browser, moderator, /\/app\//);
     await page.goto("/app/admin");
-    await page.getByRole("link", { name: /Opportunity moderation/ }).click();
+    await page.getByRole("region", { name: "Administration tools" }).getByRole("link", { name: /Opportunity moderation/ }).click();
     await page.getByRole("link", { name: new RegExp(title) }).click();
     await expect(page.getByText("The job is not remote; they asked me to come to Ndola.")).toBeVisible();
     await expectNoSeriousA11yIssues(page, "Moderation target");

@@ -5438,3 +5438,44 @@ item 13). D-196 ends with this report; further work needs a new approval.
    - Before and after screenshots were taken at 1,280 px and 390 px.
 5. **Dev server.** The Docker web server did not pick up the CSS change until its Turbopack cache was cleared. Only
    the cache was cleared; no data was touched.
+
+### D-213 — UI step U2 (one app shell) built (2026-12-14)
+**Date:** 2026-12-14 · **Status:** Built under D-211
+1. **A sidebar and phone menu in every workspace.** Admin, Employer, Mentor, Client and Training Partner now have the
+   same sidebar (from 1,024 px) and phone "Menu" drawer that Talent had. The lists are in `lib/workspace-nav.ts`.
+   - **Admin** lists only the tools the person's permissions open, grouped (People; Organisations and jobs; Catalogue
+     and content; Mentorship; Registry; Finance and audit). The landing-page cards and the sidebar come from one list,
+     `lib/admin-tools.ts`, so they always agree.
+   - **Employer:** Overview, Notifications, and Credits and payments while payments are on.
+   - **Mentor:** its features still share one page (splitting it is U5, not approved), so the sidebar jumps to each part
+     of that page ("On this page"). The page only gained wrapper ids; no component changed.
+   - **Client** and **Training Partner:** Overview and Find a mentor (both pages exist already).
+   - The current item is the most specific match (so the access log is not also marked as the registry), shown with a
+     gold bar. The new layouts never decide access: without the workspace the page renders alone and shows its own
+     "Access denied" or sign-in redirect, exactly as before.
+2. **Header.** It now spans the full width.
+   - The **workspace switcher is a menu** (was a browser `<select>`), button "Switch workspace, now Talent".
+   - The **account menu** (initials on gold, never a photo) holds the name and email, Account, Mentorship and Log out.
+     Log out uses the same code as the Log out button (`logOut()`); the public header is unchanged.
+3. **Kit (U3 part).** `components/ui/dropdown-menu.tsx` on the Base UI menu that was already installed (Y4).
+4. **Browser tests.** Names were kept; where a control's role had to change, the tests changed with it:
+   - The switcher and Log out are now in menus: `support.ts` gained `openAccountMenu()`, and `logout()` uses it
+     (m1-journey, session-header, m2-stage1, m7-4).
+   - Clicks on admin landing cards are scoped to the "Administration tools" region, because the sidebar now has the
+     same links (m1, m2-stage4-moderation, m2-stage8-registry, m3-stage2, m3-stage6, m4-payments, m7-5a, m7-9b).
+   - m2-stage1 asserted that the Client workspace has no sidebar; it now asserts the Client sidebar and no Talent one.
+   - m7-10's screen check takes only visible text, because the desktop sidebar is hidden at 390 px.
+   - The account button is named by its text ("Account, <name>"), not `aria-label`. The first version failed axe
+     `label-content-name-mismatch` and clashed with the phone "Menu" button.
+5. **Checks.**
+   - Lint and typecheck pass; Vitest 371 of 371 (9 new); `next build` passes.
+   - Browser tests through the isolated runner, after fixes: G1 with M2 Stage 1, 25 of 25; G2, 26 of 26 plus Stage 1
+     above; G3, 19 of 19; G4, 23 of 23; G5, 29 of 31, with one M3.9 reopen test failing on slow hydration after a
+     20-minute run and passing alone (M3.9, 5 of 5); G6, 7 of 7; G7, 23 of 23 and 20 of 21, with the M7.10 fix
+     passing (4 of 4).
+   - Screenshots after the change at 1,280 px and 390 px (13, on `ytp_e2e`). Logs and screenshots:
+     `D:/Xampp/ytp-backups/evidence/u2-*`.
+6. **Dev server.** Clearing the Turbopack cache for the CSS change also removed the cached Google font. One run then
+   stopped because the web container timed out fetching it; it recovered on restart. The dev-only Next.js "instant UI"
+   message about `requireUser` redirects in the header and Talent layout comes from code paths U2 did not change.
+7. **Next:** U4 (Talent overview with real counts) under D-211. U5 to U8 still need approval.

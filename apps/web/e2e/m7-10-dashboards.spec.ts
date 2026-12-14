@@ -44,7 +44,7 @@ async function smallTargets(page: Page): Promise<string[]> {
 async function checkScreen(page: Page, url: string, ready: RegExp | string) {
   await page.goto(url);
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-  await expect(page.getByRole("main").getByText(ready).first()).toBeVisible();
+  await expect(page.getByRole("main").getByText(ready).filter({ visible: true }).first()).toBeVisible(); // the desktop sidebar (U2) is hidden at 390 px
   await expectNoSeriousA11yIssues(page, url);
   expect(await smallTargets(page), `touch targets under 44 px on ${url}`).toEqual([]);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

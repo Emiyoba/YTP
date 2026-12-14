@@ -78,18 +78,23 @@ export function ResendVerificationButton() {
   );
 }
 
+/** Ends the session and leaves the app. Shared by the Log out button and the account menu (U2). */
+export async function logOut(): Promise<void> {
+  try {
+    await api.post("/auth/logout");
+  } catch {
+    // Already signed out or unreachable: either way, leave the app.
+  }
+  // A full load: nothing kept from the signed-in session may come back (see lib/navigation).
+  goTo("/login");
+}
+
 export function LogoutButton({ variant = "ghost", className }: { variant?: "ghost" | "outline"; className?: string }) {
   const [pending, setPending] = useState(false);
 
   async function logout() {
     setPending(true);
-    try {
-      await api.post("/auth/logout");
-    } catch {
-      // Already signed out or unreachable: either way, leave the app.
-    }
-    // A full load: nothing kept from the signed-in session may come back (see lib/navigation).
-    goTo("/login");
+    await logOut();
     // In case the page is ever restored from the browser's back-forward cache.
     setPending(false);
   }
