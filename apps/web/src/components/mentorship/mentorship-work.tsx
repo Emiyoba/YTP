@@ -194,7 +194,7 @@ export function MentorshipWorkView({
             </Button>
           )}
           <Link
-            href={m.role === "mentor" ? "/app/mentor" : "/app/mentorship"}
+            href={m.role === "mentor" ? "/app/mentor/requests" : "/app/mentorship"}
             className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-2"
           >
             Back to all mentorships

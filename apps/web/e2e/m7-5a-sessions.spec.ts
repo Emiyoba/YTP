@@ -129,7 +129,7 @@ test.describe.serial("M7.5a: agreement, milestones and sessions", () => {
     test.setTimeout(180_000);
     const m = await signedIn(browser, mentor);
     await m.setViewportSize(MOBILE);
-    await m.goto("/app/mentor");
+    await m.goto("/app/mentor/requests");
     await m.getByRole("link", { name: /^Open mentorship with / }).click();
     await expect(m).toHaveURL(/\/app\/mentorship\/m\//);
     const agreement = m.getByRole("region", { name: "Mentorship agreement" });
@@ -183,7 +183,7 @@ test.describe.serial("M7.5a: agreement, milestones and sessions", () => {
     test.setTimeout(180_000);
     const m = await signedIn(browser, mentor);
     await m.setViewportSize(MOBILE);
-    await m.goto("/app/mentor");
+    await m.goto("/app/mentor/booking");
     const booking = m.getByRole("form", { name: "Booking settings" });
     await booking.getByRole("combobox", { name: "Session length" }).selectOption("45");
     await booking.getByRole("button", { name: "Save booking settings" }).click();

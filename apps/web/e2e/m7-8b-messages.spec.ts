@@ -262,7 +262,7 @@ test.describe.serial("M7.8b: mentorship messages and programme announcements", (
     await y.context().close();
 
     const m = await signedIn(browser, mentor);
-    await m.goto("/app/mentor");
+    await m.goto("/app/mentor/programmes");
     await expect(m.getByRole("article", { name: `Programme ${title}` }).getByText(`Our first group session is next week ${stamp}.`)).toBeVisible();
     await m.context().close();
   });

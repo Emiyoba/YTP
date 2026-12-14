@@ -187,7 +187,7 @@ test.describe.serial("M7.7a: programmes and places", () => {
     test.setTimeout(240_000);
     const m = await signedIn(browser, mentor);
     await m.setViewportSize(MOBILE);
-    await m.goto("/app/mentor");
+    await m.goto("/app/mentor/programmes");
     await m.waitForLoadState("networkidle");
     const region = m.getByRole("region", { name: "Programmes" });
     await region.getByRole("button", { name: `Accept invitation to ${title}` }).click();
@@ -282,7 +282,7 @@ test.describe.serial("M7.7a: programmes and places", () => {
 
     const m = await signedIn(browser, mentor);
     await m.setViewportSize(MOBILE);
-    await m.goto("/app/mentor");
+    await m.goto("/app/mentor/programmes");
     await m.waitForLoadState("networkidle");
     const region = m.getByRole("region", { name: "Programmes" });
     const offered = region.getByRole("article", { name: /^Participant offered: / });

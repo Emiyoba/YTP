@@ -112,7 +112,7 @@ describe("workspace navigation (U2)", () => {
     expect(currentItem("/app/admin/registry/access-log", items)?.label).toBe("Registry access log");
     expect(currentItem("/app/admin/registry", items)?.label).toBe("Talent registry");
     expect(currentItem("/app/admin", items)?.label).toBe("Overview");
-    expect(currentItem("/app/mentor", mentorNav)?.label).toBe("Overview"); // page sections never count as current
+    expect(currentItem("/app/mentor", mentorNav)?.label).toBe("Overview");
   });
 
   it("shows the employer wallet only while payments are on", () => {
@@ -130,8 +130,9 @@ describe("workspace navigation (U2)", () => {
     expect(within(nav).getByRole("link", { name: "Finance" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("links every mentor section to a place on the mentor page", () => {
-    expect(mentorNav.slice(1).every((i) => i.href.startsWith("/app/mentor#mentor-"))).toBe(true);
+  it("gives every mentor feature its own page (U5)", () => {
+    expect(mentorNav.slice(1).every((i) => /^\/app\/mentor\/[a-z]+$/.test(i.href))).toBe(true);
+    expect(currentItem("/app/mentor/library", mentorNav)?.label).toBe("My library");
     expect(clientNav.map((i) => i.href)).toEqual(["/app/client", "/app/mentorship"]);
     expect(partnerNav.map((i) => i.href)).toEqual(["/app/partner", "/app/mentorship"]);
   });

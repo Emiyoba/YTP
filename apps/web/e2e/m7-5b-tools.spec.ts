@@ -250,7 +250,7 @@ test.describe.serial("M7.5b: between sessions", () => {
     test.setTimeout(180_000);
     const m = await signedIn(browser, mentor);
     await m.setViewportSize(MOBILE);
-    await m.goto("/app/mentor");
+    await m.goto("/app/mentor/sessions");
     const groups = m.getByRole("region", { name: "Group sessions" });
     const form = groups.getByRole("form", { name: "Create a group session" });
     await form.getByRole("checkbox", { name: firstName }).check();

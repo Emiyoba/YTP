@@ -155,7 +155,7 @@ test.describe.serial("M7.4: discovery and requests", () => {
 
     const m = await signedIn(browser, mentor);
     await m.setViewportSize(MOBILE);
-    await m.goto("/app/mentor");
+    await m.goto("/app/mentor/requests");
     const request = m.getByRole("article", { name: /^Request from / });
     await expect(request).toContainText("first accounting job interviews");
     await expectNoSeriousA11yIssues(m, "mentor workspace with a request");
@@ -206,7 +206,7 @@ test.describe.serial("M7.4: discovery and requests", () => {
     if (mentorName) await expect(waiting).not.toContainText(mentorName);
 
     const m = await signedIn(browser, mentor);
-    await m.goto("/app/mentor");
+    await m.goto("/app/mentor/requests");
     const offered = m.getByRole("article", { name: /^Request from / });
     await expect(offered).toContainText(`offered to you by ${orgName}`);
     await offered.getByRole("button", { name: /^Accept / }).click();

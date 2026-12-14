@@ -156,7 +156,7 @@ test.describe.serial("M7.6a: personal library", () => {
     test.setTimeout(420_000);
     const m = await signedIn(browser, mentor);
     await m.setViewportSize(MOBILE);
-    await m.goto("/app/mentor");
+    await m.goto("/app/mentor/library");
     await m.waitForLoadState("networkidle");
     const library = m.getByRole("region", { name: "My library" });
     const add = library.getByRole("form", { name: "Add to your library" });

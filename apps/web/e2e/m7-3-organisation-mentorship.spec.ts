@@ -150,7 +150,7 @@ test.describe.serial("M7.3: organisational participation", () => {
     test.setTimeout(120_000);
     const m = await signedIn(browser, mentor);
     await m.setViewportSize(MOBILE);
-    await m.goto("/app/mentor");
+    await m.goto("/app/mentor/organisations");
     const card = m.getByRole("article", { name: `Affiliation with ${orgName}` });
     await expect(card.getByText("Invitation waiting")).toBeVisible();
     await expectNoSeriousA11yIssues(m, "mentor organisations");
@@ -159,6 +159,7 @@ test.describe.serial("M7.3: organisational participation", () => {
     await expect(m.getByText(`You are now affiliated with ${orgName}.`)).toBeVisible();
     await expect(card.getByRole("checkbox", { name: `Show ${orgName} on my mentor profile` })).toBeChecked();
 
+    await m.goto("/app/mentor/profile"); // the preview has its own page since U5
     await m.getByRole("button", { name: "Show preview" }).click();
     await expect(m.getByRole("article", { name: "Profile preview" }).getByText(orgName)).toBeVisible();
 
@@ -176,7 +177,7 @@ test.describe.serial("M7.3: organisational participation", () => {
     await expect(o.getByText("Affiliation ended.")).toBeVisible();
 
     const m = await signedIn(browser, mentor);
-    await m.goto("/app/mentor");
+    await m.goto("/app/mentor/organisations");
     await expect(m.getByRole("article", { name: `Affiliation with ${orgName}` })).toHaveCount(0);
     await m.getByText("Earlier invitations and affiliations").click();
     await expect(m.getByText(`${orgName} · Ended`)).toBeVisible();

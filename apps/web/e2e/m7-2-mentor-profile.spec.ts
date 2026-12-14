@@ -76,8 +76,8 @@ test.describe.serial("M7.2: mentor profiles", () => {
     test.setTimeout(180_000);
     const m = await signedIn(browser, mentor);
     await m.setViewportSize(MOBILE);
-    await m.goto("/app/mentor");
-    await expect(m.getByRole("heading", { name: "Mentor workspace" })).toBeVisible();
+    await m.goto("/app/mentor/profile");
+    await expect(m.getByRole("heading", { name: "Mentor profile", level: 1 })).toBeVisible();
     await expect(m.getByText("You have not started your mentor profile yet.", { exact: false })).toBeVisible();
     await expectNoSeriousA11yIssues(m, "mentor workspace (new)");
     expect(await smallTargets(m)).toEqual([]);
@@ -143,7 +143,7 @@ test.describe.serial("M7.2: mentor profiles", () => {
     await form.getByRole("button", { name: "Save time zone" }).click();
     await expect(m.getByText("Your time zone has been saved.")).toBeVisible();
     await expectNoSeriousA11yIssues(m, "account settings");
-    await m.goto("/app/mentor");
+    await m.goto("/app/mentor/profile");
     await expect(m.getByText(/in your time zone \(Africa\/Harare\)/)).toBeVisible();
   });
 

@@ -5500,3 +5500,48 @@ item 13). D-196 ends with this report; further work needs a new approval.
 3. **Approved: the M8.2 detailed plan** (design §11: providers, roles and categories, migration `800100`).
    - The owner asked to discuss the UI track before M8.2 is built, so building waits for that.
 4. The re-estimate is about 15 to 18 weeks for M8.2 to M8.11 (design §12).
+
+### D-215 — UI track before M8.2; U5 approved (product owner, 2026-12-14)
+**Date:** 2026-12-14 · **Status:** Accepted (product owner)
+1. **The problem.** The owner found that the U2 Mentor sidebar jumps down one long page ("scrolling from up to down
+   … feels like a waste of efforts"). A split into real pages was proposed as U5.
+2. **The owner's reply:** "lets pause M8.2 until we are fully okay with the UI and also you know some modern UI you
+   can apply to make it easier to navigate while looking appealing, the CV part is just okay I like it the way it
+   is."
+3. **Decided:**
+   - **M8.2 is paused** (still approved, D-214) until the owner is satisfied with the UI.
+   - **U5 is approved:** the Mentor workspace is split into separate pages, one per sidebar item. It stays visual
+     only (Y4); old notice links to `/app/mentor` and its section links keep working.
+   - **Order:** U5, then U4 (approved under D-211). After U4, U6 to U8 are proposed concretely with screenshots for
+     approval (Y5).
+   - **The CV screens are kept as they are.**
+
+### D-216 — UI step U5 (Mentor workspace pages) built (2026-12-15)
+**Date:** 2026-12-15 · **Status:** Built under D-215
+1. **One page per feature.** The single Mentor page (13 sections, 15 API calls on every visit) is split into ten
+   pages. Each loads only its own data:
+   - **Overview** (`/app/mentor`)
+   - **Mentoring:** Requests and mentees, Programmes, Group sessions
+   - **Content:** My library, My modules
+   - **You:** Mentor profile, Booking settings, Organisations, Feedback
+   - The sidebar lists them under those headings. The components are unchanged, only placed on their own pages
+     (`components/mentorship/mentor-page.tsx`).
+2. **Overview.** Four tiles with real counts, each linking to its page: requests waiting, active mentees against
+   capacity, programme invitations and offers, and mentor profile status. Items that wait for the mentor are marked
+   in gold. Below them is a notice when an organisation has invited the mentor, then the M7.10 "At a glance"
+   dashboard. The tile is a new kit part, `components/ui/stat-tile.tsx` (U3), for U4 to reuse.
+3. **Old links keep working.** Notices already sent link to `/app/mentor` or to a section, for example
+   `#mentor-programmes-heading` (M7.8b). The overview forwards such links to the matching page, in the browser only.
+   No API change (Y4).
+4. **Browser tests.**
+   - 14 steps in 10 M7 specs now open the page their feature moved to.
+   - m7-2 expects the "Mentor profile" heading there.
+   - m7-3 opens the profile page for the preview.
+   - M7.10's accessibility sweep now covers all ten Mentor pages (axe, 44 px targets, no sideways scrolling at
+     390 px).
+   - The global setup warms the new pages.
+5. **Checks.**
+   - Lint and typecheck pass; Vitest 374 of 374 (3 new); `next build` passes.
+   - G7, first half: 21 of 23, then the M7.3 spec fixed and passing (3 of 3); second half: 22 of 22; G1: 18 of 18.
+   - Screenshots at 1,280 px and 390 px: `D:/Xampp/ytp-backups/evidence/u5-screens`; logs `u5-*`.
+6. **Next:** U4 (Talent overview), then U6 to U8 proposed for approval. M8.2 stays paused (D-215).

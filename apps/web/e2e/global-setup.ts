@@ -34,7 +34,10 @@ export default async function globalSetup() {
   // A placeholder cookie gets past proxy.ts; the server then rejects it.
   const pages = ["/", "/login", "/register", "/forgot-password", "/reset-password", "/verify-email", "/verify-email/confirm",
     "/app", "/app/talent", "/app/employer", "/app/client", "/app/mentor", "/app/account", "/app/admin", "/app/admin/users",
-    "/app/admin/users/00000000-0000-0000-0000-000000000000", "/app/admin/audit"];
+    "/app/admin/users/00000000-0000-0000-0000-000000000000", "/app/admin/audit",
+    // U5: the Mentor workspace pages, so their first visit in a test is not a compile.
+    "/app/mentor/requests", "/app/mentor/programmes", "/app/mentor/sessions", "/app/mentor/library", "/app/mentor/modules",
+    "/app/mentor/profile", "/app/mentor/booking", "/app/mentor/organisations", "/app/mentor/feedback"];
   for (const page of pages) {
     await fetch(`${WEB}${page}`, { headers: { Cookie: "ytp_session=warm-up" }, redirect: "manual" }).catch(() => null);
   }

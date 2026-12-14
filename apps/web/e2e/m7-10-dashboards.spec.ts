@@ -218,6 +218,16 @@ test.describe.serial("M7.10: mentor and mentee dashboards, and accessibility", (
     const m = await signedIn(browser, mentor);
     for (const [url, ready] of [
       ["/app/mentor", "At a glance"],
+      // U5 (D-215): every Mentor workspace page on its own.
+      ["/app/mentor/requests", "Requests and mentees"],
+      ["/app/mentor/programmes", "Programmes"],
+      ["/app/mentor/sessions", "Group sessions"],
+      ["/app/mentor/library", "My library"],
+      ["/app/mentor/modules", "My modules"],
+      ["/app/mentor/profile", "Mentor profile"],
+      ["/app/mentor/booking", "Booking settings"],
+      ["/app/mentor/organisations", "Organisations"],
+      ["/app/mentor/feedback", "Feedback"],
       [`/app/mentorship/m/${mentorshipId}`, milestone],
     ] as const) {
       await checkScreen(m, url, ready);

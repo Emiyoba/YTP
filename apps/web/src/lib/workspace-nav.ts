@@ -74,21 +74,18 @@ export function employerNavFor(payments: boolean): NavItem[] {
   ];
 }
 
-/**
- * Mentor workspace. Its features share one page until U5 splits it (needs approval), so the
- * sidebar jumps to each part of that page.
- */
+/** Mentor workspace: one page per feature since U5 (D-215). */
 export const mentorNav: readonly NavItem[] = [
   { href: "/app/mentor", label: "Overview", icon: "overview", available: true, exact: true },
-  { href: "/app/mentor#mentor-requests", label: "Requests and mentees", icon: "requests", available: true, group: "On this page" },
-  { href: "/app/mentor#mentor-programmes", label: "Programmes", icon: "organisation", available: true, group: "On this page" },
-  { href: "/app/mentor#mentor-group-sessions", label: "Group sessions", icon: "calendar", available: true, group: "On this page" },
-  { href: "/app/mentor#mentor-library", label: "My library", icon: "library", available: true, group: "On this page" },
-  { href: "/app/mentor#mentor-modules", label: "My modules", icon: "modules", available: true, group: "On this page" },
-  { href: "/app/mentor#mentor-feedback", label: "Feedback summary", icon: "feedback", available: true, group: "On this page" },
-  { href: "/app/mentor#mentor-profile", label: "Mentor profile", icon: "profile", available: true, group: "On this page" },
-  { href: "/app/mentor#mentor-booking", label: "Booking settings", icon: "clock", available: true, group: "On this page" },
-  { href: "/app/mentor#mentor-organisations", label: "Organisations", icon: "verification", available: true, group: "On this page" },
+  { href: "/app/mentor/requests", label: "Requests and mentees", icon: "requests", available: true, group: "Mentoring" },
+  { href: "/app/mentor/programmes", label: "Programmes", icon: "organisation", available: true, group: "Mentoring" },
+  { href: "/app/mentor/sessions", label: "Group sessions", icon: "calendar", available: true, group: "Mentoring" },
+  { href: "/app/mentor/library", label: "My library", icon: "library", available: true, group: "Content" },
+  { href: "/app/mentor/modules", label: "My modules", icon: "modules", available: true, group: "Content" },
+  { href: "/app/mentor/profile", label: "Mentor profile", icon: "profile", available: true, group: "You" },
+  { href: "/app/mentor/booking", label: "Booking settings", icon: "clock", available: true, group: "You" },
+  { href: "/app/mentor/organisations", label: "Organisations", icon: "verification", available: true, group: "You" },
+  { href: "/app/mentor/feedback", label: "Feedback", icon: "feedback", available: true, group: "You" },
 ];
 
 export const clientNav: readonly NavItem[] = [
