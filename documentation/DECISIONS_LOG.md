@@ -5349,3 +5349,13 @@ item 13). D-196 ends with this report; further work needs a new approval.
      ClamAV must be running for M7.6a and for `ClamAvScannerTest`.
    - `TEST_SELECTION_PROPOSAL.md` (2026-12-09) remains an unapproved proposal and is not part of M7.
    - M6 stays deferred (D-144).
+
+### D-208 — M7 (Mentorship) accepted by the product owner (2026-12-14)
+**Date:** 2026-12-14 · **Status:** Accepted (product owner)
+1. The product owner wrote "i accept M7, record it" after the final M7 report (D-207). **M7 is accepted**, which
+   completes `M7_PLAN` §9 item 13. Acceptance covers M7.1 to M7.11 as recorded in D-146 to D-206, with migrations
+   `770100` to `770810` on `ytp` (batches 28 to 40), and the final commit `7f195e3`.
+2. **The own calls listed in D-207 item 3 are accepted as built.** The open items in D-207 item 4 stay open: the
+   [Legal] questions (T9, T16 and `M7_PLAN` §11) still need legal or data-protection advice before they are decided.
+3. The standing approval D-196 has ended. Nothing beyond M7 starts until the product owner approves it; the next
+   milestone needs its own plan and approval.
