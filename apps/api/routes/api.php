@@ -21,3 +21,4 @@ require app_path('Modules/Credits/routes.php');
 require app_path('Modules/Finance/routes.php');
 require app_path('Modules/Entitlements/routes.php');
 require app_path('Modules/Mentorship/routes.php');
+require app_path('Modules/Learning/routes.php');

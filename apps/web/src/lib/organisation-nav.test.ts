@@ -6,7 +6,7 @@ const ID = "01a277cf-f907-7fae-abeb-d95a1f449563";
 const BASE = `/app/employer/organisations/${ID}`;
 
 describe("organisation sections in the Employer sidebar (U7a)", () => {
-  it("lists the nine sections under one heading, inside an organisation", () => {
+  it("lists the ten sections under one heading, inside an organisation", () => {
     const items = organisationSectionNav(`${BASE}/postings`);
     expect(items.map((i) => i.label)).toEqual([
       "Organisation overview",
@@ -18,6 +18,7 @@ describe("organisation sections in the Employer sidebar (U7a)", () => {
       "YTP notices",
       "Allowances",
       "Mentorship",
+      "Learning",
     ]);
     expect(new Set(items.map((i) => i.group))).toEqual(new Set(["This organisation"]));
     expect(items[0]).toMatchObject({ href: BASE, exact: true });

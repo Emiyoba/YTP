@@ -90,6 +90,20 @@ export function adminTools(user: SessionUser): AdminTool[] {
       icon: "video",
       group: "Mentorship",
     },
+    can("learning.providers.manage") && {
+      href: "/app/admin/learning/providers",
+      title: "Learning providers",
+      description: "Approve or refuse organisations asking to offer courses, and suspend or reinstate providers.",
+      icon: "learning",
+      group: "Learning",
+    },
+    can("learning.providers.manage") && {
+      href: "/app/admin/learning/categories",
+      title: "Course categories",
+      description: "Maintain the list of categories providers choose from for their courses.",
+      icon: "catalogue",
+      group: "Learning",
+    },
     can("talent.registry.view") && {
       href: "/app/admin/registry",
       title: "Talent registry",

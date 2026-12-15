@@ -80,6 +80,13 @@ return [
         'mentorship.moderate' => 'Act on mentorship reports (warn, hide profiles, materials and programmes, suspend or end mentorships) and decide appeals',
         // M7.9b (M7_9_PLAN T5, T14, D-202): counts, states and check-in answers; never relationship content.
         'mentorship.monitor' => 'See mentorship monitoring: counts, flagged and quiet mentorships, check-in answers and feedback averages (never messages or notes)',
+        // M8 Learning Centre (M8_1_DESIGN §3, D-214). Learners need no permission (R1).
+        'learning.provide' => 'Have your own trainer provider record and author its courses, which YTP still reviews (M8)',
+        'learning.review' => 'Review submitted course versions: approve, request changes or reject (never for your own organisation) (M8)',
+        'learning.moderate' => 'Act on learning reports (hide items, unpublish or suspend courses, suspend providers) and decide appeals (M8)',
+        'learning.providers.manage' => 'Approve, refuse, suspend or reinstate learning providers; maintain course categories and video hosts (M8)',
+        'learning.certificates.manage' => 'Revoke and reissue learning certificates and records, with a reason (M8)',
+        'learning.monitor' => 'See the staff learning dashboard: counts and states only, never learner-level data (M8)',
     ],
 
     'roles' => [
@@ -121,12 +128,13 @@ return [
         ],
         'training_partner' => [
             'name' => 'Training Partner',
-            'description' => 'Organisation offering training and learning resources',
+            // M8 (X3, D-214): an individual trainer; organisations provide courses through learning keys.
+            'description' => 'Individual trainer offering courses on YTP',
             'workspace' => 'partner',
             'rank' => 10,
             'self_registrable' => false,
             'requestable' => true,
-            'permissions' => ['workspace.partner.access'],
+            'permissions' => ['workspace.partner.access', 'learning.provide'],
         ],
         'iaz_staff' => [
             'name' => 'YTP Staff',
@@ -135,7 +143,7 @@ return [
             'rank' => 50,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'audit.view', 'role_requests.review', 'organisations.verify', 'mentorship.monitor'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'audit.view', 'role_requests.review', 'organisations.verify', 'mentorship.monitor', 'learning.monitor'],
         ],
         // D-071: catalogue maintenance only. No access to users, profiles, documents or CVs.
         // A staff-workspace role, so only a super administrator can assign or revoke it.
@@ -190,6 +198,17 @@ return [
             'requestable' => false,
             'permissions' => ['workspace.admin.access', 'mentorship.safeguarding', 'mentorship.moderate'],
         ],
+        // M8 (M8_1_DESIGN §3, Z2, D-214): named course reviewers. A staff-workspace role, so only a super administrator
+        // assigns or removes it. Administrators do not review by default.
+        'learning_reviewer' => [
+            'name' => 'Learning Reviewer',
+            'description' => 'Reviews submitted courses before they are published: approves, asks for changes or rejects (never for their own organisation)',
+            'workspace' => 'admin',
+            'rank' => 50,
+            'self_registrable' => false,
+            'requestable' => false,
+            'permissions' => ['workspace.admin.access', 'learning.review'],
+        ],
         'iaz_admin' => [
             'name' => 'YTP Administrator',
             'description' => 'Manages user accounts, non-staff roles and role requests',
@@ -197,7 +216,7 @@ return [
             'rank' => 80,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'organisations.verify', 'opportunities.moderate', 'entitlements.view', 'mentorship.settings.manage', 'mentorship.moderate', 'mentorship.monitor'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'organisations.verify', 'opportunities.moderate', 'entitlements.view', 'mentorship.settings.manage', 'mentorship.moderate', 'mentorship.monitor', 'learning.moderate', 'learning.providers.manage', 'learning.certificates.manage', 'learning.monitor'],
         ],
         'super_admin' => [
             'name' => 'Super Administrator',
@@ -206,7 +225,7 @@ return [
             'rank' => 100,
             'self_registrable' => false,
             'requestable' => false,
-            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify', 'opportunities.moderate', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile', 'credits.prices.manage', 'entitlements.view', 'entitlements.grants.manage', 'mentorship.settings.manage', 'mentorship.moderate', 'mentorship.monitor'],
+            'permissions' => ['workspace.admin.access', 'users.view', 'users.manage', 'roles.assign', 'role_requests.review', 'audit.view', 'skills.catalogue.manage', 'content.moderate', 'moderation.redaction.approve', 'registry.audit.view', 'organisations.verify', 'opportunities.moderate', 'payments.view_all', 'payments.refund', 'credits.view_all', 'credits.adjust', 'credits.award', 'finance.approve', 'finance.reconcile', 'credits.prices.manage', 'entitlements.view', 'entitlements.grants.manage', 'mentorship.settings.manage', 'mentorship.moderate', 'mentorship.monitor', 'learning.moderate', 'learning.providers.manage', 'learning.certificates.manage', 'learning.monitor'],
         ],
     ],
 

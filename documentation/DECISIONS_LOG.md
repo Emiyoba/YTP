@@ -5743,3 +5743,74 @@ step, and this time work also on the landing page or home page"). Waiting for th
      - Rerun of M2 moderation, M3.9, session header and U8: 20 of 20.
    - Evidence: `D:/Xampp/ytp-backups/evidence/u8-*`.
    - Screenshots: `u8-after/` (after) and `u6-u8-audit/` (before).
+
+### D-224 — M8.2 resumed and built: learning providers, roles, keys and categories (2026-12-15)
+**Date:** 2026-12-15 · **Status:** Built under D-214 (the M8.2 detailed plan, M8_1_DESIGN §11) after the owner's
+go-ahead ("go ahead with M8.2"), which ends the pause of D-215. Waiting for the owner's acceptance. Migration
+`800100` is on `ytp_test` and `ytp_e2e` only; it reaches `ytp` only through the D-085 gates.
+1. **Migration `2026_12_20_800100_learning_providers`** (new `Learning` module):
+   - `learning_providers`: exactly one owner, an organisation **or** a trainer (`CHECK`), each at most once;
+     status `CHECK` (requested, approved, refused, suspended, withdrawn); public name 2 to 120 characters.
+   - `learning_provider_events`: append-only history (trigger; the only update allowed clears the actor of a
+     deleted account; rows go with their provider).
+   - `learning_categories`: seeded with the seven Z7 categories; made inactive, never deleted.
+   - `organisation_member_permissions`: the key `CHECK` gains `learning.manager`, `learning.instructor` and
+     `learning.reporting`.
+2. **Roles and permissions (`config/rbac.php`):**
+   - The six permissions of §3.
+   - The new staff role **Learning Reviewer** (`learning_reviewer`): `workspace.admin.access`, `learning.review`.
+   - Training Partner: `learning.provide`, described as "Individual trainer offering courses on YTP".
+   - YTP Staff: `learning.monitor`.
+   - YTP Administrator and Super Administrator: moderate, providers.manage, certificates.manage, monitor; **not**
+     `learning.review` (Z2).
+   - On `ytp`, the roles change only when `RbacSeeder` runs, at the D-085 gate.
+3. **Rules built:**
+   - A trainer's record is approved at once (Z6). Losing the Training Partner role withdraws it.
+   - An organisation must be verified and not suspended, both when it asks and when it is approved.
+   - Owners and learning managers ask. Staff with `learning.providers.manage` approve, or refuse with a reason;
+     they may also suspend with a reason, and reinstate.
+   - Keys: owners give Learning manager (also to themselves); learning managers give Instructor and Learning
+     reports, never to themselves. No key comes with membership.
+   - Every move writes a history row and an audit entry (`learning.provider.*`, `learning.key.changed`,
+     `learning.category.*`).
+   - Notices: an organisation's owners and learning managers get an employer notice. Trainers get an email only,
+     because the learning notice list comes in M8.10.
+4. **Fix found while building:** learning and mentorship keys share one table. The mentorship permissions screen
+   replaces a member's whole key list, so it would have deleted their learning keys. `OrganisationMentorship::keysOf`
+   now reads mentorship keys only. A test covers both directions.
+5. **My own calls within the plan:**
+   - The organisation routes sit under `employer/organisations/{organisation}/learning`, like M7.3, rather than
+     the outline's `/organisations/{o}/learning`.
+   - Added routes for:
+     - a trainer's update and withdraw;
+     - an organisation's provider update and withdraw;
+     - a staff detail page with the history.
+   - Course categories are switched on or off, never deleted.
+6. **Web:**
+   - **Training Partner workspace:** the trainer's provider record replaces the "Partner profile" placeholder.
+   - **Organisations:** a "Learning" section in the sidebar, with the provider request and status, and each member's
+     learning permissions.
+   - **Admin:** a new "Learning" group with "Learning providers" (status filter; approve, refuse, suspend, reinstate)
+     and "Course categories".
+   - The registration hint for Training Partner now reads "Offer free courses as an individual trainer".
+   - First data comes from the server page (D-166).
+7. **Checks.**
+   - **API (on `ytp_test`):** the full suite ran with 1,159 passed and 2 failed. Both failures were older tests that
+     pinned YTP Staff's exact permission list and the old Training Partner description. They were updated and
+     rerun green. The new Learning tests pass 41 of 41. Identity and fingerprints were the same before and after
+     every run. Evidence: `m82-t1`, `m82-t2`, `m82-full` and `m82-t3`.
+   - **Web:** lint, typecheck and the production build pass, and 397 unit tests pass.
+   - **Browser (`ytp_e2e`):**
+     - G1 passed 22 of 22 and G5 passed 31 of 31.
+     - G8 (the new `m8-2-providers` spec plus M7.3) passed 3 of 3 for M7.3. The new spec passed 4 of 4 after two
+       fixes:
+       - the spec's organisation type;
+       - a real UI bug: the "record is active" and "request sent" confirmations disappeared with their forms.
+         They now show in the section.
+     - Screenshots are in `evidence/m82-after`.
+8. **Waiting for the owner:**
+   - Acceptance of M8.2.
+   - The D-085 gates for `800100` on `ytp`, then `RbacSeeder`. Until then, these dev screens fail on `ytp`: the
+     Training Partner workspace (provider record), an organisation's Learning section, and Admin "Learning
+     providers" and "Course categories". The new roles and permissions also do not exist there yet.
+   - Not started: M8.3 and anything after it.

@@ -116,7 +116,7 @@ class RoleRequestTest extends IdentityTestCase
             ->assertJsonPath('requestable', [[
                 'slug' => 'training_partner',
                 'name' => 'Training Partner',
-                'description' => 'Organisation offering training and learning resources',
+                'description' => 'Individual trainer offering courses on YTP',
             ]]);
     }
 

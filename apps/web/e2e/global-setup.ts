@@ -35,6 +35,8 @@ export default async function globalSetup() {
   const pages = ["/", "/login", "/register", "/forgot-password", "/reset-password", "/verify-email", "/verify-email/confirm",
     "/app", "/app/talent", "/app/employer", "/app/client", "/app/mentor", "/app/account", "/app/admin", "/app/admin/users",
     "/app/admin/users/00000000-0000-0000-0000-000000000000", "/app/admin/audit",
+    // M8.2: the learning provider pages.
+    "/app/partner", "/app/admin/learning/providers", "/app/admin/learning/categories",
     // U5: the Mentor workspace pages, so their first visit in a test is not a compile.
     "/app/mentor/requests", "/app/mentor/programmes", "/app/mentor/sessions", "/app/mentor/library", "/app/mentor/modules",
     "/app/mentor/profile", "/app/mentor/booking", "/app/mentor/organisations", "/app/mentor/feedback",

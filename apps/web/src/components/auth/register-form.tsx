@@ -17,7 +17,7 @@ export const accountTypes = [
 export const approvalRoles = [
   { slug: "employer", label: "Employer", hint: "Post jobs and internships for your organisation" },
   { slug: "mentor", label: "Mentor", hint: "Guide young people in your field" },
-  { slug: "training_partner", label: "Training Partner", hint: "Offer training and learning resources" },
+  { slug: "training_partner", label: "Training Partner", hint: "Offer free courses as an individual trainer" },
 ] as const;
 
 export function RegisterForm() {

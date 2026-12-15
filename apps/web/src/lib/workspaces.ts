@@ -35,9 +35,8 @@ export const workspaceContent: Record<
   },
   partner: {
     title: "Training Partner workspace",
-    intro: "Offer training and learning resources to young people.",
+    intro: "Offer free courses to young people as an individual trainer.",
     planned: [
-      { title: "Partner profile", description: "Describe your organisation and the training you offer." },
       { title: "Courses and resources", description: "Publish courses and materials in the Learning Centre." },
       { title: "Learner progress", description: "See enrolments and completions for your courses." },
     ],

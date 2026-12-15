@@ -34,10 +34,14 @@ class OrganisationMentorship
         return $member;
     }
 
-    /** @return list<string> */
+    /**
+     * The member's mentorship keys only: M8.2 learning keys share the table, and setKeys replaces the whole list.
+     *
+     * @return list<string>
+     */
     public function keysOf(OrganisationMember $member): array
     {
-        return Key::where('organisation_member_id', $member->id)->orderBy('permission')->pluck('permission')->all();
+        return Key::where('organisation_member_id', $member->id)->whereIn('permission', Key::KEYS)->orderBy('permission')->pluck('permission')->all();
     }
 
     public function has(OrganisationMember $member, string $key): bool

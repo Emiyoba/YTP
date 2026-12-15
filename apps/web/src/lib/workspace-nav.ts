@@ -123,6 +123,7 @@ export function organisationSectionNav(pathname: string): NavItem[] {
     { href: `${base}/notices`, label: "YTP notices", icon: "flag", available: true, group },
     { href: `${base}/allowances`, label: "Allowances", icon: "sliders", available: true, group },
     { href: `${base}/mentorship`, label: "Mentorship", icon: "mentorship", available: true, group },
+    { href: `${base}/learning`, label: "Learning", icon: "learning", available: true, group },
   ];
 }
 
