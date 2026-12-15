@@ -5906,3 +5906,22 @@ ytp and run RbacSeeder". Backup: D-226.
     G5 31 passed. Evidence in `D:/Xampp/ytp-backups/evidence/m83-*`.
 - **Not on `ytp`:** until 800200 is applied there, the dev partner Courses, organisation Courses, course editor
   and Admin Video hosts pages fail. The D-085 gates apply. M8.4 is not approved.
+
+### D-230 — M8.3 accepted; 800200 inspected on `ytp` (2026-12-15)
+**Date:** 2026-12-15 · **Status:** The owner accepted M8.3 (D-229) and asked for the migration ("I accept do the
+migration"). Under D-085 that message counts as acceptance and as the request to begin. It does not approve the
+backup or the migration. Gate 1, the read-only inspection of `ytp`, is done.
+- **Connection:** `ytp` on host `postgres`; no DB_URL; config not cached. The destructive-command guard refuses
+  (APP_ENV local).
+- **Pending:** only `2026_12_21_800200_learning_courses`. The highest batch is 41, so it would run as batch 42.
+  The dry run lists 41 statements.
+- **What it changes:**
+  - It creates `learning_video_hosts` (2 rows: YouTube, Vimeo), `learning_courses`, `learning_course_versions`,
+    `learning_modules`, `learning_lessons`, `learning_items` and `learning_course_instructors`, with their
+    functions and triggers.
+  - It rebuilds three `documents` CHECKs and `documents_organisation_purpose_check` to add the `learning` purpose.
+    `ytp` has 6 documents (evidence 2, organisation_evidence 2, organisation_logo 2), none owned by an
+    organisation, so no row can break the wider rules.
+  - `ytp` has 0 learning providers, so no courses can exist yet. No role or permission changes; no seeder needed.
+- **Evidence:** `m83-ytp-inspect-identity.txt`, `m83-ytp-pretend.txt` and `m83-ytp-inspect-data.txt`.
+- **Next:** gate 2, the owner's approval of the guarded backup; then gate 3, approval naming the file.
