@@ -5948,3 +5948,15 @@ ytp". Backup: D-231.
   sign-in redirect, and the authoring API answers 401 when signed out.
 - **Evidence:** `m83-ytp-premigrate.txt`, `m83-ytp-migrate.txt` and `m83-ytp-after.txt`.
 - M8.3 is complete. M8.4 needs its own plan and approval.
+
+### D-233 — M8.4 plan approved, V1 to V14 as recommended (product owner, 2026-12-15)
+**Date:** 2026-12-15 · **Status:** Approved ("approve the M8.4 plan with V1–V14 as recommended").
+- `M8_4_PLAN.md` v1.0 is approved: submission, review by Learning Reviewers, publishing, frozen published versions,
+  new versions, unpublish and publish again. Migration `2026_12_22_800300_learning_review`.
+- V1 to V14 as recommended: approving publishes; complete, rights-confirmed and scanned courses only; withdraw before
+  a decision; changes reopen the same version; rejected versions closed but copyable; no reviewing one's own
+  organisation's course or a course one wrote (service and trigger); claims with give back and take over; messages
+  signed "YTP reviewer"; approval checklist [Legal]; "Make changes" copies the published version; unpublish and
+  publish again without review; suspension pauses, withdrawal returns and unpublishes; authors told, reviewers not
+  emailed; a "What changed" summary.
+- Build, test, then ask for acceptance. `800300` reaches `ytp` only through the D-085 gates. M8.5 is not approved.
