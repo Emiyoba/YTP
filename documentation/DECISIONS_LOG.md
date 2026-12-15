@@ -5834,3 +5834,18 @@ backup or the migration. Gate 1, the read-only inspection of `ytp`, is done.
   553230a0…; the role-user links must stay unchanged.
 - **Evidence:** `m82-ytp-inspect-identity.txt`, `m82-ytp-pretend.txt` and `m82-ytp-rbac-before.txt`.
 - **Next:** gate 2, the owner's approval of the guarded backup; then gate 3, approval naming the file.
+
+### D-226 — `ytp` backed up before 800100 (2026-12-15)
+**Date:** 2026-12-15 · **Status:** Gate 2 done after the owner wrote "approve the ytp backup". The backup used the
+guarded, read-only `backup-db.sh`; nothing in `ytp` was changed.
+- **File:** `D:/Xampp/ytp-backups/ytp-before-m82-800100-20261215T175707Z.dump`, 886,974 bytes, created at
+  17:57:08 UTC.
+- **SHA-256:** `7e59f2b0036fc26d208ea369bf88c41391de8d3c69ad6197da63dca5b4780764`. It is stored next to the dump
+  and matches when recomputed.
+- **Checks:**
+  - `pg_restore --list` reads the dump without errors (1,421 TOC entries).
+  - It has 164 table-data entries, the same as the 164 public tables in `ytp`, including users, roles, role_user,
+    organisations and migrations.
+  - It has no `learning_*` objects, as expected before 800100.
+- **Next:** gate 3, which needs the owner's approval naming `2026_12_20_800100_learning_providers` (and
+  `RbacSeeder`).
