@@ -5849,3 +5849,25 @@ guarded, read-only `backup-db.sh`; nothing in `ytp` was changed.
   - It has no `learning_*` objects, as expected before 800100.
 - **Next:** gate 3, which needs the owner's approval naming `2026_12_20_800100_learning_providers` (and
   `RbacSeeder`).
+
+### D-227 — 800100 applied to `ytp`; RbacSeeder run (2026-12-15)
+**Date:** 2026-12-15 · **Status:** Gate 3 done after the owner wrote "apply 2026_12_20_800100_learning_providers to
+ytp and run RbacSeeder". Backup: D-226.
+- **Before applying:** the only pending migration was 800100, and `current_database()` was `ytp`.
+- **Migration:**
+  - `2026_12_20_800100_learning_providers` was applied as batch 41 in 477 ms. No migrations are pending.
+  - The three `learning_*` tables exist, with 7 categories, 0 providers and the `learning_provider_events_guard`
+    trigger.
+  - The key CHECK on `organisation_member_permissions` now includes the three learning keys.
+- **RbacSeeder (993 ms):**
+  - Permissions went from 36 to 42, and the `learning_reviewer` role was added (`learning.review`,
+    `workspace.admin.access`).
+  - training_partner gained `learning.provide` and iaz_staff gained `learning.monitor`.
+  - iaz_admin and super_admin gained moderate, providers.manage, certificates.manage and monitor. Only
+    learning_reviewer holds `learning.review`.
+  - The `role_user` md5 is unchanged (553230a0…), so no one's roles changed. Users: 5 before and after.
+- **Afterwards:** the app reads the new tables. The dev web container was restarted (D-219 note), and the four new
+  pages answer with the sign-in redirect; the API answers 401 when signed out.
+- **Evidence:** `m82-ytp-migrate.txt`, `m82-ytp-rbacseed.txt` and `m82-ytp-rbac-after.txt` (compared with
+  `-before`).
+- M8.2 is complete. M8.3 needs its own plan and approval.
