@@ -101,6 +101,35 @@ export function employerNavFor(payments: boolean): NavItem[] {
   ];
 }
 
+/** Extra sidebar items that depend on where the person is (U7a, D-220). */
+export type NavContext = "organisation";
+
+/**
+ * U7a (D-220): inside one organisation (`/app/employer/organisations/{id}/…`), its sections are listed in the
+ * sidebar under "This organisation", in place of the old row of pill buttons. Elsewhere, nothing.
+ */
+export function organisationSectionNav(pathname: string): NavItem[] {
+  const match = /^\/app\/employer\/organisations\/([0-9a-f-]{36})(?:\/|$)/i.exec(pathname);
+  if (!match) return [];
+  const base = `/app/employer/organisations/${match[1]}`;
+  const group = "This organisation";
+  return [
+    { href: base, label: "Organisation overview", icon: "overview", available: true, exact: true, group },
+    { href: `${base}/profile`, label: "Profile", icon: "profile", available: true, group },
+    { href: `${base}/members`, label: "Members", icon: "users", available: true, group },
+    { href: `${base}/verification`, label: "Verification", icon: "verification", available: true, group },
+    { href: `${base}/postings`, label: "Postings", icon: "jobs", available: true, group },
+    { href: `${base}/talent`, label: "Find talent", icon: "search", available: true, group },
+    { href: `${base}/notices`, label: "YTP notices", icon: "flag", available: true, group },
+    { href: `${base}/allowances`, label: "Allowances", icon: "sliders", available: true, group },
+    { href: `${base}/mentorship`, label: "Mentorship", icon: "mentorship", available: true, group },
+  ];
+}
+
+export function contextNav(context: NavContext | undefined, pathname: string): NavItem[] {
+  return context === "organisation" ? organisationSectionNav(pathname) : [];
+}
+
 /** Mentor workspace: one page per feature since U5 (D-215). */
 export const mentorNav: readonly NavItem[] = [
   { href: "/app/mentor", label: "Overview", icon: "overview", available: true, exact: true },

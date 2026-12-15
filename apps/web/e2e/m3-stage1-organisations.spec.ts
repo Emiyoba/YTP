@@ -102,7 +102,8 @@ test.describe.serial("M3 Stage 1: organisations", () => {
     await page.getByLabel("Website (optional)").fill("https://solar.example");
     await page.getByRole("button", { name: "Create organisation" }).click();
     await expect(page.getByRole("heading", { name: orgName })).toBeVisible();
-    orgPath = new URL(page.url()).pathname;
+    await expect(page).toHaveURL(/\/profile$/); // U7a: a new organisation opens on its profile
+    orgPath = new URL(page.url()).pathname.replace(/\/profile$/, "");
 
     await page.getByLabel("Town or city (optional)").fill("Kitwe");
     await page.getByRole("button", { name: "Save details" }).click();
@@ -140,7 +141,7 @@ test.describe.serial("M3 Stage 1: organisations", () => {
     await other.goto("/app/employer");
     await other.getByRole("button", { name: `Accept invitation to ${orgName}` }).click();
     await expect(other.getByText(`You joined ${orgName}.`)).toBeVisible();
-    await other.goto(orgPath);
+    await other.goto(`${orgPath}/profile`);
     await expect(other.getByText("Only owners can change these details.")).toBeVisible();
     await expect(other.getByRole("form", { name: "Organisation details" })).toHaveCount(0);
 
@@ -190,7 +191,7 @@ test.describe.serial("M3 Stage 1: organisations", () => {
 
   test("an owner deletes the organisation after typing its name", async ({ browser }) => {
     const page = await signedIn(browser, owner, /\/app\//);
-    await page.goto(orgPath);
+    await page.goto(`${orgPath}/profile`);
     await page.getByRole("button", { name: "Delete organisation…" }).click();
     await page.getByLabel(`Type “${orgName}” to confirm`).fill(orgName);
     await page.getByRole("button", { name: "Delete permanently" }).click();

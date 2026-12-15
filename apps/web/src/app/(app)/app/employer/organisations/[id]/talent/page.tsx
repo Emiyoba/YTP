@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
-import { OrganisationNav } from "@/components/employer/organisation-nav";
 import { FormMessage } from "@/components/forms/form-parts";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -64,7 +63,6 @@ async function TalentSearch({ params, searchParams }: { params: Promise<{ id: st
         }
       />
       <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-        <OrganisationNav id={id} current="talent" />
         <p className="text-sm text-muted-foreground">
           Only young people who chose to let verified employers find them appear here. Contact goes through them: invite them to apply to one of your open opportunities. Each time you open a profile, the person sees your organisation&rsquo;s name and the date.
         </p>

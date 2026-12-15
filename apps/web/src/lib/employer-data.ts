@@ -23,9 +23,10 @@ export const getPosting = (id: string, postingId: string) =>
     `/employer/organisations/${encodeURIComponent(id)}/postings/${encodeURIComponent(postingId)}`,
   );
 
-export const getApplicants = (id: string, postingId: string) =>
+/** `status` filters the list (U7a); the counts are always for every status. */
+export const getApplicants = (id: string, postingId: string, status?: string) =>
   adminGet<{ data: ApplicantListEntry[]; posting: { id: string; title: string; status: string }; counts: Record<string, number> }>(
-    `/employer/organisations/${encodeURIComponent(id)}/postings/${encodeURIComponent(postingId)}/applications`,
+    `/employer/organisations/${encodeURIComponent(id)}/postings/${encodeURIComponent(postingId)}/applications${status ? `?status=${encodeURIComponent(status)}` : ""}`,
   );
 
 export const getApplicant = (id: string, postingId: string, applicationId: string) =>
@@ -34,3 +35,32 @@ export const getApplicant = (id: string, postingId: string, applicationId: strin
   );
 export const searchTalent = (id: string, qs: string) =>
   adminGet<TalentSearchResult>(`/employer/organisations/${encodeURIComponent(id)}/talent${qs}`);
+
+/** Applications still waiting for the organisation: sent, or under review (U7a, D-220). */
+export const WAITING_STATUSES = ["submitted", "under_review"] as const;
+
+export type OrganisationCounts = {
+  /** Postings open to applicants now. */
+  open: number;
+  /** Drafts not yet published. */
+  drafts: number;
+  /** Applications sent or under review, on the postings this person may manage; null when one could not be read. */
+  waiting: number | null;
+};
+
+/**
+ * U7a (D-220): the counts on an organisation's Overview and on the Employer overview, from existing endpoints
+ * only: the postings list, then each managed posting's application counts. Reading them changes nothing.
+ * Null when the postings cannot be read.
+ */
+export async function getOrganisationCounts(id: string): Promise<OrganisationCounts | null> {
+  const postings = await getPostings(id);
+  if (postings.status !== "ok") return null;
+  const list = postings.data.data;
+  const withApplications = list.filter((p) => p.can_manage && p.status !== "draft");
+  const counts = await Promise.all(withApplications.map((p) => getApplicants(id, p.id)));
+  const waiting = counts.every((c) => c.status === "ok")
+    ? counts.reduce((sum, c) => sum + (c.status === "ok" ? WAITING_STATUSES.reduce((n, s) => n + Number(c.data.counts[s] ?? 0), 0) : 0), 0)
+    : null;
+  return { open: list.filter((p) => p.status === "published").length, drafts: list.filter((p) => p.status === "draft").length, waiting };
+}

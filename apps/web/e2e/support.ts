@@ -113,3 +113,13 @@ export async function openMentorshipTab(page: Page, name: string) {
   await link.click();
   await expect(link).toHaveAttribute("aria-current", "page");
 }
+
+/**
+ * U7a (D-220): open one section of an organisation from the Employer sidebar, under "This organisation". On a
+ * phone the sidebar is behind the "Menu" button.
+ */
+export async function openOrganisationSection(page: Page, name: string) {
+  const desktop = page.getByRole("navigation", { name: "Employer workspace" }).filter({ visible: true });
+  if ((await desktop.count()) === 0) await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("navigation", { name: "Employer workspace" }).filter({ visible: true }).getByRole("link", { name, exact: true }).click();
+}

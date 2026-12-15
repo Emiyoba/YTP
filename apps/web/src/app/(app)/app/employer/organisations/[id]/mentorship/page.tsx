@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
-import { OrganisationNav } from "@/components/employer/organisation-nav";
 import { FormMessage } from "@/components/forms/form-parts";
 import { OrgMentorshipManager } from "@/components/mentorship/org-mentorship-manager";
 import { OrgMentorshipRequests } from "@/components/mentorship/org-mentorship-requests";
@@ -70,7 +69,6 @@ async function Mentorship({ params }: { params: PageProps<"/app/employer/organis
         }
       />
       <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
-        <OrganisationNav id={id} current="mentorship" />
         <OrgMentorshipManager
           initial={data}
           members={permissions.data.data}

@@ -8,7 +8,7 @@ import { employerNavFor } from "@/lib/workspace-nav";
 export default function EmployerLayout({ children }: LayoutProps<"/app/employer">) {
   return (
     <Suspense fallback={<WorkspaceLoading />}>
-      <WorkspaceFrame workspace="employer" label="Employer workspace" items={(user) => employerNavFor(paymentsEnabled(user))}>
+      <WorkspaceFrame workspace="employer" label="Employer workspace" items={(user) => employerNavFor(paymentsEnabled(user))} context="organisation">
         {children}
       </WorkspaceFrame>
     </Suspense>

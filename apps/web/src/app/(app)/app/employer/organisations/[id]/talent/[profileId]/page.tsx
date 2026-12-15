@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
-import { OrganisationNav } from "@/components/employer/organisation-nav";
 import { TalentProfilePanel } from "@/components/employer/talent-profile";
 
 export const metadata: Metadata = { title: "Talent profile" };
@@ -35,7 +34,6 @@ async function Profile({ params }: { params: Promise<{ id: string; profileId: st
         }
       />
       <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 sm:px-6">
-        <OrganisationNav id={id} current="talent" />
         <TalentProfilePanel organisationId={id} profileId={profileId} />
       </div>
     </>

@@ -73,7 +73,7 @@ describe("OrganisationForm (M3.1)", () => {
     fireEvent.change(screen.getByLabelText("Type of organisation"), { target: { value: "company" } });
     fireEvent.change(screen.getByLabelText("Province (optional)"), { target: { value: "p1" } });
     fireEvent.click(screen.getByRole("button", { name: "Create organisation" }));
-    await waitFor(() => expect(navigation.router.push).toHaveBeenCalledWith("/app/employer/organisations/o1"));
+    await waitFor(() => expect(navigation.router.push).toHaveBeenCalledWith("/app/employer/organisations/o1/profile"));
     expect(api.post).toHaveBeenLastCalledWith("/employer/organisations", expect.objectContaining({ name: "Copperbelt Solar Ltd", type: "company", province_id: "p1", website: null, town: null }));
   });
 

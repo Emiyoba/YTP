@@ -5661,3 +5661,49 @@ item 13). D-196 ends with this report; further work needs a new approval.
      - The M7.10 accessibility sweep now covers all six mentee pages and every mentorship tab.
    - Evidence: `D:/Xampp/ytp-backups/evidence/u6-*`.
    - Screenshots: `u6-after/` (after) and `u6-u8-audit/` (before).
+
+### D-222 — U7 built: Employer overview and organisation pages, Admin "Waiting for staff" (2026-12-15)
+**Date:** 2026-12-15 · **Status:** Built under D-220 (V2, V3, V6) after the owner's go-ahead ("go ahead with U7").
+Waiting for the owner's look at the screenshots before U8.
+1. **U7a: Employer.**
+   - **Employer overview:** four real counts across the person's organisations:
+     - applications waiting (sent or under review);
+     - open postings;
+     - verified organisations ("1 of 2");
+     - credit balance (only when payments are on).
+     Each organisation card adds a line with its own counts.
+   - **Inside an organisation:**
+     - Its nine sections are in the Employer sidebar under "This organisation" (`organisationSectionNav`,
+       sidebar context "organisation"), replacing the two rows of pill buttons. On a phone they are in the Menu.
+     - **V2:** `/organisations/[id]` is now a short Overview: applications waiting, open postings, drafts,
+       verification, and buttons for New posting, Profile and Members.
+     - The details form, logo, "New applications" email choice and delete moved to `/organisations/[id]/profile`.
+       A new organisation opens there.
+   - **Where the counts come from:** existing endpoints only. The postings list, then each managed,
+     non-draft posting's application `counts`. Reading them changes nothing.
+     - A recruiter's "applications waiting" covers only the postings they may manage.
+     - If any count cannot be read, the tile shows "—".
+   - **Applications for a posting:** status chips with counts (All, Sent, Under review, Shortlisted, Selected,
+     Not selected), using the API's existing `?status=` filter. Status labels use the U6c colours.
+2. **U7b: Admin.**
+   - **V3, "Waiting for staff":** only two queues return a total, so only two tiles:
+     - organisations to verify (`organisations.verify`);
+     - role applications to review (`role_requests.review`).
+     Each shows only to staff with that tool.
+   - **No tile:** opportunity reports and safeguarding reports (lists capped at 200, no total) and custom
+     catalogue terms (no total).
+   - The 14 tool cards became a compact list grouped like the sidebar. The tools still sit in the region
+     "Administration tools", and each link starts with the tool's title.
+3. **No change to the API or the database.**
+4. **Checks.**
+   - Typecheck, lint and `next build` pass.
+   - Vitest: 387 of 387, including tests for the organisation sidebar group.
+   - Full browser regression, G1 to G7:
+     - G1 18, G2 28, G3 19, G4 23, G6 7 and G7a 23 passed.
+     - G5 had 30 of 31: M3 Stage 2 still opened the old address for the details form. The step was fixed.
+     - G7b had 20 of 22: M7.10 timed out once on a page still loading (one test failed and the next did not run).
+     - The rerun of M3 Stage 2 and M7.10: 8 of 8.
+   - Tests updated for the move: M3 Stage 1, M3 Stage 2, M3.10, M5a and M7.3. The new e2e helper
+     `openOrganisationSection` opens a section from the sidebar, or from the phone Menu.
+   - Evidence: `D:/Xampp/ytp-backups/evidence/u7-*`.
+   - Screenshots: `u7-after/` (after) and `u6-u8-audit/` (before).

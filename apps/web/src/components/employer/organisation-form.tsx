@@ -73,7 +73,7 @@ export function OrganisationForm({
         router.refresh();
       } else {
         const res = await api.post<{ data: Organisation }>("/employer/organisations", body);
-        router.push(`/app/employer/organisations/${res.data.id}`);
+        router.push(`/app/employer/organisations/${res.data.id}/profile`); // U7a: straight on to the details
       }
     } catch (e) {
       if (e instanceof ApiError && e.status === 422) {

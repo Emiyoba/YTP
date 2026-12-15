@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
-import { OrganisationNav } from "@/components/employer/organisation-nav";
 import { PostingForm } from "@/components/employer/posting-form";
 import { FormMessage } from "@/components/forms/form-parts";
 import { getOrganisation } from "@/lib/employer-data";
@@ -47,7 +46,6 @@ async function NewPosting({ params }: { params: PageProps<"/app/employer/organis
         }
       />
       <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
-        <OrganisationNav id={id} current="postings" />
         <PostingForm organisationId={id} provinces={provinces.status === "ok" ? provinces.data.data : []} />
       </div>
     </>

@@ -201,7 +201,7 @@ test.describe.serial("M3 Stage 2: organisation verification", () => {
     await page.goto(verificationPath);
     await expect(page.getByText(/Verified on .*; valid until/)).toBeVisible();
     await expect(page.getByText("PACRA certificate and TPIN match the public registers.")).toHaveCount(0);
-    await page.goto(verificationPath.replace(/\/verification$/, ""));
+    await page.goto(verificationPath.replace(/\/verification$/, "/profile")); // U7a: the details form
     await expect(page.getByLabel("Type of organisation")).toBeDisabled();
     await expectNoSeriousA11yIssues(page, "Organisation profile (verified)");
     await page.context().close();

@@ -5,7 +5,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { API, loadState, login, registerVerifiedUser } from "./support";
+import { API, loadState, login, registerVerifiedUser, openOrganisationSection } from "./support";
 
 /**
  * M5a acceptance in the browser (M5A_PLAN §2, D-139), on the isolated database. An organisation member
@@ -90,7 +90,7 @@ test.describe.serial("M5a: allowances", () => {
     const o = await signedIn(browser, owner, /\/app\//);
     await o.setViewportSize(MOBILE);
     await o.goto(`/app/employer/organisations/${orgId}`);
-    await o.getByRole("navigation", { name: /organisation/i }).getByRole("link", { name: "Allowances" }).click();
+    await openOrganisationSection(o, "Allowances"); // U7a: in the sidebar
     await expect(o).toHaveURL(allowances());
     await expect(o.getByText("20 invitations in any 24 hours")).toBeVisible();
     await expect(o.getByText("The free limit for every organisation.")).toBeVisible();

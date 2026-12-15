@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
-import { OrganisationNav } from "@/components/employer/organisation-nav";
 import { AskForMoreForm, WithdrawRequestButton } from "@/components/entitlements/ask-for-more";
 import { FormMessage } from "@/components/forms/form-parts";
 import { Badge } from "@/components/ui/badge";
@@ -60,7 +59,6 @@ async function Allowances({ params }: { params: PageProps<"/app/employer/organis
         }
       />
       <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-8 sm:px-6">
-        <OrganisationNav id={id} current="allowances" />
         <section aria-labelledby="limits-heading" className="space-y-4">
           <h2 id="limits-heading" className="text-lg font-semibold text-brand-navy">
             Your limits

@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { canAccessWorkspace } from "@/lib/auth/routing";
 import { getSession, requireUser } from "@/lib/auth/session";
 import type { SessionUser, WorkspaceSlug } from "@/lib/auth/types";
-import type { NavItem } from "@/lib/workspace-nav";
+import type { NavContext, NavItem } from "@/lib/workspace-nav";
 
 /** Shown when a signed-in user opens a workspace they have no role for. */
 export function AccessDenied({ what = "this workspace" }: { what?: string }) {
@@ -91,11 +91,14 @@ export async function WorkspaceFrame({
   workspace,
   label,
   items,
+  context,
   children,
 }: {
   workspace: WorkspaceSlug;
   label: string;
   items: (user: SessionUser) => readonly NavItem[];
+  /** U7a: extra items that depend on the address, such as one organisation's sections. */
+  context?: NavContext;
   children: ReactNode;
 }) {
   const session = await getSession();
@@ -104,7 +107,7 @@ export async function WorkspaceFrame({
 
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
-      <WorkspaceSidebar label={label} items={items(user)} />
+      <WorkspaceSidebar label={label} items={items(user)} context={context} />
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </div>
   );

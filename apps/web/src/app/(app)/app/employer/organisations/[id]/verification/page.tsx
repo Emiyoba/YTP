@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
-import { OrganisationNav } from "@/components/employer/organisation-nav";
 import { VerificationPanel } from "@/components/employer/verification-panel";
 import { FormMessage } from "@/components/forms/form-parts";
 import { getOrganisation, getVerification } from "@/lib/employer-data";
@@ -46,7 +45,6 @@ async function Verification({ params }: { params: PageProps<"/app/employer/organ
         }
       />
       <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
-        <OrganisationNav id={id} current="verification" />
         <VerificationPanel organisationId={id} overview={verification.data.data} isOwner={organisation.data.data.my_role === "owner"} />
       </div>
     </>

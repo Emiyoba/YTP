@@ -5,7 +5,6 @@ import { Suspense } from "react";
 
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
 import { MembersManager } from "@/components/employer/members-manager";
-import { OrganisationNav } from "@/components/employer/organisation-nav";
 import { FormMessage } from "@/components/forms/form-parts";
 import { getMembers, getOrganisation } from "@/lib/employer-data";
 
@@ -46,7 +45,6 @@ async function Members({ params }: { params: PageProps<"/app/employer/organisati
         }
       />
       <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
-        <OrganisationNav id={id} current="members" />
         <MembersManager organisationId={id} isOwner={organisation.data.data.my_role === "owner"} initial={members.data} />
       </div>
     </>

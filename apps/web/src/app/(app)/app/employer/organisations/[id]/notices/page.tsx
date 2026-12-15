@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
-import { OrganisationNav } from "@/components/employer/organisation-nav";
 import { FormMessage } from "@/components/forms/form-parts";
 import { ModerationNotices } from "@/components/moderation/moderation-notices";
 import { adminGet } from "@/lib/auth/admin-data";
@@ -51,7 +50,6 @@ async function Notices({ params }: { params: PageProps<"/app/employer/organisati
         }
       />
       <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 sm:px-6">
-        <OrganisationNav id={id} current="notices" />
         {notices.data.suspended && (
           <FormMessage tone="error">
             Your organisation is suspended by YTP. It is hidden from the public, cannot publish and receives no new applications. See the reason below.

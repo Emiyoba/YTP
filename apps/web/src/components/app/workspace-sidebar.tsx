@@ -42,7 +42,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { currentItem, type NavIcon, type NavItem } from "@/lib/workspace-nav";
+import { contextNav, currentItem, type NavContext, type NavIcon, type NavItem } from "@/lib/workspace-nav";
 import { cn } from "@/lib/utils";
 
 const icons: Record<NavIcon, LucideIcon> = {
@@ -154,8 +154,10 @@ function NavList({ items, onNavigate }: { items: readonly NavItem[]; onNavigate?
  * drawer below it. The drawer (Base UI dialog) traps focus, closes with Escape and closes when a link
  * is followed. Every workspace uses it with its own list (`lib/workspace-nav.ts`).
  */
-export function WorkspaceSidebar({ label, items }: { label: string; items: readonly NavItem[] }) {
+export function WorkspaceSidebar({ label, items: base, context }: { label: string; items: readonly NavItem[]; context?: NavContext }) {
   const pathname = usePathname() ?? "";
+  // U7a: items that depend on where the person is, such as one organisation's sections.
+  const items = [...base, ...contextNav(context, pathname)];
   const current = currentItem(pathname, items);
 
   return (

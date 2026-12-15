@@ -5,7 +5,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { API, artisan, loadState, login, registerVerifiedUser } from "./support";
+import { API, artisan, loadState, login, registerVerifiedUser, openOrganisationSection } from "./support";
 
 /**
  * M7.3 acceptance in the browser (M7_3_PLAN §4.5, D-151), on the isolated database. The owner of a
@@ -107,7 +107,7 @@ test.describe.serial("M7.3: organisational participation", () => {
     const o = await signedIn(browser, owner);
     await o.setViewportSize(MOBILE);
     await o.goto(`/app/employer/organisations/${orgId}`);
-    await o.getByRole("navigation", { name: "Organisation sections" }).getByRole("link", { name: "Mentorship" }).click();
+    await openOrganisationSection(o, "Mentorship"); // U7a: in the sidebar
     await expect(o).toHaveURL(mentorship());
     await expect(o.getByText(/A member with the Mentorship administrator permission can change this/)).toBeVisible();
     await expectNoSeriousA11yIssues(o, "organisation mentorship (no permissions)");

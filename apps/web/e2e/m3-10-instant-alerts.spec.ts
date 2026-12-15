@@ -215,7 +215,7 @@ test.describe.serial("M3.10: alerts straight away and recommended opportunities"
     await expect(o.getByRole("link", { name: /^Notifications, [1-9]\d* unread$/ })).toHaveAttribute("href", "/app/employer/notifications");
     await o.screenshot({ path: path.join(EVIDENCE, "3-employer-notice-390.png"), fullPage: true });
 
-    await o.goto(`/app/employer/organisations/${orgId}`);
+    await o.goto(`/app/employer/organisations/${orgId}/profile`); // U7a: the notice choice is on the profile
     const section = o.getByRole("region", { name: "New applications" });
     await expect(section).toContainText("You are told straight away");
     await expectNoSeriousA11yIssues(o, "organisation with the notice choice");

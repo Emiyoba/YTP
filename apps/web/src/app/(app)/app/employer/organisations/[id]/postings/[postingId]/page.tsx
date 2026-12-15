@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
-import { OrganisationNav } from "@/components/employer/organisation-nav";
 import { PostingActions } from "@/components/employer/posting-actions";
 import { PostingForm } from "@/components/employer/posting-form";
 import { RepostActions } from "@/components/employer/repost-actions";
@@ -56,7 +55,6 @@ async function PostingView({ params }: { params: PageProps<"/app/employer/organi
         }
       />
       <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
-        <OrganisationNav id={id} current="postings" />
         <PostingActions organisationId={id} posting={posting} canPublish={result.data.can_publish} />
         <RepostActions organisationId={id} posting={posting} />
         {editable ? (

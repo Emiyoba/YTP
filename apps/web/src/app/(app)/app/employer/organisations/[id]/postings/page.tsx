@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
-import { OrganisationNav } from "@/components/employer/organisation-nav";
 import { FormMessage } from "@/components/forms/form-parts";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -50,7 +49,6 @@ async function Postings({ params }: { params: PageProps<"/app/employer/organisat
         }
       />
       <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 sm:px-6">
-        <OrganisationNav id={id} current="postings" />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold text-brand-navy">Jobs and internships</h2>
           <Link href={`/app/employer/organisations/${id}/postings/new`} className={buttonVariants({ className: "min-h-11" })}>
