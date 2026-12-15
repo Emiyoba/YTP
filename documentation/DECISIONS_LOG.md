@@ -5925,3 +5925,12 @@ backup or the migration. Gate 1, the read-only inspection of `ytp`, is done.
   - `ytp` has 0 learning providers, so no courses can exist yet. No role or permission changes; no seeder needed.
 - **Evidence:** `m83-ytp-inspect-identity.txt`, `m83-ytp-pretend.txt` and `m83-ytp-inspect-data.txt`.
 - **Next:** gate 2, the owner's approval of the guarded backup; then gate 3, approval naming the file.
+
+### D-231 — `ytp` backed up before 800200 (2026-12-15)
+**Date:** 2026-12-15 · **Status:** Gate 2 done after the owner wrote "approve the ytp backup". Inspection: D-230.
+- **File:** `D:/Xampp/ytp-backups/ytp-before-m83-800200-20261215T204337Z.dump` (custom format, 899,743 bytes),
+  sha256 `5055cd63a6d61e0a4d0837a418bfbe58a32ebaa08fe806b4df449adb77af07fe`, stored beside it and re-checked.
+- **Archive:** created 2026-12-15 20:43:38 UTC from `ytp`, 1,444 TOC entries; `pg_restore --list` reads it and
+  shows the data of `users`, `documents`, `migrations` and `learning_providers`.
+- **Evidence:** `m83-ytp-backup.txt` and `m83-ytp-backup-list.txt`.
+- **Next:** gate 3, the owner's approval naming `2026_12_21_800200_learning_courses`.
