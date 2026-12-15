@@ -3,7 +3,7 @@
 **Version:** v1.0 (2026-12-15) · **Baseline:** `M8_PLAN.md` v1.0 (D-210: §4.3, X7 to X10), `M8_1_DESIGN.md` v1.0
 (D-214: §2 R4 to R8, §5 access matrix, §6 states, §8 migration `800200_learning_courses`, §9 API outline, Z4, Z5),
 and M8.2 (accepted D-225, `800100` on `ytp` batch 41, D-227).
-**Status:** **Proposed**, awaiting the product owner's approval. No code, migration or database change has been made.
+**Status:** **Approved** by the product owner on 2026-12-15 with C1 to C12 as recommended (D-228).
 Approving it approves this plan with C1 to C12 (§3) as recommended (or as the owner decides), after which M8.3 is
 built, tested and offered for acceptance. Migration `800200` reaches `ytp` only through the D-085 gates.
 

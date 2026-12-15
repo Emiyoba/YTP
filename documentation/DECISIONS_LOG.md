@@ -5871,3 +5871,13 @@ ytp and run RbacSeeder". Backup: D-226.
 - **Evidence:** `m82-ytp-migrate.txt`, `m82-ytp-rbacseed.txt` and `m82-ytp-rbac-after.txt` (compared with
   `-before`).
 - M8.2 is complete. M8.3 needs its own plan and approval.
+
+### D-228 — M8.3 plan approved, C1 to C12 as recommended (product owner, 2026-12-15)
+**Date:** 2026-12-15 · **Status:** Approved ("approve the M8.3 plan with C1–C12 as recommended").
+- `M8_3_PLAN.md` v1.0 is approved: course authoring, with structure, files, video and website links, instructors,
+  rights declaration, preview and staff video hosts. Migration `2026_12_21_800200_learning_courses`.
+- C1 to C12 as recommended. Learning managers write; drafts are read-only while the provider is not approved;
+  plain-text items; any `https` link; YouTube (privacy-enhanced) and Vimeo with required summaries; optional image;
+  revision conflicts refused; never-submitted courses can be deleted; the limits of C9; instructors choose whether
+  their name shows; certificate, invitation and cohort stored but offered in their own stages; the C12 languages.
+- Build, test, then ask for acceptance. `800200` reaches `ytp` only through the D-085 gates. M8.4 is not approved.
