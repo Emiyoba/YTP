@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { FormMessage } from "@/components/forms/form-parts";
+import { FiltersPanel } from "@/components/opportunities/filters-panel";
 import { OpportunityCard } from "@/components/opportunities/opportunity-card";
 import { SaveSearchForm } from "@/components/opportunities/save-search-form";
 import { OpportunitySearchForm } from "@/components/opportunities/search-form";
@@ -22,6 +23,7 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
   const result = await searchOpportunities(apiQuery(values));
   const filters = result.status === "ok" ? result.data.filters : { provinces: [], industries: [] };
   const filtered = KEYS.some((k) => k !== "page" && values[k]);
+  const active = KEYS.filter((k) => k !== "page" && k !== "sort" && values[k]).length;
   const page = result.status === "ok" ? result.data.meta : null;
   const link = (n: number) => `/opportunities${pageQuery({ ...values, page: String(n) })}`;
   // M3.9.1: young people save the search (and may turn on alerts); signed-out visitors are invited to sign in.
@@ -38,7 +40,10 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
       />
       <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[18rem_1fr] lg:items-start">
         <aside aria-label="Filters" className="lg:sticky lg:top-20">
-          <OpportunitySearchForm values={values} filters={filters} />
+          <FiltersPanel active={active}>
+            <OpportunitySearchForm values={values} filters={filters} />
+          </FiltersPanel>
+          {/* Outside the phone Filters panel, so saving a search stays one tap away. */}
           <div className="mt-4">
             {youth ? (
               <SaveSearchForm filters={saved} defaultName={suggestName(saved)} />

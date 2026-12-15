@@ -2,10 +2,8 @@
  * Central brand configuration.
  * Keep copy factual: no invented statistics, testimonials or partners (D-010).
  *
- * YTP is an application, not an organisational website, so
- * there is no public content navigation. The Phase A information pages
- * (/about, /opportunities, /marketplace, /mentorship, /learning) still exist
- * but are intentionally not linked (D-024).
+ * U8 (D-220, V4) replaces D-024: the public header links Opportunities, Mentorship,
+ * Learning (marked "Coming soon") and About. /marketplace still exists but is not linked.
  */
 export const site = {
   name: "Youth Talent Portal",
@@ -19,6 +17,14 @@ export const site = {
 } as const;
 
 export type NavItem = { href: string; label: string };
+
+/** The public header (U8). `soon` marks a module that is not open yet. */
+export const publicNav: readonly (NavItem & { soon?: boolean })[] = [
+  { href: "/opportunities", label: "Opportunities" },
+  { href: "/mentorship", label: "Mentorship" },
+  { href: "/learning", label: "Learning", soon: true },
+  { href: "/about", label: "About" },
+];
 
 export const authNav = {
   login: { href: "/login", label: "Log in" },

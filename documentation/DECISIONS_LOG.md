@@ -5707,3 +5707,39 @@ Waiting for the owner's look at the screenshots before U8.
      `openOrganisationSection` opens a section from the sidebar, or from the phone Menu.
    - Evidence: `D:/Xampp/ytp-backups/evidence/u7-*`.
    - Screenshots: `u7-after/` (after) and `u6-u8-audit/` (before).
+
+### D-223 — U8 built: public header, home page, phone filters, login brand panel (2026-12-15)
+**Date:** 2026-12-15 · **Status:** Built under D-220 (V4, V6) after the owner's go-ahead ("go ahead with the next
+step, and this time work also on the landing page or home page"). Waiting for the owner's look at the screenshots.
+1. **Public header.**
+   - Links to Opportunities, Mentorship, Learning (marked "Coming soon") and About (`publicNav` in `lib/site.ts`).
+     This replaces D-024, which kept the public pages unlinked. /marketplace still exists and is still not linked.
+   - The current page is marked. On phones the links are in a Menu drawer, and Log in and Register stay in the header.
+2. **Home page (landing page).**
+   - The tagline, with a job search box that opens `/opportunities?q=…`, quick links to jobs and internships,
+     Create an account and Log in.
+   - The three newest open opportunities from the public list, with the real number open and "See all
+     opportunities". When there are none, or the list cannot load, it says so.
+   - Three pathway cards: Find work, Find a mentor, For employers.
+   - "Safe and fair by design": verified organisations, free for young people, no fees to apply. All wording
+     was already used on the public pages. No photos of people and no invented figures (Y6).
+3. **Public jobs list on phones:** the filters sit behind a "Filters" button showing how many are in use, so
+   results come first. "Save this search" stays outside the panel. The desktop sidebar is unchanged.
+4. **Login and registration:** on desktop, a navy panel with the YTP mark, the tagline and the three promises
+   beside the form. The phone layout is unchanged; the password pages are unchanged.
+5. **Content correction:** the public Mentorship page no longer says "Coming soon", because mentorship has been
+   open since M7. It now links to registration and to log in to find a mentor.
+6. **Cache Components:** the latest opportunities stream in under Suspense, and the header reads the current
+   path under Suspense; without this, `next build` fails.
+7. **No change to the API or the database.** No new packages.
+8. **Checks.**
+   - Typecheck, lint and `next build` pass. Vitest: 390 of 390.
+   - New browser spec `u8-public-pages.spec.ts` (run with G1). It publishes one real internship, then checks the
+     home page, header, phone menu, phone filters and login/register panel, with axe at 1,280 and 390 px.
+   - Full browser regression, G1 to G7: G1 22 (with U8), G2 28, G3 19, G6 7, G7a 23 and G7b 22 passed.
+     - G5: M3.9 could not find "Save this search" on a phone, because it was inside the Filters panel. Fixed by
+       moving it out of the panel.
+     - G4: one overflow check on the profile Reviews page (not touched by U8) failed once.
+     - Rerun of M2 moderation, M3.9, session header and U8: 20 of 20.
+   - Evidence: `D:/Xampp/ytp-backups/evidence/u8-*`.
+   - Screenshots: `u8-after/` (after) and `u6-u8-audit/` (before).

@@ -11,6 +11,7 @@ export const metadata: Metadata = { title: "Log in" };
 export default function LoginPage() {
   return (
     <AuthCard
+      brand
       title="Log in"
       description="Access your Youth Talent Portal account."
       footer={

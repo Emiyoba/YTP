@@ -11,6 +11,7 @@ export const metadata: Metadata = { title: "Register" };
 export default function RegisterPage() {
   return (
     <AuthCard
+      brand
       title="Create your account"
       description="Registration for young people is free."
       footer={

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { Logo } from "@/components/site/logo";
+import { PublicNav, PublicNavView } from "@/components/site/public-nav";
 import { buttonVariants } from "@/components/ui/button";
 import { authNav } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -21,9 +22,9 @@ export function GuestNav() {
 }
 
 /**
- * Public header: the brand plus the account area. YTP is an application, not an information
- * website, so there is no content navigation. `account` is the session-aware part (the public
- * layout passes it); without it the header shows Log in and Register.
+ * Public header (U8): the brand, the site navigation (a Menu drawer on phones) and the account area.
+ * `account` is the session-aware part (the public layout passes it); without it the header shows
+ * Log in and Register. Below 640 px only the logo mark shows, so all three fit at 390 px.
  */
 export function SiteHeader({ account }: { account?: ReactNode }) {
   return (
@@ -34,9 +35,15 @@ export function SiteHeader({ account }: { account?: ReactNode }) {
       >
         Skip to content
       </a>
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Logo />
-        {account ?? <GuestNav />}
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
+        <Logo compact className="mr-auto lg:mr-4" />
+        <div className="order-last lg:order-none lg:mr-auto">
+          {/* Cache Components: the current path is request data, so it is read under Suspense. */}
+          <Suspense fallback={<PublicNavView pathname="" />}>
+            <PublicNav />
+          </Suspense>
+        </div>
+        <div className="flex items-center">{account ?? <GuestNav />}</div>
       </div>
     </header>
   );

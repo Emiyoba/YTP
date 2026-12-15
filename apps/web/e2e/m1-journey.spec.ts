@@ -16,12 +16,13 @@ test.describe.serial("M1 user journey", () => {
     youth.email = email("youth");
   });
 
-  test("entry page offers only Log in and Register", async ({ page }) => {
+  test("home page offers a job search, the site links and a way in (U8)", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your Talent. Your Opportunities. Your Future.");
     await expect(page.getByRole("main").getByRole("link", { name: "Log in" })).toBeVisible();
     await expect(page.getByRole("main").getByRole("link", { name: "Create an account" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Opportunities" })).toHaveCount(0);
+    await expect(page.getByRole("search", { name: "Find opportunities" })).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Opportunities" })).toBeVisible();
   });
 
   test("protected pages send guests to log in", async ({ page }) => {
