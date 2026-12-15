@@ -292,8 +292,12 @@ class M7SecurityTest extends IdentityTestCase
                 }
             }
         }
+        // D-219: compared as sorted lists; information_schema returns columns in no fixed order.
         foreach (self::HOMES as $label => $homes) {
-            $this->assertSame($homes, array_values(array_unique($found[$label] ?? [])), "Where the {$label} is stored");
+            $where = array_values(array_unique($found[$label] ?? []));
+            sort($homes);
+            sort($where);
+            $this->assertSame($homes, $where, "Where the {$label} is stored");
         }
 
         // The emails sent during the flow (proposal, confirmation, message) carry none of it.

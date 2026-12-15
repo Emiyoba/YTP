@@ -5602,3 +5602,13 @@ item 13). D-196 ends with this report; further work needs a new approval.
      `ORDER BY`, and the test compares the tables it finds in a fixed order.
      **Proposed, not made:** compare them as sorted lists (test-only).
    - The test database's identity and fingerprint are unchanged. Evidence: `D:/Xampp/ytp-backups/evidence/d218*`.
+
+### D-219 — M7 security test compares storage places as sorted lists (2026-12-15)
+**Date:** 2026-12-15 · **Status:** Approved by the product owner ("yes fix the test too") and built
+1. **Change (test only).** `M7SecurityTest::test_private_text_is_stored_only_in_its_own_table_and_never_emailed`
+   now sorts both lists of tables before comparing them. Its `information_schema.columns` query has no fixed order,
+   so the shared note's two tables (`mentorship_shared_notes`, `mentorship_shared_note_versions`) could come back
+   either way round. That made the test fail now and then (seen in the D-218 run).
+2. **Still strict.** Each piece of private text must still be found in exactly its own tables and nowhere else.
+3. **Checks.** `M7SecurityTest` 3 of 3 (4,292 assertions); Pint clean; the test database's identity and fingerprint
+   are unchanged.
