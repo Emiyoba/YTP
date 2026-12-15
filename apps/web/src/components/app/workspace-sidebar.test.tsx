@@ -142,6 +142,6 @@ describe("workspace navigation (U2)", () => {
     expect(mentorNav.slice(1).every((i) => /^\/app\/mentor\/[a-z]+$/.test(i.href))).toBe(true);
     expect(currentItem("/app/mentor/library", mentorNav)?.label).toBe("My library");
     expect(clientNav.map((i) => i.href)).toEqual(["/app/client", "/app/mentorship"]);
-    expect(partnerNav.map((i) => i.href)).toEqual(["/app/partner", "/app/mentorship"]);
+    expect(partnerNav.map((i) => i.href)).toEqual(["/app/partner", "/app/partner/courses", "/app/mentorship"]);
   });
 });

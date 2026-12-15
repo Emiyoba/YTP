@@ -152,5 +152,6 @@ export const clientNav: readonly NavItem[] = [
 
 export const partnerNav: readonly NavItem[] = [
   { href: "/app/partner", label: "Overview", icon: "overview", available: true, exact: true },
+  { href: "/app/partner/courses", label: "Courses", icon: "learning", available: true },
   { ...mentorshipItem },
 ];

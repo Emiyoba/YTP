@@ -3,8 +3,15 @@
 namespace Tests\Feature\Learning;
 
 use App\Models\User;
+use App\Modules\Documents\Models\Document;
 use App\Modules\Learning\Models\LearningCategory;
+use App\Modules\Learning\Models\LearningCourse;
+use App\Modules\Learning\Models\LearningCourseVersion;
+use App\Modules\Learning\Models\LearningItem;
+use App\Modules\Learning\Models\LearningLesson;
+use App\Modules\Learning\Models\LearningModule;
 use App\Modules\Learning\Models\LearningProvider;
+use App\Modules\Learning\Models\LearningVideoHost;
 use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Models\OrganisationMember;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -40,7 +47,28 @@ class M8SecurityTest extends IdentityTestCase
         $member = OrganisationMember::create(['organisation_id' => $org->id, 'user_id' => $owner->id, 'role' => 'owner', 'joined_at' => now()]);
         $provider = LearningProvider::create(['organisation_id' => $org->id, 'public_name' => 'Ndola Learning Hub', 'status' => 'refused', 'reason' => self::SECRET]);
         $this->ids = ['organisation' => $org->id, 'member' => $member->id, 'provider' => $provider->id, 'category' => LearningCategory::value('id')];
+
+        // M8.3: a draft course of that organisation with one item of each stored kind and a file.
+        $course = LearningCourse::create(['provider_id' => $provider->id, 'slug' => 'ndola-basics', 'status' => 'active']);
+        $version = LearningCourseVersion::create(['course_id' => $course->id, 'version_no' => 1, 'status' => 'draft', 'title' => 'Ndola Learning Hub basics', 'summary' => self::SECRET]);
+        $module = LearningModule::create(['version_id' => $version->id, 'position' => 1, 'title' => 'Module one']);
+        $lesson = LearningLesson::create(['module_id' => $module->id, 'position' => 1, 'title' => 'Lesson one']);
+        $document = new Document;
+        $document->forceFill([
+            'organisation_id' => $org->id, 'uploaded_by' => $owner->id, 'purpose' => 'learning', 'original_name' => 'handout.pdf',
+            'extension' => 'pdf', 'mime_type' => 'application/pdf', 'size_bytes' => 10, 'sha256' => str_repeat('a', 64),
+            'storage_key' => 'organisations/x/documents/y', 'scan_status' => 'clean', 'scanned_at' => now(),
+        ])->save();
+        $item = LearningItem::create(['lesson_id' => $lesson->id, 'position' => 1, 'kind' => 'text', 'title' => 'Welcome', 'body' => self::SECRET]);
+        LearningItem::create(['lesson_id' => $lesson->id, 'position' => 2, 'kind' => 'file', 'title' => 'Handout', 'document_id' => $document->id, 'file_mode' => 'view']);
+        $this->ids += [
+            'course' => $course->id, 'module' => $module->id, 'lesson' => $lesson->id, 'item' => $item->id,
+            'document' => $document->id, 'host' => LearningVideoHost::value('id'),
+        ];
     }
+
+    /** Lists and options any signed-in person may call: they answer with only that person's own courses. */
+    private const OPEN_TO_ALL = ['api/v1/learning/authoring/courses', 'api/v1/learning/authoring/options'];
 
     /** @return Collection<int, RoutingRoute> */
     private function m8Routes(): Collection
@@ -67,13 +95,13 @@ class M8SecurityTest extends IdentityTestCase
             $this->actingAsFresh($user);
         }
 
-        return $this->json($this->method($route), $this->path($route), ['public_name' => 'Taken over', 'reason' => 'Because I can.', 'keys' => [], 'name' => 'New category']);
+        return $this->json($this->method($route), $this->path($route), ['public_name' => 'Taken over', 'reason' => 'Because I can.', 'keys' => [], 'name' => 'New category', 'provider_id' => $this->ids['provider'], 'title' => 'Taken over course']);
     }
 
     public function test_every_m8_route_refuses_signed_out_callers(): void
     {
         $routes = $this->m8Routes();
-        $this->assertSame(19, $routes->count(), 'The matrix reads the M8 routes from the route table');
+        $this->assertSame(46, $routes->count(), 'The matrix reads the M8 routes from the route table (M8.2 19, M8.3 27)');
         foreach ($routes as $route) {
             $response = $this->hit(null, $route);
             $this->assertSame(401, $response->status(), $this->method($route).' '.$route->uri());
@@ -83,18 +111,31 @@ class M8SecurityTest extends IdentityTestCase
 
     public function test_outsiders_reach_nothing(): void
     {
-        // A learner, an employer from elsewhere and a course reviewer: none may use any M8.2 route.
+        // A learner, an employer from elsewhere and a course reviewer: none may use any M8.2 or M8.3 route.
         foreach ([$this->user('youth'), $this->user('employer'), $this->user('learning_reviewer'), $this->user('mentor')] as $outsider) {
             foreach ($this->m8Routes() as $route) {
                 $response = $this->hit($outsider, $route);
                 $name = $outsider->roles->pluck('slug')->implode(',').' '.$this->method($route).' '.$route->uri();
-                $this->assertContains($response->status(), [403, 404], $name);
+                if (in_array($route->uri(), self::OPEN_TO_ALL, true) && $this->method($route) === 'GET') {
+                    $response->assertOk();
+                    if ($route->uri() === self::OPEN_TO_ALL[0]) {
+                        $this->assertSame([], $response->json('data'), $name);
+                        $this->assertSame([], $response->json('providers'), $name);
+                    }
+                } else {
+                    $this->assertContains($response->status(), [403, 404], $name);
+                }
                 $this->assertStringNotContainsString(self::SECRET, $response->getContent(), $name);
                 $this->assertStringNotContainsString('Ndola Learning Hub', $response->getContent(), $name);
             }
         }
         $this->assertSame('refused', LearningProvider::findOrFail($this->ids['provider'])->status);
         $this->assertSame(0, DB::table('organisation_member_permissions')->count());
+        // Nothing of the draft changed.
+        $this->assertSame(1, LearningCourse::count());
+        $this->assertSame('Ndola Learning Hub basics', LearningCourseVersion::value('title'));
+        $this->assertSame(2, LearningItem::count());
+        $this->assertSame(1, LearningVideoHost::where('name', 'YouTube')->where('active', true)->count());
     }
 
     public function test_a_trainer_reaches_only_their_own_record(): void
@@ -103,7 +144,7 @@ class M8SecurityTest extends IdentityTestCase
         foreach ($this->m8Routes() as $route) {
             $response = $this->hit($trainer, $route);
             $name = $this->method($route).' '.$route->uri();
-            if (str_starts_with($route->uri(), 'api/v1/learning/provider')) {
+            if (str_starts_with($route->uri(), 'api/v1/learning/provider') || (in_array($route->uri(), self::OPEN_TO_ALL, true) && $this->method($route) === 'GET')) {
                 $this->assertLessThan(500, $response->status(), $name);
             } else {
                 $this->assertContains($response->status(), [403, 404], $name);

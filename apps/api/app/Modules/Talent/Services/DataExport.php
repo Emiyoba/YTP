@@ -9,6 +9,7 @@ use App\Modules\Cvs\Models\Cv;
 use App\Modules\Cvs\Models\CvVersion;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Entitlements\Services\Entitlements;
+use App\Modules\Learning\Services\LearningExport;
 use App\Modules\Mentorship\Models\MentorAffiliation;
 use App\Modules\Mentorship\Models\MentorProfile;
 use App\Modules\Mentorship\Services\MentorshipExport;
@@ -159,6 +160,8 @@ class DataExport
                 // M7.4: requests, mentorships, openings of the shared profile and blocks the person made.
                 ...app(MentorshipExport::class)->for($user),
             ],
+            // M8.3 (X25): the trainer provider record and the courses the person created.
+            'learning' => app(LearningExport::class)->for($user),
         ];
     }
 }

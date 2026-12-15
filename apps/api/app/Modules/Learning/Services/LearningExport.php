@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Modules\Learning\Services;
+
+use App\Models\User;
+use App\Modules\Learning\Models\LearningCourse as Course;
+use App\Modules\Learning\Models\LearningCourseVersion as Version;
+use App\Modules\Learning\Models\LearningProvider as Provider;
+
+/**
+ * The learning part of a person's data download (X25; M8.3 §4.2): their trainer provider record and the courses
+ * they created, with the page fields of each version. Learner records join in M8.6 and later.
+ */
+class LearningExport
+{
+    /** @return array<string, mixed> */
+    public function for(User $user): array
+    {
+        $provider = Provider::where('user_id', $user->id)->first();
+
+        return [
+            'provider' => $provider === null ? null : [
+                'public_name' => $provider->public_name, 'about' => $provider->about, 'status' => $provider->status,
+                'created_at' => $provider->created_at->toIso8601ZuluString(),
+            ],
+            'courses_created' => Course::where('created_by', $user->id)->orderBy('created_at')->get()->map(fn (Course $c) => [
+                'slug' => $c->slug, 'status' => $c->status, 'created_at' => $c->created_at->toIso8601ZuluString(),
+                'versions' => Version::where('course_id', $c->id)->orderBy('version_no')->get()->map(fn (Version $v) => [
+                    'version' => $v->version_no, 'status' => $v->status, 'title' => $v->title, 'summary' => $v->summary,
+                    'objectives' => $v->objectives, 'level' => $v->level, 'language' => $v->language,
+                    'estimated_hours' => $v->estimated_hours === null ? null : (float) $v->estimated_hours,
+                    'prerequisites' => $v->prerequisites, 'third_party_material' => $v->third_party_material,
+                    'rights_confirmed_at' => $v->rights_confirmed_at?->toIso8601ZuluString(),
+                ])->all(),
+            ])->all(),
+        ];
+    }
+}

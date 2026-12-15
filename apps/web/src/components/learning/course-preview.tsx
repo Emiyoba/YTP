@@ -1,0 +1,158 @@
+import { ExternalLinkIcon, FileTextIcon, PlayCircleIcon } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { ITEM_KIND_LABEL, LEVEL_LABEL, SCAN_LABEL, type Course, type CourseItem } from "@/lib/courses";
+
+const URL_PATTERN = /(https:\/\/[^\s<>"]+)/g;
+
+/** C3: plain text shown with paragraphs, "- " bullet lines and https addresses as links. Never HTML. */
+export function PlainText({ text }: { text: string }) {
+  const blocks = text.split(/\n{2,}/);
+  return (
+    <div className="space-y-3 text-sm leading-relaxed">
+      {blocks.map((block, b) => {
+        const lines = block.split("\n");
+        if (lines.every((l) => l.startsWith("- "))) {
+          return (
+            <ul key={b} className="list-disc space-y-1 pl-5">
+              {lines.map((l, i) => (
+                <li key={i}>{linkify(l.slice(2))}</li>
+              ))}
+            </ul>
+          );
+        }
+        return (
+          <p key={b} className="break-words whitespace-pre-line">
+            {linkify(block)}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
+function linkify(text: string): ReactNode[] {
+  return text.split(URL_PATTERN).map((part, i) =>
+    i % 2 === 1 ? (
+      <a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-primary underline underline-offset-2">
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
+function siteOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+/** One item as a learner will see it (R6: videos open on the host's site, Z5). */
+export function ItemView({ item }: { item: CourseItem }) {
+  return (
+    <article aria-label={`${ITEM_KIND_LABEL[item.kind]}: ${item.title}`} className="space-y-2 rounded-lg border bg-card p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h5 className="font-medium break-words">{item.title}</h5>
+        <span className="text-xs text-muted-foreground">
+          {ITEM_KIND_LABEL[item.kind]} · {item.required ? "Required" : "Optional"}
+        </span>
+      </div>
+      {item.kind === "text" && item.body && <PlainText text={item.body} />}
+      {item.kind === "file" && item.file && (
+        <p className="flex items-center gap-2 text-sm">
+          <FileTextIcon aria-hidden className="size-4 shrink-0" />
+          <span className="break-all">{item.file.name ?? "File"}</span>
+          <span className="text-muted-foreground">
+            · {item.file.mode === "view" ? "View in the browser (it can still be copied)" : "Downloadable"} · {SCAN_LABEL[item.file.scan_status]}
+          </span>
+        </p>
+      )}
+      {item.kind === "video" && item.url && (
+        <>
+          {item.summary && <PlainText text={item.summary} />}
+          <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm text-primary underline underline-offset-2">
+            <PlayCircleIcon aria-hidden className="size-4" />
+            Watch on {item.video_host?.name ?? siteOf(item.url)} (opens another website)
+          </a>
+        </>
+      )}
+      {item.kind === "link" && item.url && (
+        <>
+          {item.summary && <PlainText text={item.summary} />}
+          <a href={item.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center gap-2 text-sm text-primary underline underline-offset-2">
+            <ExternalLinkIcon aria-hidden className="size-4" />
+            Opens another website: {siteOf(item.url)}
+          </a>
+        </>
+      )}
+    </article>
+  );
+}
+
+/** The draft as learners will see it once published (M8.3 preview). */
+export function CoursePreview({ course }: { course: Course }) {
+  const v = course.version;
+  return (
+    <div className="space-y-6">
+      <p role="status" className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
+        Preview: learners can&apos;t see this yet. Courses are published after YTP reviews them.
+      </p>
+      <header className="space-y-2">
+        <h2 className="text-2xl font-semibold break-words text-brand-navy">{v.title}</h2>
+        <p className="text-sm text-muted-foreground">
+          {course.provider.public_name}
+          {v.category && ` · ${v.category}`}
+          {v.level && ` · ${LEVEL_LABEL[v.level]}`}
+          {v.estimated_hours !== null && ` · about ${v.estimated_hours} hours`}
+        </p>
+        {v.summary && <p className="break-words">{v.summary}</p>}
+      </header>
+      {v.objectives.length > 0 && (
+        <section aria-labelledby="preview-objectives" className="space-y-2">
+          <h3 id="preview-objectives" className="font-semibold">
+            What you will learn
+          </h3>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {v.objectives.map((o, i) => (
+              <li key={i} className="break-words">
+                {o}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {v.prerequisites && (
+        <section aria-labelledby="preview-before" className="space-y-1">
+          <h3 id="preview-before" className="font-semibold">
+            Before you start
+          </h3>
+          <PlainText text={v.prerequisites} />
+        </section>
+      )}
+      {course.modules.length === 0 ? (
+        <p className="text-sm text-muted-foreground">This course has no modules yet.</p>
+      ) : (
+        course.modules.map((m, mi) => (
+          <section key={m.id} aria-label={`Module ${mi + 1}: ${m.title}`} className="space-y-3">
+            <h3 className="text-lg font-semibold break-words">
+              Module {mi + 1}: {m.title}
+            </h3>
+            {m.summary && <p className="text-sm text-muted-foreground">{m.summary}</p>}
+            {m.lessons.map((l, li) => (
+              <div key={l.id} className="space-y-2 border-l-2 pl-4">
+                <h4 className="font-medium break-words">
+                  Lesson {li + 1}: {l.title}
+                </h4>
+                {l.items.length === 0 ? <p className="text-sm text-muted-foreground">No items yet.</p> : l.items.map((i) => <ItemView key={i.id} item={i} />)}
+              </div>
+            ))}
+          </section>
+        ))
+      )}
+    </div>
+  );
+}

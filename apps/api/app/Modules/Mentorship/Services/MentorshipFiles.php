@@ -44,6 +44,17 @@ class MentorshipFiles
         return $this->store($file, fn (array $type) => $this->documents->uploadForOrganisation($organisation, $uploader, $file, $type));
     }
 
+    /**
+     * The shared checks (empty, 5 MB, PDF/JPG/PNG by content) before `$upload` stores the file. Also used by
+     * learning course files (M8.3).
+     *
+     * @param  Closure(array{extension: string, mime: string}): Document  $upload
+     */
+    public function checked(UploadedFile $file, Closure $upload): Document
+    {
+        return $this->store($file, $upload);
+    }
+
     /** @param Closure(array{extension: string, mime: string}): Document $upload */
     private function store(UploadedFile $file, Closure $upload): Document
     {

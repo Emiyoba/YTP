@@ -104,6 +104,9 @@ class LearningKeys
             }
 
             Key::where('organisation_member_id', $target->id)->whereIn('permission', $removed)->delete();
+            if (in_array(self::INSTRUCTOR, $removed, true)) {
+                CourseInstructors::removeForMember($target->id, $actor->user); // M8.3, C10
+            }
             foreach ($added as $key) {
                 Key::create(['organisation_member_id' => $target->id, 'permission' => $key, 'granted_by' => $actor->user_id, 'granted_at' => now()]);
             }

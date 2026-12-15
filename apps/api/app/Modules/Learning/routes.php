@@ -2,6 +2,8 @@
 
 use App\Modules\Learning\Http\Controllers\AdminCategoryController as Categories;
 use App\Modules\Learning\Http\Controllers\AdminProviderController as AdminProviders;
+use App\Modules\Learning\Http\Controllers\AdminVideoHostController as VideoHosts;
+use App\Modules\Learning\Http\Controllers\CourseAuthoringController as Authoring;
 use App\Modules\Learning\Http\Controllers\OrganisationLearningController as OrgLearning;
 use App\Modules\Learning\Http\Controllers\TrainerProviderController as Trainer;
 use Illuminate\Support\Facades\Route;
@@ -45,5 +47,48 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
             Route::get('categories', [Categories::class, 'index'])->name('categories.index');
             Route::post('categories', [Categories::class, 'store'])->name('categories.store');
             Route::put('categories/{category}', [Categories::class, 'update'])->whereUuid('category')->name('categories.update');
+            // M8.3 (C5): the video host allow-list.
+            Route::get('video-hosts', [VideoHosts::class, 'index'])->name('video-hosts.index');
+            Route::post('video-hosts', [VideoHosts::class, 'store'])->name('video-hosts.store');
+            Route::put('video-hosts/{host}', [VideoHosts::class, 'update'])->whereUuid('host')->name('video-hosts.update');
         });
+
+    /*
+    | M8.3 course authoring (M8_3_PLAN §4.3, D-228). No route-level permission: authors are trainers and members
+    | holding Learning manager, readers are owners and assigned instructors (CourseAuthors); everyone else 404.
+    */
+    Route::prefix('learning/authoring')->name('api.v1.learning.authoring.')->group(function () {
+        Route::get('options', [Authoring::class, 'options'])->name('options');
+        Route::get('courses', [Authoring::class, 'index'])->name('courses.index');
+        Route::prefix('courses/{course}')->whereUuid('course')->name('courses.')->group(function () {
+            Route::get('/', [Authoring::class, 'show'])->name('show');
+            Route::get('preview', [Authoring::class, 'preview'])->name('preview');
+            Route::post('files/{document}/link', [Authoring::class, 'fileLink'])->whereUuid('document')->name('files.link');
+        });
+        Route::middleware('throttle:learning-writes')->group(function () {
+            Route::post('courses', [Authoring::class, 'store'])->name('courses.store');
+            Route::prefix('courses/{course}')->whereUuid('course')->name('courses.')->group(function () {
+                Route::put('draft', [Authoring::class, 'update'])->name('update');
+                Route::put('rights', [Authoring::class, 'rights'])->name('rights');
+                Route::delete('/', [Authoring::class, 'destroy'])->name('destroy');
+                Route::post('modules', [Authoring::class, 'addModule'])->name('modules.store');
+                Route::put('modules/{module}', [Authoring::class, 'updateModule'])->whereUuid('module')->name('modules.update');
+                Route::delete('modules/{module}', [Authoring::class, 'removeModule'])->whereUuid('module')->name('modules.destroy');
+                Route::post('modules/{module}/lessons', [Authoring::class, 'addLesson'])->whereUuid('module')->name('lessons.store');
+                Route::put('lessons/{lesson}', [Authoring::class, 'updateLesson'])->whereUuid('lesson')->name('lessons.update');
+                Route::delete('lessons/{lesson}', [Authoring::class, 'removeLesson'])->whereUuid('lesson')->name('lessons.destroy');
+                Route::post('lessons/{lesson}/items', [Authoring::class, 'addItem'])->whereUuid('lesson')->name('items.store');
+                Route::put('items/{item}', [Authoring::class, 'updateItem'])->whereUuid('item')->name('items.update');
+                Route::delete('items/{item}', [Authoring::class, 'removeItem'])->whereUuid('item')->name('items.destroy');
+                Route::put('order', [Authoring::class, 'order'])->name('order');
+                Route::post('files', [Authoring::class, 'upload'])->middleware('throttle:documents-upload')->name('files.store');
+                Route::put('image', [Authoring::class, 'image'])->name('image');
+                Route::put('instructors', [Authoring::class, 'setInstructors'])->name('instructors.set');
+                Route::put('instructors/me', [Authoring::class, 'showMyName'])->name('instructors.me');
+            });
+        });
+    });
+
+    // The file itself: a signed, 5-minute link that also needs the reader's session (M8.3).
+    Route::get('learning/files/{document}/content', [Authoring::class, 'content'])->whereUuid('document')->middleware('signed')->name('api.v1.learning.files.content');
 });

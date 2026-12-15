@@ -94,7 +94,7 @@ class DocumentService
      *
      * @param  array{extension: string, mime: string}  $type  from FileInspector::detect()
      */
-    public function uploadForOrganisation(Organisation $organisation, User $uploader, UploadedFile $file, array $type): Document
+    public function uploadForOrganisation(Organisation $organisation, User $uploader, UploadedFile $file, array $type, string $purpose = 'mentorship'): Document
     {
         $size = (int) $file->getSize();
         $path = (string) $file->getRealPath();
@@ -102,7 +102,7 @@ class DocumentService
         $key = "organisations/{$organisation->id}/documents/{$id}";
         $sha256 = hash_file('sha256', $path);
 
-        $document = DB::transaction(function () use ($organisation, $uploader, $file, $type, $size, $sha256, $id, $key) {
+        $document = DB::transaction(function () use ($organisation, $uploader, $file, $type, $size, $sha256, $id, $key, $purpose) {
             // Serialise this organisation's uploads, quota checks and deletion.
             Organisation::whereKey($organisation->id)->lockForUpdate()->firstOrFail();
             if ($this->organisationUsed($organisation->id) + $size > (int) config('documents.organisation_quota_bytes')) {
@@ -117,7 +117,7 @@ class DocumentService
                 'user_id' => null,
                 'organisation_id' => $organisation->id,
                 'uploaded_by' => $uploader->id,
-                'purpose' => 'mentorship',
+                'purpose' => $purpose, // `mentorship` (M7.6b) or `learning` (M8.3)
                 'original_name' => FileInspector::cleanName((string) $file->getClientOriginalName(), $type['extension']),
                 'extension' => $type['extension'],
                 'mime_type' => $type['mime'],
@@ -229,7 +229,7 @@ class DocumentService
      * Streams a usable document as an attachment with the locked-down headers (M2 Stage 6). The caller has
      * already checked that the signed-in person may read it (the owner here; M7.6a mentorship files too).
      */
-    public function contentResponse(Document $model): StreamedResponse
+    public function contentResponse(Document $model, bool $inline = false): StreamedResponse
     {
         $stream = Storage::disk(config('documents.disk'))->readStream((string) $model->storage_key);
         abort_unless(is_resource($stream), 404);
@@ -243,7 +243,7 @@ class DocumentService
         }, 200, [
             'Content-Type' => $model->mime_type,
             'Content-Length' => (string) $model->size_bytes,
-            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $name, $fallback),
+            'Content-Disposition' => HeaderUtils::makeDisposition($inline ? HeaderUtils::DISPOSITION_INLINE : HeaderUtils::DISPOSITION_ATTACHMENT, $name, $fallback),
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "sandbox; default-src 'none'",
             'Cache-Control' => 'no-store, private',

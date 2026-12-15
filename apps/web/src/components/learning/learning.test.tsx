@@ -100,7 +100,7 @@ describe("staff provider decisions (M8.2)", () => {
         id: "s1", first_name: "Ada", last_name: "Staff", full_name: "Ada Staff", email: "ada@example.org", email_verified: true, status: "active",
         roles: [], permissions, workspaces: [{ slug: "admin", name: "Administration" }], active_workspace: "admin",
       }) satisfies SessionUser;
-    expect(adminTools(user(["learning.providers.manage"])).map((t) => t.title)).toEqual(["Learning providers", "Course categories"]);
+    expect(adminTools(user(["learning.providers.manage"])).map((t) => t.title)).toEqual(["Learning providers", "Course categories", "Video hosts"]);
     expect(adminTools(user(["learning.review", "learning.monitor"]))).toEqual([]);
   });
 });

@@ -52,6 +52,13 @@ async function Learning({ params }: { params: PageProps<"/app/employer/organisat
       />
       <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
         <OrgLearning initial={data} members={keys.data.data} keyLabels={keys.data.keys} />
+        {data.provider?.status === "approved" && (
+          <p className="mt-6">
+            <Link href={`/app/employer/organisations/${data.organisation.id}/learning/courses`} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-2">
+              Open the organisation&apos;s courses
+            </Link>
+          </p>
+        )}
       </div>
     </>
   );

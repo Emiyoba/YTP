@@ -104,6 +104,13 @@ export function adminTools(user: SessionUser): AdminTool[] {
       icon: "catalogue",
       group: "Learning",
     },
+    can("learning.providers.manage") && {
+      href: "/app/admin/learning/video-hosts",
+      title: "Video hosts",
+      description: "Choose which video sites course video links may come from.",
+      icon: "video",
+      group: "Learning",
+    },
     can("talent.registry.view") && {
       href: "/app/admin/registry",
       title: "Talent registry",

@@ -5881,3 +5881,28 @@ ytp and run RbacSeeder". Backup: D-226.
   revision conflicts refused; never-submitted courses can be deleted; the limits of C9; instructors choose whether
   their name shows; certificate, invitation and cohort stored but offered in their own stages; the C12 languages.
 - Build, test, then ask for acceptance. `800200` reaches `ytp` only through the D-085 gates. M8.4 is not approved.
+
+### D-229 — M8.3 built and tested; 800200 not on `ytp` (2026-12-15)
+**Date:** 2026-12-15 · **Status:** Built, awaiting owner acceptance. Plan: `M8_3_PLAN.md` (D-228).
+- **Migration** `2026_12_21_800200_learning_courses` (dev test databases only):
+  - `learning_video_hosts` (YouTube and Vimeo seeded), `learning_courses`, `learning_course_versions` (one open
+    draft per course by partial unique index), `learning_modules`, `learning_lessons`, `learning_items` (text, file,
+    video, link; per-kind CHECK; `https` only), `learning_course_instructors`;
+  - document purpose `learning` (PDF, JPG, PNG), owned by a person or an organisation; triggers keep item files and
+    course images to the provider's own documents;
+  - positions are unique per parent, deferred, so reordering happens in one transaction; `down()` refuses while
+    learning documents exist.
+- **API:** 27 routes (46 learning routes in total). Deviation from the plan's wording: the authoring routes live
+  under `learning/authoring/...` so they never collide with the learner catalogue of M8.5. Course routes check
+  access before validating, so outsiders get 404, never 422. Account deletion removes a trainer's courses before
+  the account (same reason as M7.6 modules). The data export includes the provider record and the user's courses.
+- **Web:** partner Courses, organisation Learning → Courses, the course editor (Course page, Structure, Instructors,
+  Rights, Preview tabs), and Admin → Video hosts. Delete and remove buttons use an outlined dark-red style because
+  the shared destructive style failed axe contrast on these pages.
+- **Tests:**
+  - API full suite `m83-full`: 1178 passed, identity and fingerprints of `ytp_test` unchanged;
+  - web: lint, typecheck, vitest, production build;
+  - browser: new `m8-3-authoring` 3 passed (real ClamAV, axe at 1,280 and 390 px, 44 px targets); G8 7, G1 22,
+    G5 31 passed. Evidence in `D:/Xampp/ytp-backups/evidence/m83-*`.
+- **Not on `ytp`:** until 800200 is applied there, the dev partner Courses, organisation Courses, course editor
+  and Admin Video hosts pages fail. The D-085 gates apply. M8.4 is not approved.

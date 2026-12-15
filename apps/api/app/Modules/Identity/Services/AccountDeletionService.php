@@ -8,6 +8,8 @@ use App\Modules\Cvs\Models\Cv;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\TalentEvidence;
 use App\Modules\Documents\Services\DocumentService;
+use App\Modules\Learning\Models\LearningCourse;
+use App\Modules\Learning\Models\LearningProvider;
 use App\Modules\Mentorship\Models\MentorshipMaterial;
 use App\Modules\Mentorship\Models\MentorshipModule;
 use App\Modules\Mentorship\Services\Mentorships;
@@ -159,6 +161,8 @@ class AccountDeletionService
             // statement and check versions against materials already removed. Files were tombstoned above.
             MentorshipModule::where('owner_user_id', $userId)->delete();
             MentorshipMaterial::where('owner_user_id', $userId)->delete();
+            // M8.3: a trainer's courses go the same way, for the same reason (versions' created_by).
+            LearningCourse::whereIn('provider_id', LearningProvider::where('user_id', $userId)->select('id'))->delete();
 
             // Authorise exactly this one deletion, then withdraw the authorisation.
             DB::selectOne("SELECT set_config('ytp.account_deletion', ?, true)", [(string) $userId]);

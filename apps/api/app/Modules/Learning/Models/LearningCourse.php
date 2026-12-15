@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Modules\Learning\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * A course's stable identity (M8.3, M8_1_DESIGN §8): provider, slug fixed at creation and status. Its content
+ * lives in versions; in M8.3 every course has one draft version.
+ *
+ * @property string $id
+ * @property string $provider_id
+ * @property string $slug
+ * @property string $status
+ * @property ?string $created_by
+ * @property Carbon $created_at
+ * @property Carbon $updated_at
+ * @property-read LearningProvider $provider
+ */
+class LearningCourse extends Model
+{
+    use HasUuids;
+
+    public const ACTIVE = 'active';
+
+    protected $fillable = ['provider_id', 'slug', 'status', 'created_by'];
+
+    /** @return BelongsTo<LearningProvider, $this> */
+    public function provider(): BelongsTo
+    {
+        return $this->belongsTo(LearningProvider::class, 'provider_id');
+    }
+
+    /** @return HasMany<LearningCourseVersion, $this> */
+    public function versions(): HasMany
+    {
+        return $this->hasMany(LearningCourseVersion::class, 'course_id');
+    }
+
+    /** @return HasMany<LearningCourseInstructor, $this> */
+    public function instructors(): HasMany
+    {
+        return $this->hasMany(LearningCourseInstructor::class, 'course_id');
+    }
+
+    /** The open (undecided) version: in M8.3, the draft. */
+    public function openVersion(): ?LearningCourseVersion
+    {
+        return LearningCourseVersion::where('course_id', $this->id)->whereIn('status', LearningCourseVersion::OPEN)->first();
+    }
+}
