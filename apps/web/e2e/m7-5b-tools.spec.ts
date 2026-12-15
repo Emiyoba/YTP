@@ -5,7 +5,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { API, artisan, loadState, login, registerVerifiedUser } from "./support";
+import { API, artisan, loadState, login, registerVerifiedUser, openMentorshipTab } from "./support";
 
 /**
  * M7.5b acceptance in the browser (M7_5_PLAN §4.5, D-161), on the isolated database. One mentor with two
@@ -161,7 +161,7 @@ test.describe.serial("M7.5b: between sessions", () => {
     test.setTimeout(180_000);
     const m = await signedIn(browser, mentor);
     await m.setViewportSize(MOBILE);
-    await m.goto(`/app/mentorship/m/${firstMentorship}`);
+    await m.goto(`/app/mentorship/m/${firstMentorship}?tab=actions`);
     const actions = m.getByRole("region", { name: "Action items" });
     const add = actions.getByRole("form", { name: "Add an action item" });
     await add.getByRole("textbox", { name: "What needs doing" }).fill(action);
@@ -173,13 +173,15 @@ test.describe.serial("M7.5b: between sessions", () => {
 
     const y = await signedIn(browser, first);
     await y.setViewportSize(MOBILE);
-    await y.goto("/app/mentorship");
-    // Exact: the M7.10 dashboard also says "1 open action item" in its summary line.
+    await y.goto("/app/mentorship/mentorships");
+    // The mentorship row (U6a: on My mentorships).
     await expect(y.getByText("1 open action", { exact: true })).toBeVisible();
     await y.getByRole("link", { name: `Open mentorship with ${mentorName}` }).click();
+    await openMentorshipTab(y, "Action items");
     await y.getByRole("region", { name: "Action items" }).getByRole("checkbox", { name: new RegExp(action) }).click();
     await expect(y.getByText("Marked done.")).toBeVisible();
 
+    await openMentorshipTab(y, "Notes and reflections");
     const notes = y.getByRole("region", { name: "My private notes" });
     const addNote = notes.getByRole("form", { name: "Add a private note" });
     await addNote.getByRole("textbox", { name: "New note (only you see it)" }).fill(secret);
@@ -195,21 +197,22 @@ test.describe.serial("M7.5b: between sessions", () => {
     await expectNoSeriousA11yIssues(y, "mentorship page (mentee, tools)");
     expect(await smallTargets(y)).toEqual([]);
 
-    await m.reload();
+    await m.goto(`/app/mentorship/m/${firstMentorship}?tab=notes`);
     await expect(m.getByRole("main")).not.toContainText(secret);
     await expect(m.getByRole("main")).not.toContainText(reflection);
 
     await reflections.getByRole("button", { name: "Share with my mentor" }).click();
     await expect(y.getByText("Your mentor can now see this reflection.")).toBeVisible();
-    await m.reload();
+    await m.reload(); // still on Notes and reflections
     await expect(m.getByRole("region", { name: "Reflections" })).toContainText(reflection);
+    await openMentorshipTab(m, "Timeline");
     await expect(m.getByRole("region", { name: "Progress timeline" })).toContainText("The mentee shared a reflection.");
     await expect(m.getByRole("region", { name: "Progress timeline" })).toContainText(`Action done: ${action}`);
     await m.screenshot({ path: path.join(EVIDENCE, "1-mentor-tools.png"), fullPage: true });
 
     await reflections.getByRole("button", { name: "Stop sharing" }).click();
     await expect(y.getByText("This reflection is private again.")).toBeVisible();
-    await m.reload();
+    await m.goto(`/app/mentorship/m/${firstMentorship}?tab=notes`);
     await expect(m.getByRole("main")).not.toContainText(reflection);
     await y.screenshot({ path: path.join(EVIDENCE, "2-mentee-tools.png"), fullPage: true });
     await y.context().close();
@@ -265,7 +268,7 @@ test.describe.serial("M7.5b: between sessions", () => {
 
     const y = await signedIn(browser, first);
     await y.setViewportSize(MOBILE);
-    await y.goto("/app/mentorship");
+    await y.goto("/app/mentorship/mentorships");
     await y.getByRole("link", { name: `Open group session “${groupTitle}”` }).click();
     await expect(y).toHaveURL(/\/app\/mentorship\/sessions\//);
     await y.getByRole("button", { name: "Accept the invitation" }).click();

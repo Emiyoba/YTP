@@ -5612,3 +5612,52 @@ item 13). D-196 ends with this report; further work needs a new approval.
 2. **Still strict.** Each piece of private text must still be found in exactly its own tables and nowhere else.
 3. **Checks.** `M7SecurityTest` 3 of 3 (4,292 assertions); Pint clean; the test database's identity and fingerprint
    are unchanged.
+
+### D-220 — UI steps U6 to U8 approved (V1 to V6) (2026-12-15)
+**Date:** 2026-12-15 · **Status:** **Approved** by the product owner ("I approve V1 to V6, go ahead with U6")
+1. `documentation/UI_U6_U8_PROPOSAL.md` is approved. Its status changes from Proposed to Approved.
+2. **The decisions:**
+   - V1: U6 as described.
+   - V2: an organisation opens on an Overview page, and its edit form moves to `/organisations/[id]/profile`.
+   - V3: Admin "Waiting for staff" tiles only where existing endpoints give a total.
+   - V4: U8 as described.
+   - V5: the browser's own drop-down menus stay, restyled.
+   - V6: all three approved, built in order U6, U7, U8, stopping after each with screenshots for the owner.
+3. **Rules that still apply:** UI track Y1 to Y10, CV screens untouched, M8.2 paused (D-215).
+
+### D-221 — U6 built: mentee mentorship pages, mentorship tabs, profile and jobs polish (2026-12-15)
+**Date:** 2026-12-15 · **Status:** Built under D-220 (V1, V6). Waiting for the owner's look at the screenshots before U7.
+1. **U6a: the young person's Mentorship is now six pages.**
+   - The pages: Mentorship home, Find a mentor, Organisations and programmes, My requests, My mentorships, and
+     Privacy and blocking.
+   - Where they live: `/app/talent/mentorship/*`, and `/app/mentorship/*` for Client and Partner accounts.
+     `/app/mentorship` now has its own sidebar; mentors also see a link to their Mentor workspace.
+   - Mentorship home shows four real counts (active mentorships, sessions in the next 14 days, milestones to
+     confirm, requests waiting), then the check-ins and "At a glance".
+   - The Talent sidebar is grouped: Overview; Profile and jobs; Mentorship; Learning and account.
+   - Old one-page links (`#find`, `#programmes`, `#requests`, …) forward to the right page.
+2. **U6b: one mentorship is in seven tabs.**
+   - The tabs: Overview, Sessions, Messages, Materials and modules, Action items, Notes and reflections, Timeline.
+   - Each has its own address (`?tab=`) and loads only its own data.
+   - Old section links (for example `#messages` in notices) open the matching tab.
+   - **Behaviour change:** a conversation is marked read when the Messages tab is opened, not when any part of the
+     mentorship is opened.
+   - The second back link inside the Overview card was removed; "Back to mentorships" stays in the page heading.
+3. **U6c: Jobs and Profile polish.**
+   - Jobs: the search box is full width on phones; the recommendation reason sits inside its card; saved jobs
+     show in two columns, with the "Saved" button below the card instead of over the footer; application
+     statuses have their own colours.
+   - Profile: the 12 section tabs are one row that scrolls sideways and keeps the current tab in view; empty
+     sections are listed once under "Still to add".
+   - CV screens are untouched.
+4. **No change to the API or the database.**
+5. **Checks.**
+   - Typecheck, lint and `next build` pass.
+   - Vitest: 384 of 384.
+   - Browser tests: G1, G2, G5, G7a and G7b were run.
+     - Failures were all test steps still using the old layout: M7.4 (×2), M7.7b and the M2 Stage 1 phone menu
+       count. They were fixed, and those tests then passed on a rerun.
+     - Once, M3 Stage 2 sent the login form before the page was ready (unrelated to U6); it passed on the rerun.
+     - The M7.10 accessibility sweep now covers all six mentee pages and every mentorship tab.
+   - Evidence: `D:/Xampp/ytp-backups/evidence/u6-*`.
+   - Screenshots: `u6-after/` (after) and `u6-u8-audit/` (before).

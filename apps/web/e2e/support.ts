@@ -106,3 +106,10 @@ export async function logout(page: Page) {
   }
   await expect(page).toHaveURL(/\/login$/);
 }
+
+/** U6b (D-220): open one tab of a mentorship page, from its "Parts of this mentorship" tab bar. */
+export async function openMentorshipTab(page: Page, name: string) {
+  const link = page.getByRole("navigation", { name: "Parts of this mentorship" }).getByRole("link", { name, exact: true });
+  await link.click();
+  await expect(link).toHaveAttribute("aria-current", "page");
+}

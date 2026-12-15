@@ -5,7 +5,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { API, loadState, login, registerVerifiedUser } from "./support";
+import { API, loadState, login, registerVerifiedUser, openMentorshipTab } from "./support";
 
 /**
  * M7.5a acceptance in the browser (M7_5_PLAN, D-161), on the isolated database. A mentor proposes an
@@ -144,7 +144,7 @@ test.describe.serial("M7.5a: agreement, milestones and sessions", () => {
 
     const y = await signedIn(browser, mentee);
     await y.setViewportSize(MOBILE);
-    await y.goto("/app/mentorship");
+    await y.goto("/app/mentorship/mentorships");
     await y.getByRole("link", { name: `Open mentorship with ${mentorName}` }).click();
     await expect(y).toHaveURL(workUrl);
     await y.getByRole("button", { name: "Accept agreement version 1" }).click();
@@ -172,7 +172,9 @@ test.describe.serial("M7.5a: agreement, milestones and sessions", () => {
     // Either may pause; nothing new is arranged until it resumes.
     await y.getByRole("button", { name: "Pause mentorship" }).click();
     await expect(y.getByText(/The mentorship is paused\./)).toBeVisible();
+    await openMentorshipTab(y, "Sessions"); // U6b: sessions have their own tab
     await expect(y.getByRole("button", { name: /free times$/ })).toHaveCount(0);
+    await openMentorshipTab(y, "Overview");
     await y.getByRole("button", { name: "Resume mentorship" }).click();
     await expect(y.getByText("The mentorship has resumed.")).toBeVisible();
     await y.context().close();
@@ -191,8 +193,9 @@ test.describe.serial("M7.5a: agreement, milestones and sessions", () => {
 
     const y = await signedIn(browser, mentee);
     await y.setViewportSize(MOBILE);
-    await y.goto("/app/mentorship");
+    await y.goto("/app/mentorship/mentorships");
     await y.getByRole("link", { name: `Open mentorship with ${mentorName}` }).click();
+    await openMentorshipTab(y, "Sessions");
     const sessions = y.getByRole("region", { name: "Sessions" });
     await sessions.getByRole("button", { name: `Show ${mentorName}'s free times` }).click();
     const book = y.getByRole("form", { name: "Book a free time" });

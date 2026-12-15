@@ -11,7 +11,7 @@ import { TalentInvitations } from "@/components/talent/talent-invitations";
 import { buttonVariants } from "@/components/ui/button";
 import { adminGet } from "@/lib/auth/admin-data";
 import { Badge } from "@/components/ui/badge";
-import { APPLICATION_STATUS } from "@/lib/applications";
+import { APPLICATION_STATUS, APPLICATION_STATUS_TONE } from "@/lib/applications";
 import type { MyApplicationSummary, OpportunitySummary, RecommendationsResponse, SavedOpportunityEntry } from "@/lib/auth/types";
 import { formatDay } from "@/lib/organisations";
 import { requireUser } from "@/lib/auth/session";
@@ -26,7 +26,7 @@ export default function TalentJobsPage() {
       <WorkspaceHeading title="Jobs & Internships" intro="Find jobs, internships and attachments from verified organisations, and keep a private list." />
       <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
         <form role="search" aria-label="Opportunity search" action="/opportunities" method="get" className="flex flex-wrap items-end gap-2 rounded-xl border bg-card p-5">
-          <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="w-full min-w-0 space-y-1.5 sm:w-auto sm:flex-1">
             <label htmlFor="jobs-q" className="text-sm font-medium">
               Search opportunities
             </label>
@@ -78,9 +78,11 @@ async function Saved() {
           <p className="mt-1 text-sm text-muted-foreground">Open an opportunity and choose Save to keep it here. Only you can see this list.</p>
         </div>
       ) : (
-        <ul className="grid gap-4" aria-label="Saved opportunities">
+        <ul className="grid gap-4 md:grid-cols-2" aria-label="Saved opportunities">
           {list.map((entry) => (
-            <li key={entry.posting.id} className="space-y-2">
+            <li key={entry.posting.id} className="flex flex-col gap-2">
+              {/* U6c: the card fills the space above its button; before, it took the whole cell and the button spilled out. */}
+              <div className="flex-1">
               {entry.available ? (
                 <OpportunityCard opportunity={entry.posting as OpportunitySummary} />
               ) : (
@@ -89,6 +91,7 @@ async function Saved() {
                   <p className="text-muted-foreground">{entry.posting.organisation.name} · No longer available</p>
                 </div>
               )}
+              </div>
               <SaveButton postingId={entry.posting.id} title={entry.posting.title} initialSaved />
             </li>
           ))}
@@ -122,7 +125,7 @@ async function MyApplications() {
                     {a.posting.organisation} · sent {formatDay(a.submitted_at)}
                   </p>
                 </div>
-                <Badge variant={a.status === "unsuccessful" ? "destructive" : "outline"}>{APPLICATION_STATUS[a.status]}</Badge>
+                <Badge variant="outline" className={APPLICATION_STATUS_TONE[a.status]}>{APPLICATION_STATUS[a.status]}</Badge>
               </Link>
             </li>
           ))}

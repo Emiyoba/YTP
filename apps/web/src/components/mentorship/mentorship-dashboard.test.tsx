@@ -57,7 +57,7 @@ describe("M7.10: the mentorship dashboard", () => {
     const bar = within(panel).getByRole("progressbar", { name: "Write a strong CV, with Jane Phiri: 1 of 3 milestones achieved" });
     expect(bar).toHaveAttribute("value", "1");
     expect(bar).toHaveAttribute("max", "3");
-    expect(within(panel).getByRole("link", { name: "Open CV guide" })).toHaveAttribute("href", "/app/mentorship/m/m-1#materials-heading");
+    expect(within(panel).getByRole("link", { name: "Open CV guide" })).toHaveAttribute("href", "/app/mentorship/m/m-1?tab=materials");
   });
 
   it("asks the mentor to acknowledge, counts waiting requests and hides mentee-only parts", () => {

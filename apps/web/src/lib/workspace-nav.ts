@@ -37,7 +37,9 @@ export type NavIcon =
   | "library"
   | "modules"
   | "feedback"
-  | "clock";
+  | "clock"
+  | "search"
+  | "privacy";
 
 export type NavItem = {
   href: string;
@@ -63,7 +65,32 @@ export function currentItem<T extends NavItem>(pathname: string, items: readonly
     .sort((a, b) => b.href.length - a.href.length)[0];
 }
 
-const mentorshipItem: NavItem = { href: "/app/mentorship", label: "Find a mentor", icon: "mentorship", available: true };
+const mentorshipItem: NavItem = { href: "/app/mentorship", label: "Mentorship", icon: "mentorship", available: true };
+
+/**
+ * U6a (D-220): the mentee's mentorship pages, one per feature, under a "Mentorship" heading. The Talent
+ * workspace has them at /app/talent/mentorship; every other account at /app/mentorship.
+ */
+export function menteeNav(base: "/app/talent/mentorship" | "/app/mentorship"): NavItem[] {
+  const group = "Mentorship";
+  return [
+    { href: base, label: "Mentorship home", icon: "mentorship", available: true, exact: true, group },
+    { href: `${base}/find`, label: "Find a mentor", icon: "search", available: true, group },
+    { href: `${base}/organisations`, label: "Organisations and programmes", icon: "organisation", available: true, group },
+    { href: `${base}/requests`, label: "My requests", icon: "requests", available: true, group },
+    { href: `${base}/mentorships`, label: "My mentorships", icon: "users", available: true, group },
+    { href: `${base}/privacy`, label: "Privacy and blocking", icon: "privacy", available: true, group },
+  ];
+}
+
+/** The pages of a mentorship's own area (/app/mentorship): the mentee pages, notices, and the Mentor workspace for mentors. */
+export function mentorshipAreaNav(isMentor: boolean): NavItem[] {
+  return [
+    ...menteeNav("/app/mentorship"),
+    { href: "/app/mentorship/notifications", label: "Mentorship notifications", icon: "notifications", available: true, group: "More" },
+    ...(isMentor ? [{ href: "/app/mentor", label: "Mentor workspace", icon: "overview", available: true, group: "More" } satisfies NavItem] : []),
+  ];
+}
 
 /** Employer workspace: the organisations list, notices and (when payments are on) the wallet. */
 export function employerNavFor(payments: boolean): NavItem[] {

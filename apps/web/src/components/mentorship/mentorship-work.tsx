@@ -32,6 +32,7 @@ import {
   type SessionRow,
   type TimelineItem,
 } from "@/lib/mentorship";
+import type { WorkTab } from "@/lib/mentorship-tabs";
 
 import { Section } from "./mentee-mentorship";
 import { MilestoneEvidence, SharedMaterials } from "./mentorship-library";
@@ -104,9 +105,12 @@ export function MentorshipWorkView({
   initial,
   timeZone,
   tools,
+  tab = "overview",
 }: {
   initial: MentorshipWork;
   timeZone: string;
+  /** U6b (D-220): the tab shown; the page loads only that tab's data. */
+  tab?: WorkTab;
   /** First data for the M7.5b sections, loaded by the server page (D-166). */
   tools: {
     privateNotes: PrivateNote[] | null;
@@ -139,6 +143,7 @@ export function MentorshipWorkView({
 
   return (
     <div className="space-y-6">
+      {tab === "overview" && (
       <Section
         id="overview"
         title={`Mentorship with ${m.other}`}
@@ -193,12 +198,7 @@ export function MentorshipWorkView({
               Resume mentorship
             </Button>
           )}
-          <Link
-            href={m.role === "mentor" ? "/app/mentor/requests" : "/app/mentorship"}
-            className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-2"
-          >
-            Back to all mentorships
-          </Link>
+          {/* U6b: the way back is in the page heading ("Back to mentorships"). */}
         </div>
         {m.status === "suspended" && (
           <p className="mt-4 text-sm font-medium">
@@ -209,36 +209,42 @@ export function MentorshipWorkView({
           <ReportButton targetType="mentorship" targetId={m.id} what="this mentorship" blockName={m.other} />
         </div>
       </Section>
-      <Agreement m={m} onChange={apply} />
-      <Goals m={m} onChange={apply} />
-      <Sessions
-        m={m}
-        timeZone={timeZone}
-        onWarning={setWarning}
-        reload={reload}
-      />
-      <MentorshipMessages initial={tools.messages ?? null} other={m.other} timeZone={timeZone} />
-      <SharedMaterials m={m} onChange={apply} library={tools.options?.materials ?? null} />
-      <AssignedModules
-        m={m}
-        onChange={apply}
-        options={tools.options?.modules ?? null}
-        disclaimer={MODULE_DISCLAIMER}
-      />
-      <ActionItems m={m} onChange={apply} />
-      <Reflections m={m} onChange={apply} />
-      <PrivateNotes
-        target={{ mentorship_id: m.id }}
-        initial={tools.privateNotes}
-      />
-      <Timeline
-        mentorshipId={m.id}
-        timeZone={timeZone}
-        version={`${m.status}-${m.actions.filter((a) => a.done_at).length}-${m.reflections.filter((r) => r.shared).length}`}
-        initial={tools.timeline}
-      />
-      {m.tools.includes("summary") && (
-        <Summary mentorshipId={m.id} initial={tools.summary} />
+      )}
+      {tab !== "overview" && (warning || result) && (
+        <div className="space-y-2">
+          {result && <FormMessage tone={result.tone}>{result.text}</FormMessage>}
+          {warning && <FormMessage tone="error">{warning}</FormMessage>}
+        </div>
+      )}
+      {tab === "overview" && (
+        <>
+          <Agreement m={m} onChange={apply} />
+          <Goals m={m} onChange={apply} />
+          {m.tools.includes("summary") && <Summary mentorshipId={m.id} initial={tools.summary} />}
+        </>
+      )}
+      {tab === "sessions" && <Sessions m={m} timeZone={timeZone} onWarning={setWarning} reload={reload} />}
+      {tab === "messages" && <MentorshipMessages initial={tools.messages ?? null} other={m.other} timeZone={timeZone} />}
+      {tab === "materials" && (
+        <>
+          <SharedMaterials m={m} onChange={apply} library={tools.options?.materials ?? null} />
+          <AssignedModules m={m} onChange={apply} options={tools.options?.modules ?? null} disclaimer={MODULE_DISCLAIMER} />
+        </>
+      )}
+      {tab === "actions" && <ActionItems m={m} onChange={apply} />}
+      {tab === "notes" && (
+        <>
+          <Reflections m={m} onChange={apply} />
+          <PrivateNotes target={{ mentorship_id: m.id }} initial={tools.privateNotes} />
+        </>
+      )}
+      {tab === "timeline" && (
+        <Timeline
+          mentorshipId={m.id}
+          timeZone={timeZone}
+          version={`${m.status}-${m.actions.filter((a) => a.done_at).length}-${m.reflections.filter((r) => r.shared).length}`}
+          initial={tools.timeline}
+        />
       )}
     </div>
   );

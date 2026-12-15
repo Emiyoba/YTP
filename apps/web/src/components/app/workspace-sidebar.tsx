@@ -21,6 +21,7 @@ import {
   LandmarkIcon,
   LayersIcon,
   LayoutDashboardIcon,
+  LockIcon,
   LibraryIcon,
   MenuIcon,
   MessageSquareIcon,
@@ -77,6 +78,8 @@ const icons: Record<NavIcon, LucideIcon> = {
   modules: LayersIcon,
   feedback: MessageSquareIcon,
   clock: ClockIcon,
+  search: SearchIcon,
+  privacy: LockIcon,
 };
 
 /** Items without a group first, then each group under its heading, in list order. */

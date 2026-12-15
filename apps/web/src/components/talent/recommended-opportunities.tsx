@@ -68,9 +68,8 @@ export function RecommendedOpportunities({
       ) : (
         <ul className="grid gap-4 md:grid-cols-2" aria-label="Recommended opportunities">
           {shown.map((o) => (
-            <li key={o.id} className="space-y-1">
-              <OpportunityCard opportunity={o} />
-              <p className="px-1 text-sm text-muted-foreground">{o.reason}</p>
+            <li key={o.id}>
+              <OpportunityCard opportunity={o} note={o.reason} />
             </li>
           ))}
         </ul>

@@ -1,6 +1,6 @@
 # UI steps U6 to U8 — proposal for approval
 
-**Version:** v0.1 (2026-12-15) · **Status:** **Proposed**, awaiting the product owner's approval. Follows
+**Version:** v1.0 (2026-12-15) · **Status:** **Approved** by the product owner (D-220, V1 to V6). Follows
 UI_MODERNISATION_PLAN v1.0 (D-211); U1, U2, U5 and U4 are built (D-212, D-213, D-216, D-217). M8.2 stays paused
 until the owner is happy with the UI (D-215).
 

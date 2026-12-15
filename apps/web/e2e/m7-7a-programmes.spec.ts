@@ -209,7 +209,7 @@ test.describe.serial("M7.7a: programmes and places", () => {
     test.setTimeout(240_000);
     const y = await signedIn(browser, mentee);
     await y.setViewportSize(MOBILE);
-    await y.goto("/app/mentorship");
+    await y.goto("/app/mentorship/organisations");
     await y.waitForLoadState("networkidle");
     const finder = y.getByRole("region", { name: "Programmes" });
     await finder.getByLabel("Words in the title or summary").fill(stamp);
@@ -242,7 +242,7 @@ test.describe.serial("M7.7a: programmes and places", () => {
     await expect(application).toContainText("Place offered");
 
     // The mentee confirms within 7 days (P5).
-    await y.goto("/app/mentorship");
+    await y.goto("/app/mentorship/organisations");
     await y.waitForLoadState("networkidle");
     const mine = y.getByRole("region", { name: "My programmes" });
     await expect(mine).toContainText("Welcome to the programme.");
@@ -276,7 +276,7 @@ test.describe.serial("M7.7a: programmes and places", () => {
     // The participant never sees who they were offered to.
     const y = await signedIn(browser, mentee);
     await y.setViewportSize(MOBILE);
-    await y.goto("/app/mentorship");
+    await y.goto("/app/mentorship/organisations");
     await y.waitForLoadState("networkidle");
     await expect(y.getByRole("region", { name: "My programmes" })).toContainText("Waiting for a mentor");
 

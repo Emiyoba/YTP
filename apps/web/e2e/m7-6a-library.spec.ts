@@ -202,7 +202,7 @@ test.describe.serial("M7.6a: personal library", () => {
     test.setTimeout(180_000);
     const y = await signedIn(browser, mentee);
     await y.setViewportSize(MOBILE);
-    await y.goto(`/app/mentorship/m/${mentorship}`);
+    await y.goto(`/app/mentorship/m/${mentorship}?tab=materials`);
     const materials = y.getByRole("region", { name: "Materials" });
     await expect(materials).toContainText("Your mentor can see when you open and complete materials.");
     await expect(materials).toContainText(guide);
@@ -214,7 +214,7 @@ test.describe.serial("M7.6a: personal library", () => {
     expect(download.suggestedFilename()).toBe("cv-guide-2.pdf");
     expect(readFileSync(await download.path()).equals(second)).toBe(true);
 
-    await y.goto(`/app/mentorship/m/${mentorship}`);
+    await y.goto(`/app/mentorship/m/${mentorship}?tab=materials`);
     await materials.getByRole("button", { name: `Mark done: ${guide}` }).click();
     await expect(materials.getByText("Marked done.")).toBeVisible();
     await expect(materials.getByRole("button", { name: `Not done yet: ${guide}` })).toBeVisible();
@@ -224,7 +224,7 @@ test.describe.serial("M7.6a: personal library", () => {
 
     const m = await signedIn(browser, mentor);
     await m.setViewportSize(MOBILE);
-    await m.goto(`/app/mentorship/m/${mentorship}`);
+    await m.goto(`/app/mentorship/m/${mentorship}?tab=materials`);
     const shared = m.getByRole("region", { name: "Materials" }).getByRole("listitem").filter({ hasText: guide });
     await expect(shared).toContainText(/Done /);
     await expect(m.getByRole("region", { name: "Materials" }).getByRole("listitem").filter({ hasText: video })).toContainText("Not opened yet");
@@ -263,14 +263,14 @@ test.describe.serial("M7.6a: personal library", () => {
   test("the mentor withdraws a share and the mentee loses access", async ({ browser }) => {
     test.setTimeout(120_000);
     const m = await signedIn(browser, mentor);
-    await m.goto(`/app/mentorship/m/${mentorship}`);
+    await m.goto(`/app/mentorship/m/${mentorship}?tab=materials`);
     const materials = m.getByRole("region", { name: "Materials" });
     await materials.getByRole("button", { name: `Withdraw: ${guide}` }).click();
     await expect(materials.getByText("Share withdrawn.")).toBeVisible();
     await m.context().close();
 
     const y = await signedIn(browser, mentee);
-    await y.goto(`/app/mentorship/m/${mentorship}`);
+    await y.goto(`/app/mentorship/m/${mentorship}?tab=materials`);
     const row = y.getByRole("region", { name: "Materials" }).getByRole("listitem").filter({ hasText: guide });
     await expect(row).toContainText("No longer available");
     await expect(row.getByRole("button")).toHaveCount(0);

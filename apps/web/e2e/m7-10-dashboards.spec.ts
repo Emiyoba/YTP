@@ -202,10 +202,22 @@ test.describe.serial("M7.10: mentor and mentee dashboards, and accessibility", (
     test.setTimeout(300_000);
     const y = await signedIn(browser, mentee);
     for (const [url, ready] of [
-      // /app/talent/mentorship renders the same MenteeMentorshipContent but needs the Talent role, which this
-      // client mentee does not have (it shows "Access denied"), so /app/mentorship covers it.
+      // /app/talent/mentorship renders the same mentee pages but needs the Talent role, which this client
+      // mentee does not have (it shows "Access denied"), so /app/mentorship covers them (U6a: one page each).
       ["/app/mentorship", "At a glance"],
+      ["/app/mentorship/find", "Words to look for"],
+      ["/app/mentorship/organisations", "Show organisations"],
+      ["/app/mentorship/requests", "My requests"],
+      ["/app/mentorship/mentorships", mentorName],
+      ["/app/mentorship/privacy", "Blocked people"],
       [`/app/mentorship/m/${mentorshipId}`, milestone],
+      // U6b (D-220): each tab of the mentorship.
+      [`/app/mentorship/m/${mentorshipId}?tab=sessions`, sessionTitle],
+      [`/app/mentorship/m/${mentorshipId}?tab=messages`, /can read these messages/],
+      [`/app/mentorship/m/${mentorshipId}?tab=materials`, /Modules/],
+      [`/app/mentorship/m/${mentorshipId}?tab=actions`, action],
+      [`/app/mentorship/m/${mentorshipId}?tab=notes`, /private notes/i],
+      [`/app/mentorship/m/${mentorshipId}?tab=timeline`, "Progress timeline"],
       [`/app/mentorship/sessions/${sessionId}`, sessionTitle],
       [`/app/mentorship/mentors/${profileId}`, `Banker mentoring graduates ${stamp}`],
       ["/app/mentorship/notifications", /email/i],
@@ -229,6 +241,13 @@ test.describe.serial("M7.10: mentor and mentee dashboards, and accessibility", (
       ["/app/mentor/organisations", "Organisations"],
       ["/app/mentor/feedback", "Feedback"],
       [`/app/mentorship/m/${mentorshipId}`, milestone],
+      // U6b (D-220): each tab of the mentorship.
+      [`/app/mentorship/m/${mentorshipId}?tab=sessions`, sessionTitle],
+      [`/app/mentorship/m/${mentorshipId}?tab=messages`, /can read these messages/],
+      [`/app/mentorship/m/${mentorshipId}?tab=materials`, /Modules/],
+      [`/app/mentorship/m/${mentorshipId}?tab=actions`, action],
+      [`/app/mentorship/m/${mentorshipId}?tab=notes`, /private notes/i],
+      [`/app/mentorship/m/${mentorshipId}?tab=timeline`, "Progress timeline"],
     ] as const) {
       await checkScreen(m, url, ready);
     }

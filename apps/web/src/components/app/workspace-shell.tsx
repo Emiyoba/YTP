@@ -109,3 +109,19 @@ export async function WorkspaceFrame({
     </div>
   );
 }
+
+/**
+ * A sidebar frame for an area every signed-in account may use, such as mentorship (U6, D-220). It decides no
+ * access: without a verified session it renders the page alone, and the page checks access itself.
+ */
+export async function AreaFrame({ label, items, children }: { label: string; items: (user: SessionUser) => readonly NavItem[]; children: ReactNode }) {
+  const session = await getSession();
+  const user = session.status === "authenticated" && session.user.email_verified ? session.user : null;
+  if (!user) return <>{children}</>;
+  return (
+    <div className="flex flex-1 flex-col lg:flex-row">
+      <WorkspaceSidebar label={label} items={items(user)} />
+      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+    </div>
+  );
+}

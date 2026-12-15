@@ -129,6 +129,8 @@ test.describe.serial("M7.4: discovery and requests", () => {
     const declaration = y.getByRole("form", { name: "Confirm your age" });
     await declaration.getByRole("checkbox", { name: "I confirm that I am 18 or over." }).check();
     await declaration.getByRole("button", { name: "Confirm and continue" }).click();
+    await expect(y.getByRole("region", { name: "Your mentoring" })).toBeVisible();
+    await y.goto("/app/mentorship/find"); // U6a: each mentee feature has its own page
 
     const search = y.getByRole("form", { name: "Search mentors" });
     await search.getByRole("textbox", { name: "Words to look for" }).fill(stamp);
@@ -150,7 +152,7 @@ test.describe.serial("M7.4: discovery and requests", () => {
     expect(await smallTargets(y)).toEqual([]);
     await form.getByRole("button", { name: "Send request" }).click();
     await expect(y.getByText("Your request is waiting for an answer.")).toBeVisible();
-    await y.goto("/app/mentorship");
+    await y.goto("/app/mentorship/requests");
     await expect(y.getByRole("article", { name: /^Request to / })).toContainText("Waiting for an answer");
 
     const m = await signedIn(browser, mentor);
@@ -167,7 +169,7 @@ test.describe.serial("M7.4: discovery and requests", () => {
     await expect(m.getByText(/You mentor 1 of up to/)).toBeVisible();
     await m.context().close();
 
-    await y.reload();
+    await y.goto("/app/mentorship/mentorships"); // U6a: mentorships have their own page
     const mine = y.getByRole("article", { name: /^Mentorship with / });
     await expect(mine).toBeVisible();
     await mine.getByRole("button", { name: /^End mentorship with / }).click();
@@ -200,7 +202,7 @@ test.describe.serial("M7.4: discovery and requests", () => {
     await expect(o.getByRole("article", { name: /^Request from / })).toContainText("Offered to");
     await o.context().close();
 
-    await y.goto("/app/mentorship");
+    await y.goto("/app/mentorship/requests");
     const waiting = y.getByRole("article", { name: `Request to ${orgName}` });
     await expect(waiting).toContainText("A mentor is considering it");
     if (mentorName) await expect(waiting).not.toContainText(mentorName);
@@ -213,7 +215,7 @@ test.describe.serial("M7.4: discovery and requests", () => {
     await expect(m.getByRole("article", { name: /^Mentorship with / })).toContainText(`through ${orgName}`);
     await m.context().close();
 
-    await y.reload();
+    await y.goto("/app/mentorship/mentorships");
     await expect(y.getByRole("article", { name: /^Mentorship with / })).toContainText(`through ${orgName}`);
     await y.context().close();
   });
@@ -222,23 +224,25 @@ test.describe.serial("M7.4: discovery and requests", () => {
     test.setTimeout(120_000);
     const y = await signedIn(browser, mentee);
     await y.setViewportSize(MOBILE);
-    await y.goto("/app/mentorship");
+    await y.goto("/app/mentorship/mentorships");
     const mentorship = y.getByRole("article", { name: /^Mentorship with / });
     await mentorship.getByRole("button", { name: /^Block / }).click();
     await expect(y.getByText(/They are not told\.$/)).toBeVisible();
     await expect(y.getByText("No active mentorships.")).toBeVisible();
 
+    await y.goto("/app/mentorship/find");
     const search = y.getByRole("form", { name: "Search mentors" });
     await search.getByRole("textbox", { name: "Words to look for" }).fill(stamp);
     await search.getByRole("button", { name: "Search" }).click();
     await expect(y.getByText("0 mentors found.")).toBeVisible();
 
-    await y.reload();
+    await y.goto("/app/mentorship/privacy");
     const blocked = y.getByRole("region", { name: "Blocked people" });
     await expectNoSeriousA11yIssues(y, "mentorship with a block");
     expect(await smallTargets(y)).toEqual([]);
     await blocked.getByRole("button", { name: /^Unblock / }).click();
     await expect(y.getByText(/is no longer blocked\.$/)).toBeVisible();
+    await y.goto("/app/mentorship/find"); // U6a: the search is on its own page
     await search.getByRole("textbox", { name: "Words to look for" }).fill(stamp);
     await search.getByRole("button", { name: "Search" }).click();
     await expect(y.getByText("1 mentor found.")).toBeVisible();

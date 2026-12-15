@@ -193,7 +193,7 @@ test.describe.serial("M7.6b: organisation libraries and modules", () => {
     test.setTimeout(240_000);
     const m = await signedIn(browser, mentor);
     await m.setViewportSize(MOBILE);
-    await m.goto(`/app/mentorship/m/${mentorship}`);
+    await m.goto(`/app/mentorship/m/${mentorship}?tab=materials`);
     await m.waitForLoadState("networkidle");
 
     const materials = m.getByRole("region", { name: "Materials" });
@@ -219,7 +219,7 @@ test.describe.serial("M7.6b: organisation libraries and modules", () => {
     test.setTimeout(240_000);
     const y = await signedIn(browser, mentee);
     await y.setViewportSize(MOBILE);
-    await y.goto(`/app/mentorship/m/${mentorship}`);
+    await y.goto(`/app/mentorship/m/${mentorship}?tab=materials`);
     await y.waitForLoadState("networkidle");
     const modules = y.getByRole("region", { name: "Modules" });
     await expect(modules.getByText(moduleTitle)).toBeVisible();
@@ -236,7 +236,7 @@ test.describe.serial("M7.6b: organisation libraries and modules", () => {
 
     // Not shared: the mentor sees the item done but not the answer.
     const m = await signedIn(browser, mentor);
-    await m.goto(`/app/mentorship/m/${mentorship}`);
+    await m.goto(`/app/mentorship/m/${mentorship}?tab=materials`);
     await m.waitForLoadState("networkidle");
     const mentorModules = m.getByRole("region", { name: "Modules" });
     await expect(mentorModules.getByText("2 of 2 required items done", { exact: false })).toBeVisible();

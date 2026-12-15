@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { ClosingCountdown } from "@/components/opportunities/closing-countdown";
@@ -11,7 +12,8 @@ import { isClosingSoon, isNew, postedText } from "@/lib/opportunity-time";
  * One opportunity in a list (M3.4, D-109): organisation and logo, labels (new, closing soon,
  * remote, unpaid, closed), place, pay, openings, when it was posted and the time left.
  */
-export function OpportunityCard({ opportunity: o }: { opportunity: OpportunitySummary }) {
+/** `note`: a line shown inside the card, at the bottom, such as why it was recommended (U6c). */
+export function OpportunityCard({ opportunity: o, note }: { opportunity: OpportunitySummary; note?: ReactNode }) {
   const pay = payText(o);
   const open = o.status === "open";
   return (
@@ -42,6 +44,7 @@ export function OpportunityCard({ opportunity: o }: { opportunity: OpportunitySu
         {o.closes_at && <ClosingCountdown closesAt={o.closes_at} className="block" />}
         {o.published_at && <p className="text-xs text-muted-foreground">{postedText(o.published_at)}</p>}
       </div>
+      {note && <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">{note}</p>}
     </Link>
   );
 }

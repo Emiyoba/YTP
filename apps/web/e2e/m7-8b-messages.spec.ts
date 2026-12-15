@@ -5,7 +5,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { API, artisan, loadState, login, registerVerifiedUser } from "./support";
+import { API, artisan, loadState, login, registerVerifiedUser, openMentorshipTab } from "./support";
 
 /**
  * M7.8b acceptance in the browser (M7_8_PLAN §4.4, D-189, Q7 to Q13), on the isolated database. A running
@@ -178,7 +178,7 @@ test.describe.serial("M7.8b: mentorship messages and programme announcements", (
     test.setTimeout(180_000);
     const m = await signedIn(browser, mentor);
     await m.setViewportSize(MOBILE);
-    await m.goto(`/app/mentorship/m/${mentorshipId}`);
+    await m.goto(`/app/mentorship/m/${mentorshipId}?tab=messages`);
     const messages = m.getByRole("region", { name: "Messages" });
     await expect(messages.getByText("No messages yet.")).toBeVisible();
     await expect(messages.getByText(/Only you and .+ can read these messages/)).toBeVisible();
@@ -206,11 +206,12 @@ test.describe.serial("M7.8b: mentorship messages and programme announcements", (
     test.setTimeout(180_000);
     const y = await signedIn(browser, mentee);
     await y.setViewportSize(MOBILE);
-    await y.goto("/app/mentorship");
+    await y.goto("/app/mentorship/mentorships");
     const row = y.getByRole("article", { name: `Mentorship with ${mentorName}` });
     await expect(row.getByText("1 unread message")).toBeVisible();
     await row.getByRole("link", { name: `Open mentorship with ${mentorName}` }).click();
     await expect(y).toHaveURL(new RegExp(`/app/mentorship/m/${mentorshipId}$`));
+    await openMentorshipTab(y, "Messages"); // U6b: the conversation is marked read only here
 
     const messages = y.getByRole("region", { name: "Messages" });
     const conversation = messages.getByRole("list", { name: "Conversation" });
@@ -226,7 +227,7 @@ test.describe.serial("M7.8b: mentorship messages and programme announcements", (
     await y.screenshot({ path: path.join(EVIDENCE, "2-mentee-messages.png"), fullPage: true });
 
     // Opening the conversation marked it read.
-    await y.goto("/app/mentorship");
+    await y.goto("/app/mentorship/mentorships");
     await expect(y.getByRole("article", { name: `Mentorship with ${mentorName}` }).getByText(/unread message/)).toHaveCount(0);
     await y.context().close();
   });
@@ -255,7 +256,7 @@ test.describe.serial("M7.8b: mentorship messages and programme announcements", (
     await o.context().close();
 
     const y = await signedIn(browser, mentee);
-    await y.goto("/app/mentorship");
+    await y.goto("/app/mentorship/organisations");
     const application = y.getByRole("article", { name: `Application to ${title}` });
     await expect(application.getByText(`Our first group session is next week ${stamp}.`)).toBeVisible();
     await expect(application.getByText(/from Kitwe Mentors/)).toBeVisible();

@@ -274,7 +274,7 @@ test.describe.serial("M7.7b: running a programme", () => {
     await y.screenshot({ path: path.join(EVIDENCE, "programme-session-390.png"), fullPage: true });
 
     // The programme's module reached the mentorship, marked as from the programme.
-    await y.goto(`/app/mentorship/m/${mentorshipId}`);
+    await y.goto(`/app/mentorship/m/${mentorshipId}?tab=materials`);
     await y.waitForLoadState("networkidle");
     await expect(y.getByText("from the programme", { exact: false }).first()).toBeVisible();
     await y.context().close();

@@ -1,16 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
-import { WorkspaceLoading } from "@/components/app/workspace-shell";
-import { MenteeMentorshipContent } from "@/components/mentorship/mentee-mentorship-content";
+import { MenteeHome } from "@/components/mentorship/mentee-pages";
 
 export const metadata: Metadata = { title: "Mentorship" };
 
-/** Mentorship for every signed-in account (M7.4 §4.5, D-156): find a mentor, requests, mentorships, blocks. */
-export default function MentorshipPage() {
-  return (
-    <Suspense fallback={<WorkspaceLoading />}>
-      <MenteeMentorshipContent next="/app/mentorship" />
-    </Suspense>
-  );
+/** Mentorship home (U6a, D-220): counts of what waits for the person, then the M7.10 dashboard. Each feature has its own page. */
+export default function MentorshipHomePage() {
+  return <MenteeHome base="/app/mentorship" />;
 }

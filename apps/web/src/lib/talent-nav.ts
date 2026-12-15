@@ -6,29 +6,26 @@
  * their milestone (committed roadmap, D-032). My Talent Profile and My CVs
  * become functional in M2 stages 2–7.
  */
-import { isCurrent, type NavItem } from "@/lib/workspace-nav";
+import { isCurrent, menteeNav, type NavItem } from "@/lib/workspace-nav";
 
 export { isCurrent };
 
 /** The shared workspace item shape (U2); the name stays for existing imports. */
 export type TalentNavItem = NavItem;
 
+/** U6a (D-220): grouped, with each mentorship page in the sidebar. */
 export const talentNav: readonly TalentNavItem[] = [
   { href: "/app/talent", label: "Overview", icon: "overview", available: true, exact: true },
-  { href: "/app/talent/profile", label: "My Talent Profile", icon: "profile", available: true },
-  { href: "/app/talent/cvs", label: "My CVs", icon: "cvs", available: true },
-  { href: "/app/talent/jobs", label: "Jobs & Internships", icon: "jobs", available: true },
-  { href: "/app/talent/marketplace", label: "Skills Marketplace", icon: "marketplace", available: false },
-  { href: "/app/talent/mentorship", label: "Mentorship", icon: "mentorship", available: true },
-  { href: "/app/talent/learning", label: "Learning Centre", icon: "learning", available: false },
-  { href: "/app/talent/settings", label: "Account Settings", icon: "settings", available: true },
+  { href: "/app/talent/profile", label: "My Talent Profile", icon: "profile", available: true, group: "Profile and jobs" },
+  { href: "/app/talent/cvs", label: "My CVs", icon: "cvs", available: true, group: "Profile and jobs" },
+  { href: "/app/talent/jobs", label: "Jobs & Internships", icon: "jobs", available: true, group: "Profile and jobs" },
+  { href: "/app/talent/marketplace", label: "Skills Marketplace", icon: "marketplace", available: false, group: "Profile and jobs" },
+  ...menteeNav("/app/talent/mentorship"),
+  { href: "/app/talent/learning", label: "Learning Centre", icon: "learning", available: false, group: "Learning and account" },
+  { href: "/app/talent/settings", label: "Account Settings", icon: "settings", available: true, group: "Learning and account" },
 ] as const;
 
-/**
- * M4.6 (D-122): the wallet, shown only while the payment features are switched on (F10). It goes just
- * before Account Settings.
- */
-export const walletNavItem: TalentNavItem = { href: "/app/talent/wallet", label: "Credits and payments", icon: "wallet", available: true };
+export const walletNavItem: TalentNavItem = { href: "/app/talent/wallet", label: "Credits and payments", icon: "wallet", available: true, group: "Learning and account" };
 
 export function talentNavFor(payments: boolean): readonly TalentNavItem[] {
   if (!payments) return talentNav;

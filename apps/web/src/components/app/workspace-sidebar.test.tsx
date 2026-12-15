@@ -15,18 +15,26 @@ const labels = [
   "My CVs",
   "Jobs & Internships",
   "Skills Marketplace",
-  "Mentorship",
+  "Mentorship home",
+  "Find a mentor",
+  "Organisations and programmes",
+  "My requests",
+  "My mentorships",
+  "Privacy and blocking",
   "Learning Centre",
   "Account Settings",
 ];
 
 describe("talent navigation config", () => {
-  it("has the eight approved sections, in order", () => {
+  it("has every section in order, with mentorship as its own group (U6a)", () => {
     expect(talentNav.map((i) => i.label)).toEqual(labels);
+    expect(talentNav.filter((i) => i.group === "Mentorship").every((i) => i.href.startsWith("/app/talent/mentorship"))).toBe(true);
+    expect(currentItem("/app/talent/mentorship/requests", talentNav)?.label).toBe("My requests");
+    expect(currentItem("/app/talent/mentorship", talentNav)?.label).toBe("Mentorship home");
   });
 
   it("marks the open sections available (Stage 2, Stage 7, M3.4, M7.4)", () => {
-    expect(talentNav.filter((i) => i.available).map((i) => i.label)).toEqual(["Overview", "My Talent Profile", "My CVs", "Jobs & Internships", "Mentorship", "Account Settings"]);
+    expect(talentNav.filter((i) => i.available).map((i) => i.label)).toEqual(labels.filter((l) => l !== "Skills Marketplace" && l !== "Learning Centre"));
   });
 
   it("matches Overview exactly and other sections with their sub-pages", () => {
@@ -66,7 +74,7 @@ describe("WorkspaceSidebar", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const drawer = await screen.findByRole("dialog");
-    await waitFor(() => expect(within(drawer).getAllByRole("link")).toHaveLength(8));
+    await waitFor(() => expect(within(drawer).getAllByRole("link")).toHaveLength(talentNav.length));
     expect(within(drawer).getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
 });

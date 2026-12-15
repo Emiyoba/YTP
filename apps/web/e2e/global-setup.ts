@@ -37,7 +37,9 @@ export default async function globalSetup() {
     "/app/admin/users/00000000-0000-0000-0000-000000000000", "/app/admin/audit",
     // U5: the Mentor workspace pages, so their first visit in a test is not a compile.
     "/app/mentor/requests", "/app/mentor/programmes", "/app/mentor/sessions", "/app/mentor/library", "/app/mentor/modules",
-    "/app/mentor/profile", "/app/mentor/booking", "/app/mentor/organisations", "/app/mentor/feedback"];
+    "/app/mentor/profile", "/app/mentor/booking", "/app/mentor/organisations", "/app/mentor/feedback",
+    // U6a: the mentee pages, in the Talent workspace and the mentorship area.
+    ...["", "/find", "/organisations", "/requests", "/mentorships", "/privacy"].flatMap((p) => [`/app/talent/mentorship${p}`, `/app/mentorship${p}`])];
   for (const page of pages) {
     await fetch(`${WEB}${page}`, { headers: { Cookie: "ytp_session=warm-up" }, redirect: "manual" }).catch(() => null);
   }

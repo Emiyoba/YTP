@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -54,6 +55,22 @@ async function Summary() {
   const linkList = links.status === "ok" ? links.data.data : [];
   const labelOf = (list: readonly { value: string; label: string }[], value: string) => list.find((i) => i.value === value)?.label ?? value;
   const proficiency: Record<string, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced", expert: "Expert" };
+  const lists = [
+    { id: "summary-education", title: "Education", add: "Add education", href: "/app/talent/profile/education",
+      items: educationList.map((e) => ({ id: e.id, primary: e.qualification, secondary: e.institution_name })) },
+    { id: "summary-experience", title: "Experience", add: "Add experience", href: "/app/talent/profile/experience",
+      items: experienceList.map((e) => ({ id: e.id, primary: e.title, secondary: `${e.organisation} (${labelOf(experienceTypes, e.type)}${e.is_current ? ", current" : ""})` })) },
+    { id: "summary-certifications", title: "Certifications (optional)", add: "Add a certification (optional)", href: "/app/talent/profile/certifications",
+      items: certificationList.map((c) => ({ id: c.id, primary: c.name, secondary: c.issuer })) },
+    { id: "summary-skills", title: "Skills", add: "Add skills", href: "/app/talent/profile/skills",
+      items: skillList.map((s) => ({ id: s.id, primary: s.name, secondary: `${proficiency[s.proficiency] ?? s.proficiency}${s.is_top ? " (top skill)" : ""}` })) },
+    { id: "summary-languages", title: "Languages", add: "Add languages", href: "/app/talent/profile/languages",
+      items: languageList.map((l) => ({ id: l.id, primary: l.name, secondary: `${describeLanguage(l)}${l.is_first_language ? " (first language)" : ""}` })) },
+    { id: "summary-projects", title: "Projects", add: "Add a project", href: "/app/talent/profile/projects",
+      items: projectList.map((p) => ({ id: p.id, primary: p.title, secondary: labelOf(projectTypes, p.type) })) },
+    { id: "summary-links", title: "Links", add: "Add a link", href: "/app/talent/profile/projects",
+      items: linkList.map((l) => ({ id: l.id, primary: l.label, secondary: `${labelOf(linkKinds, l.kind)} (${displayHost(l.url)})` })) },
+  ];
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -79,55 +96,30 @@ async function Summary() {
           </Link>
         </section>
 
-        <SummaryList
-          id="summary-education"
-          title="Education"
-          href="/app/talent/profile/education"
-          empty="No education added yet."
-          items={educationList.map((e) => ({ id: e.id, primary: e.qualification, secondary: e.institution_name }))}
-        />
-        <SummaryList
-          id="summary-experience"
-          title="Experience"
-          href="/app/talent/profile/experience"
-          empty="No experience added yet."
-          items={experienceList.map((e) => ({ id: e.id, primary: e.title, secondary: `${e.organisation} (${labelOf(experienceTypes, e.type)}${e.is_current ? ", current" : ""})` }))}
-        />
-        <SummaryList
-          id="summary-certifications"
-          title="Certifications (optional)"
-          href="/app/talent/profile/certifications"
-          empty="No certifications added yet."
-          items={certificationList.map((c) => ({ id: c.id, primary: c.name, secondary: c.issuer }))}
-        />
-        <SummaryList
-          id="summary-skills"
-          title="Skills"
-          href="/app/talent/profile/skills"
-          empty="No skills added yet."
-          items={skillList.map((s) => ({ id: s.id, primary: s.name, secondary: `${proficiency[s.proficiency] ?? s.proficiency}${s.is_top ? " (top skill)" : ""}` }))}
-        />
-        <SummaryList
-          id="summary-languages"
-          title="Languages"
-          href="/app/talent/profile/languages"
-          empty="No languages added yet."
-          items={languageList.map((l) => ({ id: l.id, primary: l.name, secondary: `${describeLanguage(l)}${l.is_first_language ? " (first language)" : ""}` }))}
-        />
-        <SummaryList
-          id="summary-projects"
-          title="Projects"
-          href="/app/talent/profile/projects"
-          empty="No projects added yet."
-          items={projectList.map((p) => ({ id: p.id, primary: p.title, secondary: labelOf(projectTypes, p.type) }))}
-        />
-        <SummaryList
-          id="summary-links"
-          title="Links"
-          href="/app/talent/profile/projects"
-          empty="No links added yet."
-          items={linkList.map((l) => ({ id: l.id, primary: l.label, secondary: `${labelOf(linkKinds, l.kind)} (${displayHost(l.url)})` }))}
-        />
+        {/* U6c (D-220): sections with entries get their own card; empty ones are listed once, under "Still to add". */}
+        {lists.filter((l) => l.items.length > 0).map((l) => (
+          <SummaryList key={l.id} {...l} />
+        ))}
+        {lists.some((l) => l.items.length === 0) && (
+          <section aria-labelledby="summary-to-add" className="rounded-xl border border-dashed bg-card p-5">
+            <h2 id="summary-to-add" className="font-semibold text-brand-navy">
+              Still to add
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">Nothing added yet in these sections. Add what fits you; certifications are optional.</p>
+            <ul className="mt-3 grid gap-1 sm:grid-cols-2">
+              {lists
+                .filter((l) => l.items.length === 0)
+                .map((l) => (
+                  <li key={l.id}>
+                    <Link href={l.href} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline-offset-2 hover:underline">
+                      <PlusIcon aria-hidden="true" className="size-4" />
+                      {l.add}
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
       </div>
       <ProfileCompletion completeness={completeness} showAll />
     </div>
@@ -138,13 +130,11 @@ function SummaryList({
   id,
   title,
   href,
-  empty,
   items,
 }: {
   id: string;
   title: string;
   href: string;
-  empty: string;
   items: { id: string; primary: string; secondary: string }[];
 }) {
   return (
@@ -157,17 +147,13 @@ function SummaryList({
           Manage
         </Link>
       </div>
-      {items.length === 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground">{empty}</p>
-      ) : (
-        <ul className="mt-3 space-y-1 text-sm">
-          {items.map((i) => (
-            <li key={i.id}>
-              <span className="font-medium">{i.primary}</span>, {i.secondary}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="mt-3 space-y-1 text-sm">
+        {items.map((i) => (
+          <li key={i.id}>
+            <span className="font-medium">{i.primary}</span>, {i.secondary}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

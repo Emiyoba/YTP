@@ -106,7 +106,7 @@ export function MentorshipDashboard({ data, timeZone }: { data: MentorshipDashbo
                         <span className="font-medium">{a.title}</span> · with {a.other}
                         {a.due_on && ` · due ${plainDate(a.due_on)}`} {a.overdue && <strong className="text-destructive">Overdue</strong>}
                       </p>
-                      <Link href={`/app/mentorship/m/${a.mentorship_id}#actions-heading`} className={link}>
+                      <Link href={`/app/mentorship/m/${a.mentorship_id}?tab=actions`} className={link}>
                         Open {a.title}
                       </Link>
                     </li>
@@ -193,7 +193,7 @@ export function MentorshipDashboard({ data, timeZone }: { data: MentorshipDashbo
                     <p>
                       <span className="font-medium">{m.title}</span> · from {m.other} · {shortDate(m.shared_at)}
                     </p>
-                    <Link href={`/app/mentorship/m/${m.mentorship_id}#materials-heading`} className={link}>
+                    <Link href={`/app/mentorship/m/${m.mentorship_id}?tab=materials`} className={link}>
                       Open {m.title}
                     </Link>
                   </li>

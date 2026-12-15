@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 
 import { FormMessage } from "@/components/forms/form-parts";
@@ -99,42 +100,38 @@ export function MenteeDeclaration({ onDone }: { onDone: () => void }) {
   );
 }
 
-type Props = {
-  requests: MenteeRequestsPayload;
-  mentorships: MentorshipRow[];
-  views: ProfileView[];
-  blocks: BlockRow[];
-  topics: Topic[];
-  languages: NamedRef[];
-  industries: NamedRef[];
-  /** M7.7a: programme discovery and the person's programmes, rendered after the declaration. */
-  programmes?: ReactNode;
-};
+/**
+ * U6a (D-220): each mentee page shows the one-time adult declaration first, then its own sections. The
+ * sections are drawn on the server and passed in; after declaring, the page reloads its data.
+ */
+export function MenteeGate({ declared, children }: { declared: boolean; children: ReactNode }) {
+  const router = useRouter();
+  const [ok, setOk] = useState(declared);
+  if (!ok)
+    return (
+      <MenteeDeclaration
+        onDone={() => {
+          setOk(true);
+          router.refresh();
+        }}
+      />
+    );
+  return <div className="space-y-6">{children}</div>;
+}
 
-/** The mentee's mentorship page (M7.4 §4.5, D-156). The API checks every rule; the page only explains them. */
-export function MenteeMentorship(props: Props) {
-  const [declared, setDeclared] = useState(props.requests.adult_declared);
-  if (!declared) return <MenteeDeclaration onDone={() => setDeclared(true)} />;
+/** Decisions YTP moderators made about the person's mentorship activity. */
+export function ModerationNoticesLink() {
   return (
-    <div className="space-y-6">
-      <FindMentors topics={props.topics} languages={props.languages} industries={props.industries} />
-      <FindOrganisations topics={props.topics} />
-      {props.programmes}
-      <MyRequests initial={props.requests} />
-      <MyMentorships initial={props.mentorships} />
-      <ProfileViews views={props.views} />
-      <BlockedPeople initial={props.blocks} />
-      <p className="text-sm">
-        <Link href="/app/mentorship/moderation" className="inline-flex min-h-11 items-center text-primary underline underline-offset-2">
-          Moderation notices
-        </Link>{" "}
-        · decisions YTP moderators made about your mentorship activity, if any.
-      </p>
-    </div>
+    <p className="text-sm">
+      <Link href="/app/mentorship/moderation" className="inline-flex min-h-11 items-center text-primary underline underline-offset-2">
+        Moderation notices
+      </Link>{" "}
+      · decisions YTP moderators made about your mentorship activity, if any.
+    </p>
   );
 }
 
-function FindMentors({ topics, languages, industries }: { topics: Topic[]; languages: NamedRef[]; industries: NamedRef[] }) {
+export function FindMentors({ topics, languages, industries }: { topics: Topic[]; languages: NamedRef[]; industries: NamedRef[] }) {
   const { result, pending, run } = useAction();
   const [page, setPage] = useState<Page<MentorCard> | null>(null);
   const [filters, setFilters] = useState("");
@@ -251,7 +248,7 @@ function Choice({ id, label, items }: { id: string; label: string; items: NamedR
   );
 }
 
-function FindOrganisations({ topics }: { topics: Topic[] }) {
+export function FindOrganisations({ topics }: { topics: Topic[] }) {
   const { result, pending, run } = useAction();
   const [rows, setRows] = useState<OrgCard[] | null>(null);
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -317,7 +314,7 @@ function FindOrganisations({ topics }: { topics: Topic[] }) {
   );
 }
 
-function MyRequests({ initial }: { initial: MenteeRequestsPayload }) {
+export function MyRequests({ initial }: { initial: MenteeRequestsPayload }) {
   const { result, pending, run } = useAction();
   const [state, setState] = useState(initial);
   function withdraw(id: string) {
@@ -455,7 +452,7 @@ export function MyMentorships({ initial, as = "mentee" }: { initial: MentorshipR
   );
 }
 
-function ProfileViews({ views }: { views: ProfileView[] }) {
+export function ProfileViews({ views }: { views: ProfileView[] }) {
   return (
     <Section id="views" title="Who opened your shared profile" description="When you share your YTP profile with a request or a programme application, each time a mentor or organisation opens it is listed here.">
       {views.length === 0 ? (
@@ -473,7 +470,7 @@ function ProfileViews({ views }: { views: ProfileView[] }) {
   );
 }
 
-function BlockedPeople({ initial }: { initial: BlockRow[] }) {
+export function BlockedPeople({ initial }: { initial: BlockRow[] }) {
   const { result, pending, run } = useAction();
   const [rows, setRows] = useState(initial);
   function unblock(b: BlockRow) {
