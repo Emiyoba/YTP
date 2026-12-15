@@ -5814,3 +5814,23 @@ go-ahead ("go ahead with M8.2"), which ends the pause of D-215. Waiting for the 
      Training Partner workspace (provider record), an organisation's Learning section, and Admin "Learning
      providers" and "Course categories". The new roles and permissions also do not exist there yet.
    - Not started: M8.3 and anything after it.
+
+### D-225 — M8.2 accepted; 800100 inspected on `ytp` (2026-12-15)
+**Date:** 2026-12-15 · **Status:** The owner accepted M8.2 (D-224) and asked for the migration ("I accept do the
+migration"). Under D-085 that message counts as acceptance and as the request to begin. It does not approve the
+backup or the migration. Gate 1, the read-only inspection of `ytp`, is done.
+- **Connection:** `ytp` on host `postgres`; no DB_URL; config not cached. The destructive-command guard refuses
+  (APP_ENV local).
+- **Pending:** only `2026_12_20_800100_learning_providers`. The highest batch is now 40, so it would run as
+  batch 41.
+- **What it changes:**
+  - It creates `learning_providers`, `learning_provider_events` and `learning_categories`, adds 7 category rows,
+    and adds the events append-only trigger.
+  - It rebuilds the key CHECK on `organisation_member_permissions`. That table has 0 rows on `ytp`, so no rows can
+    break the new rule.
+  - No `learning_*` tables exist yet.
+- **Roles:** `RbacSeeder` must be run afterwards. It adds the 6 learning permissions and the `learning_reviewer`
+  role, and grants the new permissions to existing roles. Snapshot before: 36 permissions, `role_user` md5
+  553230a0…; the role-user links must stay unchanged.
+- **Evidence:** `m82-ytp-inspect-identity.txt`, `m82-ytp-pretend.txt` and `m82-ytp-rbac-before.txt`.
+- **Next:** gate 2, the owner's approval of the guarded backup; then gate 3, approval naming the file.
