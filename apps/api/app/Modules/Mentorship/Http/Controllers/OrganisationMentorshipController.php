@@ -63,7 +63,7 @@ class OrganisationMentorshipController extends Controller
     public function permissions(Request $request, string $organisation): JsonResponse
     {
         $this->service->member($request->user(), $organisation);
-        $members = OrganisationMember::with('user:id,first_name,last_name,email')->where('organisation_id', $organisation)->orderBy('joined_at')->get();
+        $members = OrganisationMember::with('user:id,first_name,last_name,email')->where('organisation_id', $organisation)->orderBy('joined_at')->orderBy('id')->get();
 
         return response()->json(['data' => $members->map(fn (OrganisationMember $m) => [
             'member_id' => $m->id, 'name' => $m->user->full_name, 'email' => $m->user->email, 'role' => $m->role, 'keys' => $this->service->keysOf($m),

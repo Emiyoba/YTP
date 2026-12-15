@@ -59,7 +59,7 @@ class OrganisationReviewController extends Controller
     {
         $model = Organisation::with(['industry', 'province', 'logo'])->find($organisation);
         abort_if($model === null, 404);
-        $members = OrganisationMember::with('user')->where('organisation_id', $model->id)->orderBy('joined_at')->get();
+        $members = OrganisationMember::with('user')->where('organisation_id', $model->id)->orderBy('joined_at')->orderBy('id')->get();
         $request_ = OrganisationVerificationRequest::with(['submitter', 'reviewer'])->where('organisation_id', $model->id)
             ->latest('created_at')->latest('id')->first();
 

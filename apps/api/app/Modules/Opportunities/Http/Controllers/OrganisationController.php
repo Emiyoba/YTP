@@ -31,7 +31,7 @@ class OrganisationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $memberships = OrganisationMember::with(['organisation.industry', 'organisation.province', 'organisation.logo'])
-            ->where('user_id', $request->user()->id)->orderBy('joined_at')->get();
+            ->where('user_id', $request->user()->id)->orderBy('joined_at')->orderBy('id')->get();
 
         return response()->json([
             'data' => $memberships->map(fn (OrganisationMember $m) => (new OrganisationResource($m->organisation))->withRole($m->role)->resolve($request))->all(),
@@ -115,7 +115,7 @@ class OrganisationController extends Controller
     public function members(Request $request, string $organisation): JsonResponse
     {
         $me = $this->organisations->membership($request->user(), $organisation);
-        $members = OrganisationMember::with('user')->where('organisation_id', $organisation)->orderBy('joined_at')->get();
+        $members = OrganisationMember::with('user')->where('organisation_id', $organisation)->orderBy('joined_at')->orderBy('id')->get();
 
         return response()->json([
             'data' => $members->map(fn (OrganisationMember $m) => [

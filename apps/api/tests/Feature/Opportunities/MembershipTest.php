@@ -35,6 +35,21 @@ class MembershipTest extends OrganisationTest
         return $user;
     }
 
+    /** D-218: members who joined in the same second keep a fixed order (joined, then id), so lists never shuffle. */
+    public function test_members_who_joined_together_keep_a_fixed_order(): void
+    {
+        $owner = $this->employer();
+        $id = $this->create($owner);
+        $this->join($id);
+        $this->join($id);
+        OrganisationMember::where('organisation_id', $id)->update(['joined_at' => now()->startOfSecond()]);
+        $expected = OrganisationMember::where('organisation_id', $id)->pluck('id')->sort()->values()->all();
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->assertSame($expected, array_column($this->actingAs($owner)->getJson(self::URL."/{$id}/members")->assertOk()->json('data'), 'id'));
+        }
+    }
+
     public function test_owners_invite_by_email_and_the_invitee_is_told(): void
     {
         Notification::fake();

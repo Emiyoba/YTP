@@ -5581,3 +5581,24 @@ item 13). D-196 ends with this report; further work needs a new approval.
    - Evidence: `D:/Xampp/ytp-backups/evidence/u4-*`, `u4reg-*`; screenshots in `u4-screens` (before:
      `u2-screens/1280-talent.png`).
 6. **Next:** U6 to U8 proposed for approval. M8.2 stays paused (D-215).
+
+### D-218 — Organisation member lists keep a fixed order (2026-12-15)
+**Date:** 2026-12-15 · **Status:** Approved by the product owner ("yes fix the member order") and built
+1. **Change.** Four lists of organisation members now sort by `joined_at`, then by `id` (UUIDv7, so creation
+   order):
+   - the members page (`OrganisationController::members`);
+   - the person's own organisations (`OrganisationController`, line 34);
+   - staff's organisation review (`OrganisationReviewController`);
+   - the organisation's mentorship page (`OrganisationMentorshipController`).
+   Previously, members who joined in the same second could come back in either order. This made `MembershipTest`
+   fail now and then (seen in the U4 regression, D-217).
+2. **Test.** `test_members_who_joined_together_keep_a_fixed_order` sets two members to the same `joined_at` and
+   checks the list three times.
+3. **Checks.**
+   - The organisation tests pass, 37 of 37.
+   - Full API suite: 1,144 of 1,145. `M7SecurityTest` "private text is stored only in its own table…" failed once
+     and passed alone (3 of 3).
+   - That failure is a separate order flake, present since M7.11: its `information_schema.columns` query has no
+     `ORDER BY`, and the test compares the tables it finds in a fixed order.
+     **Proposed, not made:** compare them as sorted lists (test-only).
+   - The test database's identity and fingerprint are unchanged. Evidence: `D:/Xampp/ytp-backups/evidence/d218*`.
