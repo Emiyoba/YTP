@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { JobAlertSettings, RecommendedOpportunity } from "@/lib/auth/types";
@@ -107,6 +107,18 @@ describe("RecommendedOpportunities (M3.10.3)", () => {
   it("says when there are no matches yet", () => {
     render(<RecommendedOpportunities result={{ state: "ready", data: [] }} />);
     expect(screen.getByText("No matches right now")).toBeInTheDocument();
+  });
+
+  it("shows only the best few on the Talent overview, with a link to the rest (U4)", () => {
+    const data = ["a", "b", "c"].map((id) => recommended({ id, title: `Role ${id}` }));
+    render(<RecommendedOpportunities result={{ state: "ready", data }} limit={2} moreHref="/app/talent/jobs" />);
+    expect(within(screen.getByRole("list", { name: "Recommended opportunities" })).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "See all 3 recommendations" })).toHaveAttribute("href", "/app/talent/jobs");
+  });
+
+  it("has no see-all link when everything fits", () => {
+    render(<RecommendedOpportunities result={{ state: "ready", data: [recommended()] }} limit={2} moreHref="/app/talent/jobs" />);
+    expect(screen.queryByRole("link", { name: /^See all/ })).not.toBeInTheDocument();
   });
 });
 

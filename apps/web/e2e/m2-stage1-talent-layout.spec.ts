@@ -8,7 +8,7 @@ import { login, registerVerifiedUser } from "./support";
 
 /**
  * M2 Stage 1 acceptance criteria (M2_PLAN §8): Youth workspace sidebar,
- * mobile drawer, Overview shell, Coming soon routes and settings inside the
+ * mobile drawer, Overview (real counts since U4), Coming soon routes and settings inside the
  * layout, with M1 access rules unchanged.
  */
 const EVIDENCE = path.join(tmpdir(), "ytp-e2e-evidence", "m2-stage1");
@@ -60,26 +60,31 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     await page.screenshot({ path: path.join(EVIDENCE, "1-desktop-overview.png"), fullPage: true });
   });
 
-  test("Overview: welcome and Coming soon panels, no invented figures", async ({ page }) => {
+  test("Overview: real activity counts for a new person, nothing invented (U4)", async ({ page }) => {
     await login(page, youth.email, youth.password);
     await expect(page.getByText(/Welcome, Layoutyouth\./)).toBeVisible();
     const main = page.getByRole("main");
-    // Profile completion became live in Stage 2 (see the m2-stage2 spec); Application activity became the
-    // Notifications panel in M3.8; the others stay Coming soon.
     await expect(main.getByRole("region", { name: "Notifications" })).toContainText("No notifications yet");
     await expect(main.getByRole("region", { name: "Profile completion" })).toContainText("not a rating of you");
-    const comingSoon = [
-      "Latest jobs and internships",
-      "Career and learning recommendations",
-      "Announcements and programmes",
-    ];
-    const texts: string[] = [];
-    for (const panel of comingSoon) {
-      const region = main.getByRole("region", { name: panel });
-      await expect(region).toContainText("Coming soon");
-      texts.push(await region.innerText());
+    // U4 (D-211, D-217): the person's own counts, each a link to where it can be acted on. A new person has none.
+    const activity = main.getByRole("region", { name: "Your activity" });
+    for (const [name, value, href] of [
+      [/^Open applications/, "0", "/app/talent/jobs"],
+      [/^Saved opportunities/, "0", "/app/talent/jobs"],
+      [/^Next mentorship session/, "None soon", "/app/talent/mentorship"],
+      [/^Unread notifications/, "0", "/app/talent/notifications"],
+    ] as const) {
+      const tile = activity.getByRole("link", { name });
+      await expect(tile).toContainText(value);
+      await expect(tile).toHaveAttribute("href", href);
     }
-    expect(texts.join(" ")).not.toMatch(/\d/); // no invented figures
+    // No Talent Profile yet: recommendations say how to get them.
+    await expect(main.getByRole("region", { name: "Recommended for you" })).toContainText("Create your Talent Profile to get recommendations");
+    // Only a feature that is not built yet stays Coming soon, with no figures.
+    const learning = main.getByRole("region", { name: "Learning Centre" });
+    await expect(learning).toContainText("Coming soon");
+    expect(await learning.innerText()).not.toMatch(/\d/);
+    await expect(main.getByText("Latest jobs and internships")).toHaveCount(0);
   });
 
   test("each section opens its own page inside the same layout", async ({ page }) => {

@@ -172,6 +172,12 @@ test.describe.serial("M3 Stage 8: notifications", () => {
 
     await y.setViewportSize(MOBILE);
     await untilShown(y, "/app/talent", () => expect(y.getByRole("region", { name: "Notifications" })).toContainText(`Your application for ${postingTitle} was sent`, { timeout: 2_000 }));
+    // U4 (D-217): the overview counts the application and the unread notice, and passes axe at 390 px.
+    const activity = y.getByRole("region", { name: "Your activity" });
+    await expect(activity.getByRole("link", { name: /^Open applications/ })).toContainText("1");
+    await expect(activity.getByRole("link", { name: /^Unread notifications/ })).toContainText("See what is new");
+    await expectNoSeriousA11yIssues(y, "talent overview");
+    expect(await smallTargets(y)).toEqual([]);
     await y.goto("/app/talent/notifications");
     const list = y.getByRole("list", { name: "Notifications" });
     await expect(list.getByRole("link", { name: `Your application for ${postingTitle} was sent` })).toBeVisible();

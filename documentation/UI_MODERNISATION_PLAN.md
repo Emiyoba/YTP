@@ -1,6 +1,6 @@
 # UI Modernisation Plan (UI track)
 
-**Version:** v1.0 (2026-12-14) · **Status:** **Approved** by the product owner (D-211); U5 approved and M8.2 paused until the UI is settled (D-215). The track runs alongside the
+**Version:** v1.0 (2026-12-14) · **Status:** **Approved** by the product owner (D-211); U5 approved and M8.2 paused until the UI is settled (D-215). Built: U1 (D-212), U2 (D-213), U5 (D-216), U4 (D-217); U6 to U8 to be proposed. The track runs alongside the
 milestones. Each step is built, checked with before-and-after screenshots, and committed on its own.
 
 ## 1. Purpose

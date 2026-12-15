@@ -5545,3 +5545,39 @@ item 13). D-196 ends with this report; further work needs a new approval.
    - G7, first half: 21 of 23, then the M7.3 spec fixed and passing (3 of 3); second half: 22 of 22; G1: 18 of 18.
    - Screenshots at 1,280 px and 390 px: `D:/Xampp/ytp-backups/evidence/u5-screens`; logs `u5-*`.
 6. **Next:** U4 (Talent overview), then U6 to U8 proposed for approval. M8.2 stays paused (D-215).
+
+### D-217 — UI step U4 (Talent overview with real counts) built (2026-12-15)
+**Date:** 2026-12-15 · **Status:** Built under D-211 and D-215
+1. **Activity tiles.** The Talent overview opens with four tiles using the U5 `StatTile`. Each comes from the
+   person's own records and opens the place where it can be acted on:
+   - **Open applications:** sent, under review or shortlisted; gold when one is shortlisted.
+   - **Saved opportunities.**
+   - **Next mentorship session:** in the person's time zone, opening the session. Without one it reads "None soon ·
+     Nothing in the next 14 days", because the mentee dashboard lists only the next 14 days.
+   - **Unread notifications:** gold when above zero.
+   - A count that cannot be read shows "—"; nothing is invented.
+2. **Below the tiles:**
+   - Profile completion and the latest notifications, side by side.
+   - The best two recommendations (M3.10.3), with "See all N recommendations" when there are more.
+     `RecommendedOpportunities` takes an optional `limit` and `moreHref`; Jobs & Internships still shows the full
+     list.
+3. **Removed:** the "Latest jobs and internships", "Career and learning recommendations" and "Announcements and
+   programmes" placeholders. Only "Learning Centre — Coming soon" stays, until M8 (Y6). No API change; CV screens
+   untouched.
+4. **Tests.**
+   - The m2-stage1 overview test now checks a new person's honest zeroes and that only the Learning Centre is
+     "Coming soon".
+   - m3-stage8 checks, after a real application at 390 px, that the overview counts it and shows the unread notice,
+     with axe and 44 px targets.
+   - 2 new Vitest cases for the shortened recommendations list.
+5. **Checks.**
+   - Lint, typecheck and `next build` pass; Vitest 376 of 376.
+   - Browser regression: 171 of 171 (G1 18, G2 28, G3 19, G4 23, G5 31, G6 7, G7 23 + 22), then the two overview
+     specs again after a layout fix (12 of 12).
+   - API: 1,143 of 1,144. `MembershipTest` "owners invite by email…" failed once and passed alone (14 of 14). The
+     cause predates U4: `OrganisationController::members` sorts only by `joined_at`, and the owner and recruiter
+     join in the same second. Proposed fix, not made (outside U4): also sort by `id`.
+   - The test database's identity and fingerprint are unchanged.
+   - Evidence: `D:/Xampp/ytp-backups/evidence/u4-*`, `u4reg-*`; screenshots in `u4-screens` (before:
+     `u2-screens/1280-talent.png`).
+6. **Next:** U6 to U8 proposed for approval. M8.2 stays paused (D-215).
