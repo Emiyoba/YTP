@@ -5934,3 +5934,17 @@ backup or the migration. Gate 1, the read-only inspection of `ytp`, is done.
   shows the data of `users`, `documents`, `migrations` and `learning_providers`.
 - **Evidence:** `m83-ytp-backup.txt` and `m83-ytp-backup-list.txt`.
 - **Next:** gate 3, the owner's approval naming `2026_12_21_800200_learning_courses`.
+
+### D-232 — 800200 applied to `ytp` (2026-12-15)
+**Date:** 2026-12-15 · **Status:** Gate 3 done after the owner wrote "apply 2026_12_21_800200_learning_courses to
+ytp". Backup: D-231.
+- **Before applying:** `current_database()` was `ytp` and 800200 was the only pending migration.
+- **Migration:** `2026_12_21_800200_learning_courses` applied as batch 42 in 285 ms, run by its path. No
+  migrations are pending.
+  - The seven new `learning_*` tables exist; `learning_video_hosts` holds YouTube and Vimeo, both active.
+  - The triggers `learning_items_document_guard` and `learning_versions_image_guard` exist.
+  - Documents are unchanged (evidence 2, organisation_evidence 2, organisation_logo 2); users 5. No seeder needed.
+- **Afterwards:** the dev web container was restarted. Partner Courses and Admin Video hosts answer with the
+  sign-in redirect, and the authoring API answers 401 when signed out.
+- **Evidence:** `m83-ytp-premigrate.txt`, `m83-ytp-migrate.txt` and `m83-ytp-after.txt`.
+- M8.3 is complete. M8.4 needs its own plan and approval.
