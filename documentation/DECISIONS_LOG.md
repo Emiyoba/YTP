@@ -6076,6 +6076,6 @@ B13 as recommended).
   - Browser (`ytp_e2e`): new `m8-5-catalogue` 3 passed, with axe at 1,280 and 390 px, 44 px targets and no sideways
     scrolling; G8 16, G5 31, M2 talent layout 7 passed; G1 20 passed with `m1-journey` timing out once and passing on
     its rerun. Evidence in `evidence/m85-after/` and `m85-e2e-*.txt`.
-- **Until `800400` is on `ytp`, these dev screens fail:** `/learning` and `/app/learning` and their course pages
-  (search uses the new column), and course image links. Everything else keeps working.
+- **Until `800400` is on `ytp`:** a search with words on `/learning` or `/app/learning` fails (it uses the new
+  column). Browsing, filters, course pages and images work without it, and so does everything else.
 - **Next:** owner acceptance, then the D-085 gates for `800400`. M8.6 is not approved.
