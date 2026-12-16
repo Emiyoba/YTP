@@ -6017,3 +6017,19 @@ backup or the migration. Gate 1, the read-only inspection of `ytp`, is done.
   shows the data of `users`, `documents`, `migrations`, `learning_providers` and `learning_courses`.
 - **Evidence:** `m84-ytp-backup.txt` and `m84-ytp-backup-list.txt`.
 - **Next:** gate 3, the owner's approval naming `2026_12_22_800300_learning_review`.
+
+### D-237 — 800300 applied to `ytp` (2026-12-16)
+**Date:** 2026-12-16 · **Status:** Gate 3 done after the owner wrote "apply 2026_12_22_800300_learning_review to
+ytp". Backup: D-236.
+- **Before applying:** `current_database()` was `ytp`, no DB_URL, and 800300 was the only pending migration.
+- **Migration:** `2026_12_22_800300_learning_review` applied as batch 43 in 274 ms, run by its path. No migrations
+  are pending.
+  - `learning_version_authors`, `learning_reviews` and `learning_version_events` exist, with the index
+    `learning_course_versions_one_published`.
+  - The triggers `learning_versions_state_guard`, `learning_modules_frozen_guard`, `learning_lessons_frozen_guard`,
+    `learning_items_frozen_guard`, `learning_reviews_conflict_guard` and `learning_version_events_guard` exist.
+  - Documents are unchanged (evidence 2, organisation_evidence 2, organisation_logo 2); users 5. No seeder needed.
+- **Afterwards:** the dev web container was restarted. Partner Courses and Admin → Course reviews answer with the
+  sign-in redirect, and the authoring and review APIs answer 401 when signed out.
+- **Evidence:** `m84-ytp-premigrate.txt`, `m84-ytp-migrate.txt` and `m84-ytp-after.txt`.
+- M8.4 is complete. M8.5 needs its own plan and approval.
