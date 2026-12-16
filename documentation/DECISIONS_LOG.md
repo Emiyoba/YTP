@@ -6092,3 +6092,13 @@ of `ytp`, is done. This does not approve the backup or the migration.
   frozen version is affected. Users 5. No role or permission changes; no seeder needed.
 - **Evidence:** `m85-ytp-inspect-identity.txt`, `m85-ytp-pretend.txt` and `m85-ytp-inspect-data.txt`.
 - **Next:** gate 2, the owner's approval of the guarded backup; then gate 3, approval naming the file.
+
+### D-241 — `ytp` backed up before 800400 (2026-12-16)
+**Date:** 2026-12-16 · **Status:** Gate 2 done after the owner wrote "approve the ytp backup". Inspection: D-240.
+- **File:** `D:/Xampp/ytp-backups/ytp-before-m85-800400-20261216T171257Z.dump` (custom format, 950,147 bytes),
+  sha256 `0dd447307e0e8e3ab51ffb97ccf28f5c41b35187249bdfce762ca22beb96b249`, stored beside it and re-checked.
+- **Archive:** created 2026-12-16 17:12:58 UTC from `ytp`, 1,529 TOC entries; `pg_restore --list` reads it and
+  shows the data of `users`, `documents`, `migrations`, `learning_providers`, `learning_courses` and
+  `learning_reviews`.
+- **Evidence:** `m85-ytp-backup.txt` and `m85-ytp-backup-list.txt`.
+- **Next:** gate 3, the owner's approval naming `2026_12_23_800400_learning_catalogue`.
