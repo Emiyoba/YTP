@@ -429,9 +429,10 @@ class CourseAuthoringTest extends DocumentsTestCase
 
         // A course with a version beyond draft can't be deleted (M8.4 sends for review).
         $other = $this->course($this->trainer);
-        LearningCourseVersion::where('course_id', $other)->update(['status' => 'submitted']);
-        LearningCourseVersion::create(['course_id' => $other, 'version_no' => 2, 'status' => 'rejected', 'title' => 'Second try']);
-        LearningCourseVersion::where('course_id', $other)->where('version_no', 1)->update(['status' => 'draft']);
+        foreach (['submitted', 'in_review', 'rejected'] as $status) {
+            LearningCourseVersion::where('course_id', $other)->update(['status' => $status]);
+        }
+        LearningCourseVersion::create(['course_id' => $other, 'version_no' => 2, 'status' => 'draft', 'title' => 'Second try']);
         $this->actingAsFresh($this->trainer)->deleteJson($this->c($other))->assertStatus(409);
     }
 

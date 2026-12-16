@@ -255,6 +255,10 @@ class Providers
             'decided_at' => $staffDecision ? now() : $provider->decided_at,
         ])->save();
         $this->log($provider, $actor, $event, $from, $to, $reason);
+        if ($to === Provider::WITHDRAWN) {
+            // M8.4 (V12): submissions go back to draft and published versions are unpublished.
+            app(CourseReview::class)->providerWithdrawn($provider, $actor);
+        }
         $this->audit->record("learning.provider.{$event}", $actor, $provider, ['status' => $from], ['status' => $to], array_filter([
             'reason' => $reason, 'organisation_id' => $provider->organisation_id, 'kind' => $provider->isTrainer() ? 'trainer' : 'organisation',
         ]));

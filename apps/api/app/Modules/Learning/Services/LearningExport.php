@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Learning\Models\LearningCourse as Course;
 use App\Modules\Learning\Models\LearningCourseVersion as Version;
 use App\Modules\Learning\Models\LearningProvider as Provider;
+use App\Modules\Learning\Models\LearningReview as Review;
 
 /**
  * The learning part of a person's data download (X25; M8.3 §4.2): their trainer provider record and the courses
@@ -31,8 +32,15 @@ class LearningExport
                     'estimated_hours' => $v->estimated_hours === null ? null : (float) $v->estimated_hours,
                     'prerequisites' => $v->prerequisites, 'third_party_material' => $v->third_party_material,
                     'rights_confirmed_at' => $v->rights_confirmed_at?->toIso8601ZuluString(),
+                    // M8.4: review dates and the reviewers' messages, signed "YTP reviewer" (V8).
+                    'submitted_at' => $v->submitted_at?->toIso8601ZuluString(), 'published_at' => $v->published_at?->toIso8601ZuluString(),
+                    'review_messages' => Review::where('version_id', $v->id)->whereNotNull('message')->orderBy('decided_at')->get()
+                        ->map(fn (Review $r) => ['decision' => $r->decision, 'from' => 'YTP reviewer', 'message' => $r->message, 'at' => $r->decided_at?->toIso8601ZuluString()])->all(),
                 ])->all(),
             ])->all(),
+            // M8.4: decisions this person made as a Learning Reviewer.
+            'reviews_made' => Review::with('version')->where('reviewer_id', $user->id)->whereNotNull('decided_at')->orderBy('decided_at')->get()
+                ->map(fn (Review $r) => ['course_version_id' => $r->version_id, 'decision' => $r->decision, 'message' => $r->message, 'at' => $r->decided_at?->toIso8601ZuluString()])->all(),
         ];
     }
 }

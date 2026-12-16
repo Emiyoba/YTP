@@ -13,6 +13,7 @@ use App\Modules\Learning\Models\LearningVideoHost as VideoHost;
 use App\Modules\Learning\Services\CourseAuthors;
 use App\Modules\Learning\Services\CourseFiles;
 use App\Modules\Learning\Services\CourseInstructors;
+use App\Modules\Learning\Services\CourseReview;
 use App\Modules\Learning\Services\Courses;
 use App\Modules\Learning\Services\CourseStructure;
 use App\Modules\Talent\Http\Requests\SaveTalentProfileRequest;
@@ -34,6 +35,7 @@ class CourseAuthoringController extends Controller
         private readonly CourseStructure $structure,
         private readonly CourseFiles $files,
         private readonly CourseInstructors $instructors,
+        private readonly CourseReview $review,
     ) {}
 
     /** My courses: as a trainer, and for each organisation where I write or read; plus where I'm an instructor. */
@@ -43,7 +45,7 @@ class CourseAuthoringController extends Controller
         $providers = $this->authors->providersFor($user);
         $ids = Course::whereIn('provider_id', $providers->pluck('provider.id'))->pluck('id')->merge($this->authors->instructorCourseIds($user))->unique();
         $courses = Course::with('provider')->whereIn('id', $ids)->get()
-            ->map(fn (Course $c) => CoursePresenter::summary($c, $c->openVersion(), (string) $this->authors->courseAccess($user, $c)))
+            ->map(fn (Course $c) => CoursePresenter::summary($c, $c->currentVersion(), (string) $this->authors->courseAccess($user, $c)))
             ->sortByDesc('updated_at')->values();
 
         return response()->json([
@@ -131,6 +133,62 @@ class CourseAuthoringController extends Controller
         $this->courses->delete($request->user(), $course);
 
         return response()->noContent();
+    }
+
+    /* Review (M8.4) -------------------------------------------------------------------------------------- */
+
+    /** V2: what still stops the open version being sent for review. */
+    public function readiness(Request $request, string $course): JsonResponse
+    {
+        $version = $this->authors->readable($request->user(), $course)->currentVersion();
+        $editable = $version !== null && in_array($version->status, Version::EDITABLE, true);
+
+        return response()->json(['data' => $editable ? $this->review->readiness($version) : []]);
+    }
+
+    public function submit(Request $request, string $course): JsonResponse
+    {
+        $this->authors->readable($request->user(), $course); // 404 before any validation for people who can't see it
+        $data = $request->validate(['revision' => ['required', 'integer', 'min:1']]);
+        $this->review->submit($request->user(), $course, (int) $data['revision']);
+
+        return $this->full($request, $this->authors->readable($request->user(), $course));
+    }
+
+    public function withdraw(Request $request, string $course): JsonResponse
+    {
+        $this->review->withdraw($request->user(), $course);
+
+        return $this->full($request, $this->authors->readable($request->user(), $course));
+    }
+
+    public function startVersion(Request $request, string $course): JsonResponse
+    {
+        $this->review->startNewVersion($request->user(), $course);
+
+        return $this->full($request, $this->authors->readable($request->user(), $course), 201);
+    }
+
+    public function unpublish(Request $request, string $course): JsonResponse
+    {
+        $this->review->unpublish($request->user(), $course);
+
+        return $this->full($request, $this->authors->readable($request->user(), $course));
+    }
+
+    public function republish(Request $request, string $course): JsonResponse
+    {
+        $this->review->republish($request->user(), $course);
+
+        return $this->full($request, $this->authors->readable($request->user(), $course));
+    }
+
+    /** The course's history for authors and instructors: steps and the reviewers' messages, signed "YTP reviewer" (V8). */
+    public function history(Request $request, string $course): JsonResponse
+    {
+        $model = $this->authors->readable($request->user(), $course);
+
+        return response()->json(['data' => CoursePresenter::history($model, false)]);
     }
 
     /* Structure ------------------------------------------------------------------------------------------ */
@@ -249,7 +307,7 @@ class CourseAuthoringController extends Controller
         $model = $this->authors->readable($request->user(), $course);
         $doc = Document::find($document);
         abort_if($doc === null || ! $this->files->mayRead($request->user(), $doc, $this->authors), 404);
-        $version = $model->openVersion();
+        $version = $model->currentVersion();
         $inline = Item::where('document_id', $doc->id)->value('file_mode') !== 'download' || $version?->image_document_id === $doc->id;
 
         return response()->json(['data' => $this->files->link($request->user(), $doc, $inline)]);

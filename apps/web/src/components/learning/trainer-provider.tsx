@@ -42,8 +42,7 @@ export function TrainerProvider({ initial }: { initial: LearningProvider | null 
           <h2 className="text-lg font-semibold text-brand-navy">Your provider record</h2>
         </CardTitle>
         <CardDescription>
-          As a Training Partner you can offer courses in the YTP Learning Centre. Every course is reviewed by YTP before it is published. Creating courses comes in a
-          later update.
+          As a Training Partner you can offer courses in the YTP Learning Centre. Every course is reviewed by YTP before it is published. Write them under Courses.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">

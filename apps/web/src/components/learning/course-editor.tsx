@@ -6,17 +6,18 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { FormMessage } from "@/components/forms/form-parts";
 import { useCourseAction } from "@/components/learning/course-action";
 import { CoursePreview } from "@/components/learning/course-preview";
+import { CourseReviewPanel, StatusNotice } from "@/components/learning/course-review";
 import { CourseStructure } from "@/components/learning/course-structure";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { TabLinks } from "@/components/ui/tab-links";
 import { api } from "@/lib/api-client";
-import { API_COURSES, ISSUES_LABEL, LEVEL_LABEL, SCAN_LABEL, type AuthoringOptions, type Course } from "@/lib/courses";
+import { API_COURSES, ISSUES_LABEL, LEVEL_LABEL, SCAN_LABEL, STATUS_LABEL, type AuthoringOptions, type Course, type HistoryEntry } from "@/lib/courses";
 import { precheck } from "@/lib/documents";
 import { uploadFile } from "@/lib/upload";
 
-export type EditorTab = "page" | "structure" | "instructors" | "rights" | "preview";
+export type EditorTab = "page" | "structure" | "instructors" | "rights" | "preview" | "review";
 
 const input = "h-11 w-full rounded-md border bg-background px-3 text-sm";
 const area = "w-full rounded-md border bg-background px-3 py-2 text-sm";
@@ -25,7 +26,19 @@ const area = "w-full rounded-md border bg-background px-3 py-2 text-sm";
  * The course editor (M8.3 §4.4): one shared component for trainers and organisations. Each tab has its own
  * address, so the server page gives the first data (D-166); every save returns the whole course.
  */
-export function CourseEditor({ initial, options, tab, base }: { initial: Course; options: AuthoringOptions; tab: EditorTab; base: string }) {
+export function CourseEditor({
+  initial,
+  options,
+  tab,
+  base,
+  history = [],
+}: {
+  initial: Course;
+  options: AuthoringOptions;
+  tab: EditorTab;
+  base: string;
+  history?: HistoryEntry[];
+}) {
   const [course, setCourse] = useState(initial);
   const href = (t: EditorTab) => `${base}/${course.id}${t === "page" ? "" : `?tab=${t}`}`;
   const tabs: { id: EditorTab; label: string }[] = [
@@ -34,24 +47,27 @@ export function CourseEditor({ initial, options, tab, base }: { initial: Course;
     ...(course.is_organisation ? [{ id: "instructors" as const, label: "Instructors" }] : []),
     { id: "rights", label: "Rights" },
     { id: "preview", label: "Preview" },
+    { id: "review", label: "Review" },
   ];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Badge variant="secondary">Draft</Badge>
+        <Badge variant="secondary">{STATUS_LABEL[course.version.status] ?? course.version.status}</Badge>
         <span className="text-muted-foreground">
           Version {course.version.version_no} · {course.provider.public_name}
+          {course.published && course.published.version_no !== course.version.version_no && ` · version ${course.published.version_no} is ${course.published.status === "published" ? "published" : "not published"}`}
         </span>
       </div>
-      {course.read_only_reason && <FormMessage tone="info">{course.read_only_reason}</FormMessage>}
+      {course.read_only_reason ? <FormMessage tone="info">{course.read_only_reason}</FormMessage> : tab !== "review" && <StatusNotice course={course} href={href("review")} />}
       <TabLinks label="Parts of this course" tabs={tabs.map((t) => ({ href: href(t.id), label: t.label, current: t.id === tab }))} />
       {tab === "page" && <CoursePageForm course={course} options={options} onChange={setCourse} />}
       {tab === "structure" && <CourseStructure course={course} options={options} onChange={setCourse} />}
       {tab === "instructors" && course.is_organisation && <CourseInstructors course={course} onChange={setCourse} />}
       {tab === "rights" && <CourseRights course={course} onChange={setCourse} />}
       {tab === "preview" && <CoursePreview course={course} />}
-      {tab === "page" && course.access === "write" && <DeleteCourse course={course} base={base} />}
+      {tab === "review" && <CourseReviewPanel course={course} history={history} onChange={setCourse} />}
+      {tab === "page" && course.can.delete && <DeleteCourse course={course} base={base} />}
     </div>
   );
 }
@@ -79,7 +95,7 @@ function CoursePageForm({ course, options, onChange }: { course: Course; options
   const v = course.version;
   const action = useCourseAction();
   const [language, setLanguage] = useState(v.language);
-  const readOnly = course.access !== "write";
+  const readOnly = !course.editable;
   const categories = options.categories.some((c) => c.id === v.category_id) || !v.category_id ? options.categories : [{ id: v.category_id, name: v.category ?? "" }, ...options.categories];
 
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -222,7 +238,7 @@ function CourseImage({ course, onChange }: { course: Course; onChange: (c: Cours
       </h2>
       <p className="text-sm text-muted-foreground">{image ? `${image.name ?? "Image"}: ${SCAN_LABEL[image.scan_status]}.` : "No image. Learners see a plain placeholder."}</p>
       {action.message && <FormMessage tone={action.message.tone}>{action.message.text}</FormMessage>}
-      {course.access === "write" && (
+      {course.editable && (
         <div className="flex flex-wrap items-end gap-3">
           <form aria-label="Upload a course image" onSubmit={submit} className="flex flex-wrap items-end gap-3" noValidate>
             <div className="space-y-1.5">
@@ -279,7 +295,7 @@ function CourseRights({ course, onChange }: { course: Course; onChange: (c: Cour
         Wording waiting for legal advice. YTP asks for this declaration before a course can be sent for review.
       </p>
       {action.message && <FormMessage tone={action.message.tone}>{action.message.text}</FormMessage>}
-      <fieldset disabled={course.access !== "write" || action.pending} className="space-y-4">
+      <fieldset disabled={!course.editable || action.pending} className="space-y-4">
         <label className="flex min-h-11 items-start gap-2 text-sm">
           <input type="checkbox" name="confirmed" defaultChecked={r.confirmed} className="mt-0.5 size-5 shrink-0" />
           <span>I confirm that this course&apos;s material is ours, or that we have permission to use it on YTP.</span>
@@ -293,7 +309,7 @@ function CourseRights({ course, onChange }: { course: Course; onChange: (c: Cour
         </div>
       </fieldset>
       {r.confirmed && r.confirmed_at && <p className="text-sm">Confirmed on {new Date(r.confirmed_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.</p>}
-      {course.access === "write" && (
+      {course.editable && (
         <Button type="submit" className="min-h-11" disabled={action.pending}>
           {action.pending ? "Saving…" : "Save the declaration"}
         </Button>

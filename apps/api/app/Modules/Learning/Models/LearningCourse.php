@@ -47,7 +47,27 @@ class LearningCourse extends Model
         return $this->hasMany(LearningCourseInstructor::class, 'course_id');
     }
 
-    /** The open (undecided) version: in M8.3, the draft. */
+    /** The version the editor shows (M8.4): the open one, otherwise the latest. */
+    public function currentVersion(): ?LearningCourseVersion
+    {
+        return $this->openVersion() ?? LearningCourseVersion::where('course_id', $this->id)->orderByDesc('version_no')->first();
+    }
+
+    /** The version learners get (M8.5 onwards): the published one, if any. */
+    public function publishedVersion(): ?LearningCourseVersion
+    {
+        return LearningCourseVersion::where('course_id', $this->id)->where('status', LearningCourseVersion::PUBLISHED)->first();
+    }
+
+    /** The latest version that was published and is now unpublished or still published (V11). */
+    public function lastPublishedVersion(): ?LearningCourseVersion
+    {
+        return LearningCourseVersion::where('course_id', $this->id)
+            ->whereIn('status', [LearningCourseVersion::PUBLISHED, LearningCourseVersion::UNPUBLISHED, LearningCourseVersion::SUPERSEDED])
+            ->orderByDesc('version_no')->first();
+    }
+
+    /** The open (undecided) version. */
     public function openVersion(): ?LearningCourseVersion
     {
         return LearningCourseVersion::where('course_id', $this->id)->whereIn('status', LearningCourseVersion::OPEN)->first();

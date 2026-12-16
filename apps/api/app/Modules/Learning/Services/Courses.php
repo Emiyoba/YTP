@@ -35,7 +35,9 @@ class Courses
 
         return DB::transaction(function () use ($user, $provider, $title) {
             $course = Course::create(['provider_id' => $provider->id, 'slug' => $this->slug($title), 'status' => Course::ACTIVE, 'created_by' => $user->id]);
-            Version::create(['course_id' => $course->id, 'version_no' => 1, 'status' => Version::DRAFT, 'title' => $title, 'created_by' => $user->id]);
+            $version = Version::create(['course_id' => $course->id, 'version_no' => 1, 'status' => Version::DRAFT, 'title' => $title, 'created_by' => $user->id]);
+            VersionLog::author($version->id, $user->id);
+            VersionLog::event($version, 'created', null, Version::DRAFT, $user);
             $this->audit->record('learning.course.created', $user, $course, metadata: ['course_id' => $course->id, 'provider_id' => $provider->id]);
 
             return $course;
@@ -66,6 +68,7 @@ class Courses
             $version->fill($fields);
             $version->revision++;
             $version->save();
+            VersionLog::author($version->id, $user->id);
             $this->audit->record('learning.course.updated', $user, $course, metadata: ['course_id' => $course->id, 'fields' => array_values($changed)]);
 
             return $version;
@@ -86,6 +89,7 @@ class Courses
             ]);
             $version->revision++;
             $version->save();
+            VersionLog::author($version->id, $user->id);
             $this->audit->record('learning.course.rights', $user, $course, metadata: ['course_id' => $course->id, 'confirmed' => $confirmed]);
 
             return $version;
@@ -108,6 +112,7 @@ class Courses
             }
             $version->image_document_id = $documentId;
             $version->save();
+            VersionLog::author($version->id, $user->id);
             if ($old !== null && $old !== $documentId) {
                 $this->files->releaseIfUnused($user, $old);
             }
@@ -123,7 +128,7 @@ class Courses
         $course = $this->authors->writable($user, $courseId);
         DB::transaction(function () use ($user, $course) {
             Course::whereKey($course->id)->lockForUpdate()->first();
-            abort_if(Version::where('course_id', $course->id)->where('status', '<>', Version::DRAFT)->exists(), 409,
+            abort_if(Version::where('course_id', $course->id)->where(fn ($q) => $q->where('status', '<>', Version::DRAFT)->orWhereNotNull('submitted_at'))->exists(), 409,
                 'This course has been sent for review, so it can only be withdrawn, not deleted.');
             $versionIds = Version::where('course_id', $course->id)->pluck('id');
             $docs = Item::whereIn('lesson_id', DB::table('learning_lessons')->whereIn('module_id', DB::table('learning_modules')->whereIn('version_id', $versionIds)->select('id'))->select('id'))
@@ -137,12 +142,15 @@ class Courses
         });
     }
 
-    /** The open version, locked; 409 if `$revision` is stale (C7) or the version is no longer a draft. */
+    /**
+     * The open version, locked, if authors may change it (a draft, or changes asked for: V4); 409 with the reason
+     * otherwise, or if `$revision` is stale (C7).
+     */
     public function lockedDraft(Course $course, ?int $revision): Version
     {
         $version = Version::where('course_id', $course->id)->whereIn('status', Version::OPEN)->lockForUpdate()->first();
-        abort_if($version === null, 404);
-        abort_unless($version->status === Version::DRAFT, 409, 'This version has been sent for review and can\'t be changed.');
+        abort_if($version === null, 409, 'This version is closed. Choose "Make changes" to start a new version.');
+        abort_unless(in_array($version->status, Version::EDITABLE, true), 409, 'This version is with YTP for review. Withdraw it from review to make changes.');
         abort_if($revision !== null && $revision !== $version->revision, 409, 'Someone else changed this course. Reload to see their changes.');
 
         return $version;

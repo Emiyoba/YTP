@@ -17,7 +17,7 @@ class LearningModule extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['version_id', 'position', 'title', 'summary'];
+    protected $fillable = ['version_id', 'position', 'title', 'summary', 'copied_from_id'];
 
     /** @return HasMany<LearningLesson, $this> */
     public function lessons(): HasMany

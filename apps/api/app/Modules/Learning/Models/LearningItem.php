@@ -34,7 +34,7 @@ class LearningItem extends Model
 
     public const KINDS = ['text', 'file', 'video', 'link'];
 
-    protected $fillable = ['lesson_id', 'position', 'kind', 'title', 'required', 'body', 'document_id', 'file_mode', 'url', 'source_url', 'video_host_id', 'summary'];
+    protected $fillable = ['lesson_id', 'position', 'kind', 'title', 'required', 'body', 'document_id', 'file_mode', 'url', 'source_url', 'video_host_id', 'summary', 'copied_from_id'];
 
     protected function casts(): array
     {

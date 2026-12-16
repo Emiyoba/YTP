@@ -2,6 +2,7 @@
 
 use App\Modules\Learning\Http\Controllers\AdminCategoryController as Categories;
 use App\Modules\Learning\Http\Controllers\AdminProviderController as AdminProviders;
+use App\Modules\Learning\Http\Controllers\AdminReviewController as AdminReviews;
 use App\Modules\Learning\Http\Controllers\AdminVideoHostController as VideoHosts;
 use App\Modules\Learning\Http\Controllers\CourseAuthoringController as Authoring;
 use App\Modules\Learning\Http\Controllers\OrganisationLearningController as OrgLearning;
@@ -53,6 +54,24 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
             Route::put('video-hosts/{host}', [VideoHosts::class, 'update'])->whereUuid('host')->name('video-hosts.update');
         });
 
+    // M8.4 (D-233): course reviews, for Learning Reviewers only (Z2). Moves also check the conflict rule (V6).
+    Route::prefix('admin/learning/reviews')->name('api.v1.admin.learning.reviews.')
+        ->middleware(['can:workspace.admin.access', 'can:learning.review'])->group(function () {
+            Route::get('/', [AdminReviews::class, 'index'])->name('index');
+            Route::prefix('{version}')->whereUuid('version')->group(function () {
+                Route::get('/', [AdminReviews::class, 'show'])->name('show');
+                Route::post('files/{document}/link', [AdminReviews::class, 'fileLink'])->whereUuid('document')->name('files.link');
+                Route::middleware('throttle:learning-writes')->group(function () {
+                    Route::post('claim', [AdminReviews::class, 'claim'])->name('claim');
+                    Route::post('release', [AdminReviews::class, 'release'])->name('release');
+                    Route::post('take-over', [AdminReviews::class, 'takeOver'])->name('take-over');
+                    Route::post('approve', [AdminReviews::class, 'approve'])->name('approve');
+                    Route::post('request-changes', [AdminReviews::class, 'requestChanges'])->name('request-changes');
+                    Route::post('reject', [AdminReviews::class, 'reject'])->name('reject');
+                });
+            });
+        });
+
     /*
     | M8.3 course authoring (M8_3_PLAN §4.3, D-228). No route-level permission: authors are trainers and members
     | holding Learning manager, readers are owners and assigned instructors (CourseAuthors); everyone else 404.
@@ -63,6 +82,9 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
         Route::prefix('courses/{course}')->whereUuid('course')->name('courses.')->group(function () {
             Route::get('/', [Authoring::class, 'show'])->name('show');
             Route::get('preview', [Authoring::class, 'preview'])->name('preview');
+            // M8.4: readiness and history.
+            Route::get('readiness', [Authoring::class, 'readiness'])->name('readiness');
+            Route::get('history', [Authoring::class, 'history'])->name('history');
             Route::post('files/{document}/link', [Authoring::class, 'fileLink'])->whereUuid('document')->name('files.link');
         });
         Route::middleware('throttle:learning-writes')->group(function () {
@@ -85,6 +107,12 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
                 Route::put('image', [Authoring::class, 'image'])->name('image');
                 Route::put('instructors', [Authoring::class, 'setInstructors'])->name('instructors.set');
                 Route::put('instructors/me', [Authoring::class, 'showMyName'])->name('instructors.me');
+                // M8.4 (D-233): review and publishing.
+                Route::post('submit', [Authoring::class, 'submit'])->name('submit');
+                Route::post('withdraw', [Authoring::class, 'withdraw'])->name('withdraw');
+                Route::post('versions', [Authoring::class, 'startVersion'])->name('versions.store');
+                Route::post('unpublish', [Authoring::class, 'unpublish'])->name('unpublish');
+                Route::post('republish', [Authoring::class, 'republish'])->name('republish');
             });
         });
     });

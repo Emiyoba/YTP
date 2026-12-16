@@ -75,7 +75,7 @@ function ProviderSection({ state, base, onChange }: { state: OrgLearningState; b
         </CardTitle>
         <CardDescription>
           Verified organisations can offer free courses in the YTP Learning Centre. YTP approves the organisation first, and reviews every course before it is
-          published. Creating courses comes in a later update.
+          published. Once approved, the courses are written under &ldquo;Open the organisation&apos;s courses&rdquo;.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">

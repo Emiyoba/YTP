@@ -202,6 +202,7 @@ class CourseStructure
             $version = $this->courses->lockedDraft($course, null);
             $result = $step($course, $version);
             $version->touch();
+            VersionLog::author($version->id, $user->id);
             $this->audit->record('learning.structure.changed', $user, $course, metadata: [
                 'course_id' => $course->id, 'change' => $what, 'id' => $result instanceof Model ? $result->getKey() : null,
             ]);

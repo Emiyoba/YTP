@@ -7,9 +7,11 @@ use App\Modules\Documents\Models\Document;
 use App\Modules\Learning\Models\LearningCourse as Course;
 use App\Modules\Learning\Models\LearningCourseVersion as Version;
 use App\Modules\Learning\Models\LearningItem as Item;
+use App\Modules\Learning\Models\LearningVersionEvent as Event;
 use App\Modules\Learning\Models\LearningVideoHost as VideoHost;
 use App\Modules\Learning\Services\CourseAuthors;
 use App\Modules\Learning\Services\CourseInstructors;
+use App\Modules\Learning\Services\CourseReview;
 
 /** JSON shapes for course authoring (M8.3). Never another person's email. */
 class CoursePresenter
@@ -22,6 +24,7 @@ class CoursePresenter
             'title' => $version?->title, 'version_status' => $version?->status,
             'provider' => self::provider($course),
             'modules' => $version === null ? 0 : $version->modules()->count(),
+            'published_version_no' => $course->publishedVersion()?->version_no,
             'updated_at' => ($version?->updated_at ?? $course->updated_at)->toIso8601ZuluString(),
         ];
     }
@@ -29,17 +32,50 @@ class CoursePresenter
     /** @return array<string, mixed> */
     public static function full(User $user, Course $course, CourseAuthors $authors): array
     {
-        $version = $course->openVersion();
+        $version = $course->currentVersion();
         abort_if($version === null, 404);
-        $version->load(['category', 'image', 'modules.lessons.items.document', 'modules.lessons.items.videoHost']);
         $access = (string) $authors->courseAccess($user, $course);
         $isOrg = $course->provider->organisation_id !== null;
+
+        $write = $access === CourseAuthors::WRITE;
+        $open = in_array($version->status, Version::OPEN, true);
+        $last = $course->lastPublishedVersion();
 
         return [
             ...self::summary($course, $version, $access),
             'read_only_reason' => $authors->readOnlyReason($user, $course),
+            // M8.4: what the editor may do with this version.
+            'editable' => $write && in_array($version->status, Version::EDITABLE, true),
+            'readiness' => in_array($version->status, Version::EDITABLE, true) ? app(CourseReview::class)->readiness($version) : [],
+            'can' => [
+                'submit' => $write && in_array($version->status, Version::EDITABLE, true),
+                'withdraw' => $write && in_array($version->status, Version::WITH_YTP, true),
+                'start_version' => $write && ! $open && Version::where('course_id', $course->id)->whereIn('status', [Version::PUBLISHED, Version::UNPUBLISHED, Version::REJECTED])->exists(),
+                'unpublish' => $write && $last?->status === Version::PUBLISHED,
+                'republish' => $write && $last?->status === Version::UNPUBLISHED,
+                'delete' => $write && ! Version::where('course_id', $course->id)->where(fn ($q) => $q->where('status', '<>', Version::DRAFT)->orWhereNotNull('submitted_at'))->exists(),
+            ],
+            'published' => $last === null ? null : ['version_no' => $last->version_no, 'status' => $last->status, 'published_at' => $last->published_at?->toIso8601ZuluString()],
+            ...self::content($version),
+            'instructors' => $isOrg ? app(CourseInstructors::class)->candidates($user, $course) : [],
+            'is_organisation' => $isOrg,
+        ];
+    }
+
+    /**
+     * One version's page fields and structure (M8.3; shared with the staff review page in M8.4).
+     *
+     * @return array{version: array<string, mixed>, modules: list<array<string, mixed>>}
+     */
+    public static function content(Version $version): array
+    {
+        $version->loadMissing(['category', 'image', 'modules.lessons.items.document', 'modules.lessons.items.videoHost']);
+
+        return [
             'version' => [
                 'id' => $version->id, 'version_no' => $version->version_no, 'status' => $version->status, 'revision' => $version->revision,
+                'submitted_at' => $version->submitted_at?->toIso8601ZuluString(), 'decided_at' => $version->decided_at?->toIso8601ZuluString(),
+                'published_at' => $version->published_at?->toIso8601ZuluString(),
                 'title' => $version->title, 'summary' => $version->summary, 'objectives' => $version->objectives ?? [],
                 'category_id' => $version->category_id, 'category' => $version->category?->name,
                 'level' => $version->level, 'language' => $version->language, 'language_other' => $version->language_other,
@@ -59,9 +95,32 @@ class CoursePresenter
                     'items' => $l->items->map(fn (Item $i) => self::item($i))->all(),
                 ])->all(),
             ])->all(),
-            'instructors' => $isOrg ? app(CourseInstructors::class)->candidates($user, $course) : [],
-            'is_organisation' => $isOrg,
         ];
+    }
+
+    /**
+     * A course's history (M8.4): every version step, newest first, with the reviewers' messages. Authors see
+     * "YTP reviewer" (V8); staff (`$staff`) see names.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function history(Course $course, bool $staff): array
+    {
+        $versions = Version::where('course_id', $course->id)->pluck('version_no', 'id');
+        $staffEvents = ['claimed', 'released', 'taken_over'];
+
+        return Event::with(['actor', 'review'])->whereIn('version_id', $versions->keys())->orderByDesc('created_at')->orderByDesc('id')->get()
+            ->filter(fn (Event $e) => $staff || ! in_array($e->event, $staffEvents, true))
+            ->map(function (Event $e) use ($versions, $staff) {
+                $byReviewer = in_array($e->event, ['claimed', 'released', 'taken_over', 'approved', 'changes_requested', 'rejected', 'published', 'superseded'], true) && $e->reason === null;
+
+                return [
+                    'id' => $e->id, 'version_no' => $versions[$e->version_id], 'event' => $e->event, 'from' => $e->from_status, 'to' => $e->to_status,
+                    'at' => $e->created_at->toIso8601ZuluString(), 'reason' => $e->reason,
+                    'by' => $byReviewer && ! $staff ? 'YTP reviewer' : ($e->actor?->full_name ?? ($e->actor_id === null ? 'YTP' : 'Deleted account')),
+                    'message' => $e->review?->message,
+                ];
+            })->values()->all();
     }
 
     /** @return array<string, mixed> */

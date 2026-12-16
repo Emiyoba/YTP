@@ -94,13 +94,14 @@ describe("staff provider decisions (M8.2)", () => {
     expect(screen.getByRole("textbox", { name: /Reason, if you refuse/ })).toBeInTheDocument();
   });
 
-  it("the Learning group appears only for staff who manage providers", () => {
+  it("the Learning tools follow the staff member's permissions (M8.2, M8.4)", () => {
     const user = (permissions: string[]) =>
       ({
         id: "s1", first_name: "Ada", last_name: "Staff", full_name: "Ada Staff", email: "ada@example.org", email_verified: true, status: "active",
         roles: [], permissions, workspaces: [{ slug: "admin", name: "Administration" }], active_workspace: "admin",
       }) satisfies SessionUser;
     expect(adminTools(user(["learning.providers.manage"])).map((t) => t.title)).toEqual(["Learning providers", "Course categories", "Video hosts"]);
-    expect(adminTools(user(["learning.review", "learning.monitor"]))).toEqual([]);
+    expect(adminTools(user(["learning.review"])).map((t) => t.title)).toEqual(["Course reviews"]);
+    expect(adminTools(user(["learning.monitor"]))).toEqual([]);
   });
 });

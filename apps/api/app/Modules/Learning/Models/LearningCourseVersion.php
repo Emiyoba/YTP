@@ -32,6 +32,10 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $rights_confirmed_at
  * @property ?string $third_party_material
  * @property int $revision
+ * @property ?Carbon $submitted_at
+ * @property ?Carbon $decided_at
+ * @property ?Carbon $published_at
+ * @property ?string $based_on_version_id
  * @property ?string $created_by
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -44,6 +48,28 @@ class LearningCourseVersion extends Model
     use HasUuids;
 
     public const DRAFT = 'draft';
+
+    public const SUBMITTED = 'submitted';
+
+    public const IN_REVIEW = 'in_review';
+
+    public const CHANGES_REQUESTED = 'changes_requested';
+
+    public const REJECTED = 'rejected';
+
+    public const APPROVED = 'approved';
+
+    public const PUBLISHED = 'published';
+
+    public const SUPERSEDED = 'superseded';
+
+    public const UNPUBLISHED = 'unpublished';
+
+    /** Versions authors may change (M8.4, V4). */
+    public const EDITABLE = ['draft', 'changes_requested'];
+
+    /** Versions waiting for, or with, a reviewer. */
+    public const WITH_YTP = ['submitted', 'in_review'];
 
     /** Versions not yet decided; at most one per course (partial unique index). */
     public const OPEN = ['draft', 'submitted', 'in_review', 'changes_requested'];
@@ -65,11 +91,12 @@ class LearningCourseVersion extends Model
         'course_id', 'version_no', 'status', 'title', 'summary', 'objectives', 'category_id', 'level', 'language',
         'language_other', 'estimated_hours', 'prerequisites', 'issues', 'access', 'image_document_id',
         'rights_confirmed_by', 'rights_confirmed_at', 'third_party_material', 'revision', 'created_by',
+        'submitted_at', 'decided_at', 'published_at', 'based_on_version_id',
     ];
 
     protected function casts(): array
     {
-        return ['objectives' => 'array', 'rights_confirmed_at' => 'datetime', 'revision' => 'integer', 'version_no' => 'integer'];
+        return ['objectives' => 'array', 'rights_confirmed_at' => 'datetime', 'submitted_at' => 'datetime', 'decided_at' => 'datetime', 'published_at' => 'datetime', 'revision' => 'integer', 'version_no' => 'integer'];
     }
 
     /** @return BelongsTo<LearningCourse, $this> */

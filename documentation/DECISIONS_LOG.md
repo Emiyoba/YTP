@@ -5960,3 +5960,31 @@ ytp". Backup: D-231.
   publish again without review; suspension pauses, withdrawal returns and unpublishes; authors told, reviewers not
   emailed; a "What changed" summary.
 - Build, test, then ask for acceptance. `800300` reaches `ytp` only through the D-085 gates. M8.5 is not approved.
+
+### D-234 — M8.4 built and tested, awaiting acceptance (2026-12-16)
+**Date:** 2026-12-16 · **Status:** Built to `M8_4_PLAN.md` (D-233), tested, not committed to `ytp`.
+- **Built:** submission with a readiness list; Learning Reviewer queue, claim, give back and take over; approve with
+  the [Legal] checklist, ask for changes, reject; approval publishes and supersedes the previous published version;
+  versions frozen once sent; "Make changes" copies the published version; unpublish and publish again; suspension
+  pauses review, withdrawal returns and unpublishes; authors emailed (organisations also in-app); "What changed";
+  history signed "YTP reviewer" for authors; data download includes review messages.
+- **Migration:** `2026_12_22_800300_learning_review` (not on `ytp`). Database guards: inserts are drafts, only allowed
+  status moves, frozen versions and parts, one published version, one open review per version, no reviewing one's
+  own course (trainer, organisation member or author of any version), append-only events.
+- **Small departures from the plan (no decision changed):**
+  - `copied_from_id` on modules, lessons and items, so "What changed" can tell moved and changed parts apart.
+  - `review_id` on version events, so history shows each reviewer message with its decision.
+  - The editor's new tab is called "Review"; the admin tool "Course reviews" sits before "Learning providers".
+  - Leftover M8.2 wording ("comes in a later update") on the organisation and trainer pages replaced.
+  - Unrelated: the M3.9 interview unit test used the fixed date 2026-12-15, which expired today; it now uses a date
+    two weeks ahead.
+- **Tests:**
+  - API full suite on `ytp_test`: 1,189 passed (18,970 assertions), identity and fingerprints unchanged
+    (`m84-full-api-full.txt`). New `CourseReviewTest` (10); `M8SecurityTest` now covers 62 learning routes.
+  - Web: lint and typecheck clean; 408 unit tests pass; production build passes.
+  - Browser (`ytp_e2e`): new `m8-4-review` 3 passed, with axe at 1,280 and 390 px, 44 px targets and no sideways
+    scrolling; G8 10, G1 22, G5 31 passed. The first runs found one real bug, fixed: the reviewer's confirmation
+    disappeared with the decision form. Evidence in `evidence/m84-after/` and `m84-e2e-*.txt`.
+- **Until `800300` is on `ytp`, these dev screens fail:** the partner course editor (all tabs) and course list, the
+  organisation and trainer course lists, and Admin → Course reviews.
+- **Next:** owner acceptance, then the D-085 gates for `800300`. M8.5 is not approved.

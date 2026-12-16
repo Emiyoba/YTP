@@ -178,14 +178,16 @@ describe("InterviewPanel and MyInterview (M3.9.3)", () => {
     render(<InterviewPanel base="/employer/x/applications/a1" status="shortlisted" interviews={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Propose an interview" }));
     const form = screen.getByRole("form", { name: "Interview proposal" });
-    fireEvent.change(within(form).getByLabelText("Date"), { target: { value: "2026-12-15" } });
+    // Two weeks ahead, inside the form's range (today to 180 days); a fixed date expired on 2026-12-16.
+    const day = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+    fireEvent.change(within(form).getByLabelText("Date"), { target: { value: day } });
     fireEvent.change(within(form).getByLabelText("Time (Lusaka)"), { target: { value: "10:30" } });
     fireEvent.click(within(form).getByLabelText("In person"));
     fireEvent.change(within(form).getByLabelText("Place"), { target: { value: "Plot 12, Kitwe" } });
     fireEvent.click(within(form).getByRole("button", { name: "Send the proposal" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith("/employer/x/applications/a1/interviews", {
-        date: "2026-12-15", time: "10:30", duration_minutes: 30, mode: "in_person", location: "Plot 12, Kitwe", video_link: null, note: null,
+        date: day, time: "10:30", duration_minutes: 30, mode: "in_person", location: "Plot 12, Kitwe", video_link: null, note: null,
       }),
     );
   });

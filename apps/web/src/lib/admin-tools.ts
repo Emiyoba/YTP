@@ -90,6 +90,13 @@ export function adminTools(user: SessionUser): AdminTool[] {
       icon: "video",
       group: "Mentorship",
     },
+    can("learning.review") && {
+      href: "/app/admin/learning/reviews",
+      title: "Course reviews",
+      description: "Review courses sent by providers: approve and publish, ask for changes, or reject.",
+      icon: "decisions",
+      group: "Learning",
+    },
     can("learning.providers.manage") && {
       href: "/app/admin/learning/providers",
       title: "Learning providers",

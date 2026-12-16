@@ -1,4 +1,4 @@
-/** M8.3 course authoring (M8_3_PLAN, D-228). Types, labels and small helpers; safe in client code. */
+/** M8.3 course authoring (M8_3_PLAN, D-228) and M8.4 review (M8_4_PLAN, D-233). Types, labels and small helpers; safe in client code. */
 
 import type { ProviderStatus } from "@/lib/learning";
 
@@ -17,6 +17,7 @@ export type CourseSummary = {
   version_status: string | null;
   provider: CourseProvider;
   modules: number;
+  published_version_no: number | null;
   updated_at: string;
 };
 
@@ -46,6 +47,9 @@ export type CourseVersion = {
   version_no: number;
   status: string;
   revision: number;
+  submitted_at: string | null;
+  decided_at: string | null;
+  published_at: string | null;
   title: string;
   summary: string | null;
   objectives: string[];
@@ -64,8 +68,16 @@ export type CourseVersion = {
 
 export type CourseInstructorRow = { member_id: string; name: string; assigned: boolean; show_name: boolean; is_me: boolean };
 
+export type Readiness = { key: string; message: string };
+
+export type CourseCan = { submit: boolean; withdraw: boolean; start_version: boolean; unpublish: boolean; republish: boolean; delete: boolean };
+
 export type Course = CourseSummary & {
   read_only_reason: string | null;
+  editable: boolean;
+  readiness: Readiness[];
+  can: CourseCan;
+  published: { version_no: number; status: string; published_at: string | null } | null;
   version: CourseVersion;
   modules: CourseModule[];
   instructors: CourseInstructorRow[];
@@ -121,4 +133,92 @@ export function moved<T>(list: T[], index: number, by: -1 | 1): T[] {
   const next = [...list];
   [next[index], next[to]] = [next[to], next[index]];
   return next;
+}
+
+/* M8.4 review ---------------------------------------------------------------------------------------- */
+
+export type VersionStatus = "draft" | "submitted" | "in_review" | "changes_requested" | "rejected" | "approved" | "published" | "superseded" | "unpublished";
+
+/** What authors read for each version status. */
+export const STATUS_LABEL: Record<string, string> = {
+  draft: "Draft",
+  submitted: "Waiting for YTP review",
+  in_review: "Being reviewed by YTP",
+  changes_requested: "Changes asked for",
+  rejected: "Not approved",
+  approved: "Approved",
+  published: "Published",
+  superseded: "Replaced by a newer version",
+  unpublished: "Not published",
+};
+
+export type HistoryEntry = { id: string; version_no: number; event: string; from: string | null; to: string | null; at: string; reason: string | null; by: string; message: string | null };
+
+export const EVENT_LABEL: Record<string, string> = {
+  created: "Course started",
+  version_started: "New version started",
+  submitted: "Sent for review",
+  withdrawn: "Taken back from review",
+  claimed: "Taken by a reviewer",
+  released: "Given back to the queue",
+  taken_over: "Taken over by another reviewer",
+  changes_requested: "Changes asked for",
+  rejected: "Not approved",
+  approved: "Approved",
+  published: "Published",
+  superseded: "Replaced by a newer version",
+  unpublished: "Unpublished",
+  republished: "Published again",
+  returned: "Returned to draft",
+};
+
+export const REASON_LABEL: Record<string, string> = { provider_withdrawn: "because the provider record was withdrawn" };
+
+export type ReviewQueueRow = {
+  id: string;
+  course_id: string;
+  title: string;
+  version_no: number;
+  status: VersionStatus;
+  is_new: boolean;
+  submitted_at: string | null;
+  decided_at: string | null;
+  provider: CourseProvider;
+  paused: boolean;
+  reviewer: string | null;
+  mine: boolean;
+  conflict: string | null;
+};
+
+export type ChecklistPoint = { key: string; label: string };
+
+export type VersionChanges = { base_version_no: number; fields: string[]; parts: { part: "module" | "lesson" | "item"; title: string; change: "added" | "removed" | "changed" | "moved" }[] };
+
+export type ReviewDetail = {
+  id: string;
+  course_id: string;
+  slug: string;
+  provider: CourseProvider & { about: string | null };
+  version: CourseVersion;
+  modules: CourseModule[];
+  rights_confirmed_by: string | null;
+  reviewer: string | null;
+  mine: boolean;
+  conflict: string | null;
+  paused: boolean;
+  changes: VersionChanges | null;
+  history: HistoryEntry[];
+  checklist: ChecklistPoint[];
+};
+
+export const API_REVIEWS = "/admin/learning/reviews";
+
+/** "12 December 2026". */
+export function longDate(iso: string | null): string {
+  return iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+}
+
+/** Whole days since `iso`, at least 0. */
+export function daysSince(iso: string | null, now = Date.now()): number {
+  return iso ? Math.max(0, Math.floor((now - new Date(iso).getTime()) / 86_400_000)) : 0;
 }

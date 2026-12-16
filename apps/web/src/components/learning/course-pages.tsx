@@ -6,9 +6,9 @@ import { FormMessage } from "@/components/forms/form-parts";
 import { CourseEditor, type EditorTab } from "@/components/learning/course-editor";
 import { CourseList } from "@/components/learning/course-list";
 import { adminGet } from "@/lib/auth/admin-data";
-import { API_COURSES, type AuthoringOptions, type AuthoringProvider, type Course, type CourseSummary } from "@/lib/courses";
+import { API_COURSES, type AuthoringOptions, type AuthoringProvider, type Course, type CourseSummary, type HistoryEntry } from "@/lib/courses";
 
-const TABS: EditorTab[] = ["page", "structure", "instructors", "rights", "preview"];
+const TABS: EditorTab[] = ["page", "structure", "instructors", "rights", "preview", "review"];
 
 function LoadError({ what }: { what: string }) {
   return (
@@ -44,7 +44,7 @@ export async function CourseListServer({ organisationId, base, backHref, backLab
         title="Courses"
         intro={
           <>
-            Write courses for the YTP Learning Centre. They stay drafts until YTP reviews them, which comes in a later update.{" "}
+            Write courses for the YTP Learning Centre. YTP reviews each course before it is published; learners find published courses when the Learning Centre opens.{" "}
             <Link href={backHref} className="text-primary underline underline-offset-2">
               {backLabel}
             </Link>
@@ -68,6 +68,7 @@ export async function CourseEditorServer({ courseId, tabParam, base, expectOrgan
   // Each course opens under its own provider's address only.
   if ((data.provider.organisation_id ?? null) !== expectOrganisation) notFound();
   const tab = TABS.includes(tabParam as EditorTab) && (tabParam !== "instructors" || data.is_organisation) ? (tabParam as EditorTab) : "page";
+  const history = tab === "review" ? await adminGet<{ data: HistoryEntry[] }>(`${API_COURSES}/${courseId}/history`) : null;
 
   return (
     <>
@@ -80,7 +81,7 @@ export async function CourseEditorServer({ courseId, tabParam, base, expectOrgan
         }
       />
       <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
-        <CourseEditor key={tab} initial={data} options={options.data.data} tab={tab} base={base} />
+        <CourseEditor key={tab} initial={data} options={options.data.data} tab={tab} base={base} history={history?.status === "ok" ? history.data.data : []} />
       </div>
     </>
   );

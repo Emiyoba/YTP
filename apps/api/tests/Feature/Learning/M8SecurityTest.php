@@ -64,6 +64,7 @@ class M8SecurityTest extends IdentityTestCase
         $this->ids += [
             'course' => $course->id, 'module' => $module->id, 'lesson' => $lesson->id, 'item' => $item->id,
             'document' => $document->id, 'host' => LearningVideoHost::value('id'),
+            'version' => LearningCourseVersion::where('course_id', $course->id)->value('id'),
         ];
     }
 
@@ -101,7 +102,7 @@ class M8SecurityTest extends IdentityTestCase
     public function test_every_m8_route_refuses_signed_out_callers(): void
     {
         $routes = $this->m8Routes();
-        $this->assertSame(46, $routes->count(), 'The matrix reads the M8 routes from the route table (M8.2 19, M8.3 27)');
+        $this->assertSame(62, $routes->count(), 'The matrix reads the M8 routes from the route table (M8.2 19, M8.3 27, M8.4 16)');
         foreach ($routes as $route) {
             $response = $this->hit(null, $route);
             $this->assertSame(401, $response->status(), $this->method($route).' '.$route->uri());
@@ -111,12 +112,16 @@ class M8SecurityTest extends IdentityTestCase
 
     public function test_outsiders_reach_nothing(): void
     {
-        // A learner, an employer from elsewhere and a course reviewer: none may use any M8.2 or M8.3 route.
+        // A learner, an employer from elsewhere and a course reviewer: none may use any M8.2 to M8.4 route. The
+        // reviewer sees the review queue, which holds nothing: this draft was never sent for review.
         foreach ([$this->user('youth'), $this->user('employer'), $this->user('learning_reviewer'), $this->user('mentor')] as $outsider) {
             foreach ($this->m8Routes() as $route) {
                 $response = $this->hit($outsider, $route);
                 $name = $outsider->roles->pluck('slug')->implode(',').' '.$this->method($route).' '.$route->uri();
-                if (in_array($route->uri(), self::OPEN_TO_ALL, true) && $this->method($route) === 'GET') {
+                if ($route->uri() === 'api/v1/admin/learning/reviews' && $outsider->hasPermission('learning.review')) {
+                    $response->assertOk();
+                    $this->assertSame([], $response->json('data'), $name);
+                } elseif (in_array($route->uri(), self::OPEN_TO_ALL, true) && $this->method($route) === 'GET') {
                     $response->assertOk();
                     if ($route->uri() === self::OPEN_TO_ALL[0]) {
                         $this->assertSame([], $response->json('data'), $name);

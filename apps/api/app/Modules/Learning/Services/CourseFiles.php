@@ -110,6 +110,10 @@ class CourseFiles
             ->join('learning_modules', 'learning_modules.id', '=', 'learning_lessons.module_id')
             ->pluck('learning_modules.version_id')
             ->merge(Version::where('image_document_id', $document->id)->pluck('id'));
+        // M8.4: reviewers read the files of any version sent for review.
+        if ($user->hasPermission('learning.review') && Version::whereIn('id', $versionIds)->whereNotNull('submitted_at')->exists()) {
+            return true;
+        }
         foreach (Course::with('provider.organisation')->whereIn('id', Version::whereIn('id', $versionIds)->select('course_id'))->get() as $course) {
             if ($authors->courseAccess($user, $course) !== null) {
                 return true;
@@ -117,6 +121,14 @@ class CourseFiles
         }
 
         return false;
+    }
+
+    /** Is this document one of the version's item files or its image? */
+    public function usedBy(Version $version, string $documentId): bool
+    {
+        return $version->image_document_id === $documentId || Item::where('document_id', $documentId)
+            ->whereIn('lesson_id', DB::table('learning_lessons')->whereIn('module_id', DB::table('learning_modules')->where('version_id', $version->id)->select('id'))->select('id'))
+            ->exists();
     }
 
     public function fileCount(string $versionId): int

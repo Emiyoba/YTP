@@ -1,7 +1,7 @@
 import { ExternalLinkIcon, FileTextIcon, PlayCircleIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { ITEM_KIND_LABEL, LEVEL_LABEL, SCAN_LABEL, type Course, type CourseItem } from "@/lib/courses";
+import { ITEM_KIND_LABEL, LEVEL_LABEL, SCAN_LABEL, type CourseItem, type CourseModule, type CourseProvider, type CourseVersion } from "@/lib/courses";
 
 const URL_PATTERN = /(https:\/\/[^\s<>"]+)/g;
 
@@ -93,14 +93,18 @@ export function ItemView({ item }: { item: CourseItem }) {
   );
 }
 
-/** The draft as learners will see it once published (M8.3 preview). */
-export function CoursePreview({ course }: { course: Course }) {
+const PREVIEW_NOTICE = "Preview: learners can't see this yet. Courses are published after YTP reviews them.";
+
+/** A version as learners will see it once published (M8.3 preview; also the M8.4 review page). */
+export function CoursePreview({ course, notice = PREVIEW_NOTICE }: { course: { provider: CourseProvider; version: CourseVersion; modules: CourseModule[] }; notice?: string | null }) {
   const v = course.version;
   return (
     <div className="space-y-6">
-      <p role="status" className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
-        Preview: learners can&apos;t see this yet. Courses are published after YTP reviews them.
-      </p>
+      {notice && (
+        <p role="status" className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
+          {notice}
+        </p>
+      )}
       <header className="space-y-2">
         <h2 className="text-2xl font-semibold break-words text-brand-navy">{v.title}</h2>
         <p className="text-sm text-muted-foreground">

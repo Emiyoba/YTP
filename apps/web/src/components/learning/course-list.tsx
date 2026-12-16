@@ -9,7 +9,7 @@ import { useCourseAction } from "@/components/learning/course-action";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api-client";
-import { API_COURSES, type AuthoringProvider, type Course, type CourseSummary } from "@/lib/courses";
+import { API_COURSES, STATUS_LABEL, type AuthoringProvider, type Course, type CourseSummary } from "@/lib/courses";
 
 /**
  * A provider's courses (M8.3 §4.4) and "Start a new course" for those who may write. First data comes from the
@@ -38,7 +38,7 @@ export function CourseList({ courses, provider, base, readOnlyReason }: { course
             <Label htmlFor="new-course-title">Course title</Label>
             <input id="new-course-title" name="new-course-title" maxLength={120} className="h-11 w-full rounded-md border bg-background px-3 text-sm" aria-describedby="new-course-hint" aria-invalid={action.errors.title ? true : undefined} />
             <p id="new-course-hint" className="text-xs text-muted-foreground">
-              5 to 120 characters. You can change it later. The course stays a draft until YTP reviews it.
+              5 to 120 characters. You can change it later. YTP reviews every course before it is published.
             </p>
             {action.errors.title && <p className="text-sm text-destructive">{action.errors.title}</p>}
           </div>
@@ -60,7 +60,8 @@ export function CourseList({ courses, provider, base, readOnlyReason }: { course
                   {c.title ?? "Untitled course"}
                 </Link>
                 <p className="text-sm text-muted-foreground">
-                  Draft · {c.modules} {c.modules === 1 ? "module" : "modules"} · changed {new Date(c.updated_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                  {STATUS_LABEL[c.version_status ?? "draft"] ?? c.version_status}
+                  {c.published_version_no !== null && c.version_status !== "published" && ` (version ${c.published_version_no} published)`} · {c.modules} {c.modules === 1 ? "module" : "modules"} · changed {new Date(c.updated_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                   {c.access === "read" && " · you can read it"}
                 </p>
               </div>

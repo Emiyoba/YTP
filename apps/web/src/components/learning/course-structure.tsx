@@ -25,7 +25,7 @@ type Save = (next: Course) => void;
  */
 export function CourseStructure({ course, options, onChange }: { course: Course; options: AuthoringOptions; onChange: Save }) {
   const base = `${API_COURSES}/${course.id}`;
-  const canWrite = course.access === "write";
+  const canWrite = course.editable;
   const action = useCourseAction();
 
   async function reorder(modules: CourseModule[]) {

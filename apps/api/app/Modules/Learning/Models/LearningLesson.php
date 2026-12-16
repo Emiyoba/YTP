@@ -19,7 +19,7 @@ class LearningLesson extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['module_id', 'position', 'title', 'summary'];
+    protected $fillable = ['module_id', 'position', 'title', 'summary', 'copied_from_id'];
 
     /** @return BelongsTo<LearningModule, $this> */
     public function module(): BelongsTo
