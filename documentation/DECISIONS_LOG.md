@@ -6007,3 +6007,13 @@ backup or the migration. Gate 1, the read-only inspection of `ytp`, is done.
     role or permission changes; no seeder needed.
 - **Evidence:** `m84-ytp-inspect-identity.txt`, `m84-ytp-pretend.txt` and `m84-ytp-inspect-data.txt`.
 - **Next:** gate 2, the owner's approval of the guarded backup; then gate 3, approval naming the file.
+
+### D-236 — `ytp` backed up before 800300 (2026-12-16)
+**Date:** 2026-12-16 · **Status:** Gate 2 done after the owner wrote "approve the ytp backup". Inspection: D-235.
+- **File:** `D:/Xampp/ytp-backups/ytp-before-before-m84-800300-20261216T125201Z.dump` (custom format, 929,920 bytes),
+  sha256 `5c62a2107edaa8dbabe27b1848bd8b0247236aff04164e62e8d0648fe1dddaec`, stored beside it and re-checked. The
+  doubled "before" in the name is a tag slip (the script adds "before" itself); the archive is unaffected.
+- **Archive:** created 2026-12-16 12:52:02 UTC from `ytp`, 1,496 TOC entries; `pg_restore --list` reads it and
+  shows the data of `users`, `documents`, `migrations`, `learning_providers` and `learning_courses`.
+- **Evidence:** `m84-ytp-backup.txt` and `m84-ytp-backup-list.txt`.
+- **Next:** gate 3, the owner's approval naming `2026_12_22_800300_learning_review`.
