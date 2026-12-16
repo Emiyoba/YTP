@@ -6117,3 +6117,16 @@ ytp". Backup: D-241.
   answers 200 with no courses (none are published on `ytp` yet).
 - **Evidence:** `m85-ytp-premigrate.txt`, `m85-ytp-migrate.txt` and `m85-ytp-after.txt`.
 - M8.5 is complete. M8.6 needs its own plan and approval.
+
+### D-243 — M8.6 plan approved, A1 to A15 as recommended (product owner, 2026-12-16)
+**Date:** 2026-12-16 · **Status:** Approved ("approve the M8.6 plan with A1–A15 as recommended").
+- `M8_6_PLAN.md` v1.0 is approved: free enrolment in open published courses, the learning view with "Mark as done",
+  server-worked progress and completion, My learning, Continue, withdraw and rejoin, learners pinned to their version,
+  and a Learners tab for providers and assigned instructors. Migration `2026_12_24_800500_learning_enrolments`.
+- A1 to A15 as recommended: one-tap enrolment with the first-name note; one active or completed enrolment per course;
+  pinned versions; self-marked items only; undo while active; required items only; Continue at the first required
+  item not done; rejoin restores the same version; unpublished keeps access, suspended pauses; provider leaving gives
+  90 days then a read-only record; first names and progress for providers; learner file links for the pinned
+  version; My learning and the learning view in `/app/learning`; download and deletion include learning records; no
+  notices yet.
+- Build, test, then ask for acceptance. `800500` reaches `ytp` only through the D-085 gates. M8.7 is not approved.

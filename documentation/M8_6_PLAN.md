@@ -3,7 +3,8 @@
 **Version:** v1.0 (2026-12-16) · **Baseline:** `M8_PLAN.md` v1.0 (D-210: §4.5, §4.10, X1, X11 to X14, X22, X25,
 X26), `M8_1_DESIGN.md` v1.0 (D-214: R1, R2, R8 to R10, R14 to R16, §5 access matrix, §6 enrolment states, §7, §8
 migration `800500_learning_enrolments`, §9 API outline), M8.5 (accepted D-240, `800400` on `ytp` batch 44, D-242).
-**Status:** **Awaiting the product owner's approval.** Approving it approves this plan with A1 to A15 (§3) as
+**Status:** **Approved** by the product owner on 2026-12-16 with A1 to A15 as recommended (D-243).
+Approving it approved this plan with A1 to A15 (§3) as
 recommended (or as the owner decides), after which M8.6 is built, tested and offered for acceptance. Migration
 `800500` reaches `ytp` only through the D-085 gates.
 
