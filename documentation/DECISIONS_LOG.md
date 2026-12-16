@@ -6102,3 +6102,18 @@ of `ytp`, is done. This does not approve the backup or the migration.
   `learning_reviews`.
 - **Evidence:** `m85-ytp-backup.txt` and `m85-ytp-backup-list.txt`.
 - **Next:** gate 3, the owner's approval naming `2026_12_23_800400_learning_catalogue`.
+
+### D-242 — 800400 applied to `ytp` (2026-12-16)
+**Date:** 2026-12-16 · **Status:** Gate 3 done after the owner wrote "apply 2026_12_23_800400_learning_catalogue to
+ytp". Backup: D-241.
+- **Before applying:** `current_database()` was `ytp`, no DB_URL, and 800400 was the only pending migration.
+- **Migration:** `2026_12_23_800400_learning_catalogue` applied as batch 44 in 51 ms, run by its path. No migrations
+  are pending.
+  - `learning_course_versions.search_vector` exists as a generated column, with the indexes
+    `learning_course_versions_search` and `learning_course_versions_listed`.
+  - `learning_versions_state_guard` now ignores `search_vector`.
+  - Documents are unchanged (evidence 2, organisation_evidence 2, organisation_logo 2); users 5. No seeder needed.
+- **Afterwards:** the dev web container was restarted. `/learning?q=books` answers 200, and the public search API
+  answers 200 with no courses (none are published on `ytp` yet).
+- **Evidence:** `m85-ytp-premigrate.txt`, `m85-ytp-migrate.txt` and `m85-ytp-after.txt`.
+- M8.5 is complete. M8.6 needs its own plan and approval.
