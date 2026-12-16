@@ -5988,3 +5988,22 @@ ytp". Backup: D-231.
 - **Until `800300` is on `ytp`, these dev screens fail:** the partner course editor (all tabs) and course list, the
   organisation and trainer course lists, and Admin → Course reviews.
 - **Next:** owner acceptance, then the D-085 gates for `800300`. M8.5 is not approved.
+
+### D-235 — M8.4 accepted; 800300 inspected on `ytp` (2026-12-16)
+**Date:** 2026-12-16 · **Status:** The owner accepted M8.4 (D-234) and asked for the migration ("I accept do the
+migration"). Under D-085 that message counts as acceptance and as the request to begin. It does not approve the
+backup or the migration. Gate 1, the read-only inspection of `ytp`, is done.
+- **Connection:** `ytp` on host `postgres`; no DB_URL; config not cached. The destructive-command guard refuses
+  (APP_ENV local).
+- **Pending:** only `2026_12_22_800300_learning_review`. The highest batch is 42, so it would run as batch 43.
+  The dry run lists 26 statements.
+- **What it changes:**
+  - It adds four columns to `learning_course_versions` and `copied_from_id` to modules, lessons and items; creates
+    `learning_version_authors`, `learning_reviews` and `learning_version_events`; adds the one-published index and
+    the state, frozen-parts, conflict and event guards.
+  - `ytp` has 0 learning providers, 0 courses and 0 versions, so the author backfill copies nothing and no existing
+    row can break the new rules. Users 5.
+  - The `learning_reviewer` role and `learning.review` permission already exist (M8.2, D-227) with 0 holders. No
+    role or permission changes; no seeder needed.
+- **Evidence:** `m84-ytp-inspect-identity.txt`, `m84-ytp-pretend.txt` and `m84-ytp-inspect-data.txt`.
+- **Next:** gate 2, the owner's approval of the guarded backup; then gate 3, approval naming the file.
