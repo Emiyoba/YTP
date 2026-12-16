@@ -6079,3 +6079,16 @@ B13 as recommended).
 - **Until `800400` is on `ytp`:** a search with words on `/learning` or `/app/learning` fails (it uses the new
   column). Browsing, filters, course pages and images work without it, and so does everything else.
 - **Next:** owner acceptance, then the D-085 gates for `800400`. M8.6 is not approved.
+
+### D-240 — M8.5 accepted; 800400 inspected on `ytp` (2026-12-16)
+**Date:** 2026-12-16 · **Status:** The owner accepted M8.5 (D-239) ("i accept"). Gate 1, the read-only inspection
+of `ytp`, is done. This does not approve the backup or the migration.
+- **Connection:** `ytp` on host `postgres`; no DB_URL; config not cached. The destructive-command guard refuses
+  (APP_ENV local).
+- **Pending:** only `2026_12_23_800400_learning_catalogue`. The highest batch is 43, so it would run as batch 44.
+  The dry run lists 2 statements: the generated `search_vector` column with its two indexes, and the updated
+  `learning_versions_state_guard`.
+- **Data:** 0 learning providers, 0 courses and 0 course versions, so the new column is computed for no rows and no
+  frozen version is affected. Users 5. No role or permission changes; no seeder needed.
+- **Evidence:** `m85-ytp-inspect-identity.txt`, `m85-ytp-pretend.txt` and `m85-ytp-inspect-data.txt`.
+- **Next:** gate 2, the owner's approval of the guarded backup; then gate 3, approval naming the file.
