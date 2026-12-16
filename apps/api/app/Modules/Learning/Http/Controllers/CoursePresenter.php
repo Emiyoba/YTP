@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Learning\Models\LearningCourse as Course;
 use App\Modules\Learning\Models\LearningCourseVersion as Version;
+use App\Modules\Learning\Models\LearningEnrolment as Enrolment;
 use App\Modules\Learning\Models\LearningItem as Item;
 use App\Modules\Learning\Models\LearningVersionEvent as Event;
 use App\Modules\Learning\Models\LearningVideoHost as VideoHost;
@@ -25,6 +26,8 @@ class CoursePresenter
             'provider' => self::provider($course),
             'modules' => $version === null ? 0 : $version->modules()->count(),
             'published_version_no' => $course->publishedVersion()?->version_no,
+            // M8.6 (A11): how many people are taking or have finished the course.
+            'learners' => Enrolment::where('course_id', $course->id)->whereIn('status', ['active', 'completed'])->count(),
             'updated_at' => ($version?->updated_at ?? $course->updated_at)->toIso8601ZuluString(),
         ];
     }

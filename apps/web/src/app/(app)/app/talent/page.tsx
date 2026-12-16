@@ -6,12 +6,14 @@ import { Suspense } from "react";
 import { ComingSoonPanel } from "@/components/app/coming-soon";
 import { NotificationsOverview } from "@/components/app/notifications-page";
 import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/app/workspace-shell";
+import { EnrolmentCard } from "@/components/learning/my-learning";
 import { ProfileCompletion } from "@/components/talent/profile-completion";
 import { RecommendedOpportunities } from "@/components/talent/recommended-opportunities";
 import { ReviewIndicator } from "@/components/talent/review-indicator";
 import { StatTile } from "@/components/ui/stat-tile";
 import { adminGet } from "@/lib/auth/admin-data";
 import type { MyApplicationSummary, RecommendationsResponse, SavedOpportunityEntry, UnreadCounts } from "@/lib/auth/types";
+import { API_ENROLMENTS, type EnrolmentSummary } from "@/lib/enrolments";
 import { zonedTime, type MentorshipDashboardData } from "@/lib/mentorship";
 import { getModerationSummary, getTalentProfile } from "@/lib/talent-data";
 import { workspaceContent } from "@/lib/workspaces";
@@ -56,13 +58,9 @@ export default function TalentOverviewPage() {
               <Suspense fallback={null}>
                 <OverviewRecommendations />
               </Suspense>
-              <section aria-label="Learning Centre" className="rounded-xl border bg-card p-5">
-                <h2 className="font-semibold text-brand-navy">Learning Centre</h2>
-                <p className="mt-2 text-sm text-muted-foreground">Browse free courses from approved providers. Taking courses opens soon.</p>
-                <Link href="/app/learning" className="mt-2 inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-2">
-                  Browse courses
-                </Link>
-              </section>
+              <Suspense fallback={null}>
+                <OverviewLearning />
+              </Suspense>
             </div>
           </>
         )}
@@ -120,6 +118,38 @@ async function ActivityTiles() {
         icon={<BellIcon />}
         attention={!!unreadCount}
       />
+    </section>
+  );
+}
+
+/** M8.6 (A13): up to three courses in progress, or an invitation to browse. */
+async function OverviewLearning() {
+  const result = await adminGet<{ data: EnrolmentSummary[] }>(API_ENROLMENTS);
+  const active = result.status === "ok" ? result.data.data.filter((e) => e.status === "active" && e.access !== "left") : [];
+  return (
+    <section aria-labelledby="overview-learning" className="space-y-3 rounded-xl border bg-card p-5">
+      <h2 id="overview-learning" className="font-semibold text-brand-navy">
+        Learning Centre
+      </h2>
+      {active.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Free courses from approved providers. Enrol in one and it shows here.</p>
+      ) : (
+        <ul className="space-y-3">
+          {active.slice(0, 3).map((e) => (
+            <EnrolmentCard key={e.id} enrolment={e} />
+          ))}
+        </ul>
+      )}
+      <p className="flex flex-wrap gap-x-4 text-sm">
+        <Link href="/app/learning" className="inline-flex min-h-11 items-center text-primary underline underline-offset-2">
+          Browse courses
+        </Link>
+        {active.length > 0 && (
+          <Link href="/app/learning/my" className="inline-flex min-h-11 items-center text-primary underline underline-offset-2">
+            All my learning
+          </Link>
+        )}
+      </p>
     </section>
   );
 }

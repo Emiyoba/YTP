@@ -176,6 +176,8 @@ class CourseReview
                 VersionLog::move($version, Version::DRAFT, 'returned', $actor, 'provider_withdrawn');
             }
         }
+        // M8.6 (A10): enrolled learners keep access for 90 days.
+        app(Enrolments::class)->providerLeft($provider);
     }
 
     /** A deep copy of a version as a new draft, each part remembering where it came from (V14). */

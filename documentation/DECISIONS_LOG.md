@@ -6130,3 +6130,22 @@ ytp". Backup: D-241.
   version; My learning and the learning view in `/app/learning`; download and deletion include learning records; no
   notices yet.
 - Build, test, then ask for acceptance. `800500` reaches `ytp` only through the D-085 gates. M8.7 is not approved.
+
+### D-244 — M8.6 built and tested: enrolment, learning and progress (2026-12-16)
+**Date:** 2026-12-16 · **Status:** Built; awaiting the owner's acceptance and the A16 decision.
+- Built to `M8_6_PLAN.md` (D-243). Migration `2026_12_24_800500_learning_enrolments` (enrolments, item completions,
+  append-only enrolment history, guard triggers); `Enrolments`, `CourseLearners`, `LearnerController`, nine routes,
+  the daily `ytp:learning-expire-enrolments` command (03:45), the `learning-progress` limit, data download and file
+  links for learners. Web: Enrol for free / Continue on course pages, My learning (`/app/learning/my`), the learning
+  view, the Learners tab, and courses in progress on the Talent overview. The public course data now includes `access`.
+- Found and fixed in the build: (1) a trainer with learners could not delete their account; the enrolment keys now
+  cascade with the trainer's courses (**A16**, plan §9, awaiting the owner); (2) rejoining showed a stale cached
+  copy of the learning view, so enrolling is a full page load; (3) the Learners table is a focusable region on phones.
+- Tests: full API 1,203 passed (pint clean, IDENTITY-SAME, FP-SAME); web lint, typecheck, 424 unit tests and build;
+  browser G8b (M8.5 and M8.6) 6, G8a 13, G1 22, M2 talent layout 7, G5 31, all passed. G8 is now split into G8a
+  (`m8-2|m8-3|m8-4|m7-3-organisation`) and G8b (`m8-5|m8-6`).
+- `800500` was rolled back and reapplied on `ytp_e2e` only (after the A16 key change); it is not on `ytp`. Until it is,
+  on the dev site these fail to load (the tables do not exist): every course list and course editor for trainers and
+  organisations (they count learners), the Learners tab, My learning and the learning view; Enrol for free shows an
+  error. The catalogue, course pages, reviews and the Talent overview still load. It reaches `ytp` only through the
+  D-085 gates.

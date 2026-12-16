@@ -5,6 +5,8 @@ namespace App\Modules\Learning\Services;
 use App\Models\User;
 use App\Modules\Learning\Models\LearningCourse as Course;
 use App\Modules\Learning\Models\LearningCourseVersion as Version;
+use App\Modules\Learning\Models\LearningEnrolment as Enrolment;
+use App\Modules\Learning\Models\LearningItemCompletion as Completion;
 use App\Modules\Learning\Models\LearningProvider as Provider;
 use App\Modules\Learning\Models\LearningReview as Review;
 
@@ -41,6 +43,14 @@ class LearningExport
             // M8.4: decisions this person made as a Learning Reviewer.
             'reviews_made' => Review::with('version')->where('reviewer_id', $user->id)->whereNotNull('decided_at')->orderBy('decided_at')->get()
                 ->map(fn (Review $r) => ['course_version_id' => $r->version_id, 'decision' => $r->decision, 'message' => $r->message, 'at' => $r->decided_at?->toIso8601ZuluString()])->all(),
+            // M8.6 (A14): the courses this person took, with their own marks.
+            'enrolments' => Enrolment::with('version')->withCount('completions')->where('user_id', $user->id)->orderBy('enrolled_at')->get()->map(fn (Enrolment $e) => [
+                'course' => $e->version->title, 'version' => $e->version->version_no, 'status' => $e->status, 'source' => $e->source,
+                'enrolled_at' => $e->enrolled_at->toIso8601ZuluString(), 'completed_at' => $e->completed_at?->toIso8601ZuluString(),
+                'withdrawn_at' => $e->withdrawn_at?->toIso8601ZuluString(), 'access_ends_at' => $e->access_ends_at?->toIso8601ZuluString(),
+                'items_marked_done' => Completion::with('item')->where('enrolment_id', $e->id)->orderBy('completed_at')->get()
+                    ->map(fn (Completion $c) => ['item' => $c->item?->title, 'at' => $c->completed_at->toIso8601ZuluString()])->all(),
+            ])->all(),
         ];
     }
 }

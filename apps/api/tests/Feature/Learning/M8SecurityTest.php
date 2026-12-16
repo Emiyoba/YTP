@@ -65,11 +65,13 @@ class M8SecurityTest extends IdentityTestCase
             'course' => $course->id, 'module' => $module->id, 'lesson' => $lesson->id, 'item' => $item->id,
             'document' => $document->id, 'host' => LearningVideoHost::value('id'),
             'version' => LearningCourseVersion::where('course_id', $course->id)->value('id'),
+            // M8.6: the draft course's slug (not enrolable) and an enrolment that is nobody's here.
+            'slug' => 'ndola-basics', 'enrolment' => '01a27f00-0000-7000-8000-000000000001',
         ];
     }
 
     /** Lists and options any signed-in person may call: they answer with only that person's own courses. */
-    private const OPEN_TO_ALL = ['api/v1/learning/authoring/courses', 'api/v1/learning/authoring/options'];
+    private const OPEN_TO_ALL = ['api/v1/learning/authoring/courses', 'api/v1/learning/authoring/options', 'api/v1/learning/enrolments', 'api/v1/learning/courses/{slug}/enrolment'];
 
     /** @return Collection<int, RoutingRoute> */
     private function m8Routes(): Collection
@@ -102,7 +104,7 @@ class M8SecurityTest extends IdentityTestCase
     public function test_every_m8_route_refuses_signed_out_callers(): void
     {
         $routes = $this->m8Routes();
-        $this->assertSame(62, $routes->count(), 'The matrix reads the M8 routes from the route table (M8.2 19, M8.3 27, M8.4 16)');
+        $this->assertSame(71, $routes->count(), 'The matrix reads the M8 routes from the route table (M8.2 19, M8.3 27, M8.4 16, M8.6 9)');
         foreach ($routes as $route) {
             $response = $this->hit(null, $route);
             $this->assertSame(401, $response->status(), $this->method($route).' '.$route->uri());
@@ -126,6 +128,8 @@ class M8SecurityTest extends IdentityTestCase
                     if ($route->uri() === self::OPEN_TO_ALL[0]) {
                         $this->assertSame([], $response->json('data'), $name);
                         $this->assertSame([], $response->json('providers'), $name);
+                    } elseif (in_array($route->uri(), array_slice(self::OPEN_TO_ALL, 2), true)) {
+                        $this->assertEmpty($response->json('data'), $name); // M8.6: only the caller's own enrolments, and they have none
                     }
                 } else {
                     $this->assertContains($response->status(), [403, 404], $name);

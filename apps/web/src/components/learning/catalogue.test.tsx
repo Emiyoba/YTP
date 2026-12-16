@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/learning" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/learning", useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 import { CatalogueView } from "@/components/learning/catalogue";
 import { CatalogueCoursePage, CourseUnavailable } from "@/components/learning/catalogue-course";
@@ -35,6 +35,7 @@ const search = (data: CatalogueCourse[], over: Partial<CatalogueSearch> = {}): C
 const page = (over: Partial<CataloguePage> = {}): CataloguePage => ({
   ...course(),
   objectives: ["Record sales", "See your profit"],
+  access: "open",
   prerequisites: "Basic reading and arithmetic.",
   provider: { name: "Mwila Phiri Training", kind: "trainer", about: "Bookkeeping for traders since 2015.", organisation_id: null },
   outline: [{ title: "Getting started", summary: null, lessons: [{ title: "Why keep books", items: { text: 2, video: 1 }, required: 3 }] }],
@@ -87,12 +88,12 @@ describe("the Learning Centre catalogue (M8.5)", () => {
 });
 
 describe("a course page (M8.5)", () => {
-  it("shows the outline, never content, and says taking it opens soon (B3, B6)", () => {
-    render(<CatalogueCoursePage course={page()} base="/learning" signedIn={false} />);
+  it("shows the outline, never content, and asks signed-out visitors to sign in to enrol (B6, M8.6)", () => {
+    render(<CatalogueCoursePage course={page()} base="/learning" where="public-signed-out" />);
     expect(screen.getByRole("heading", { level: 1, name: "Bookkeeping basics" })).toBeInTheDocument();
-    expect(screen.getByText("Taking this course opens soon on YTP. Courses are free.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in to enrol" })).toHaveAttribute("href", "/login?next=%2Fapp%2Flearning%2Fbookkeeping-basics-ab12cd");
     expect(screen.getByRole("link", { name: "Create a free account" })).toHaveAttribute("href", "/register");
-    expect(screen.queryByRole("button", { name: /enrol|start/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /enrol/i })).toBeNull();
     const modules = screen.getByRole("list", { name: "Modules" });
     expect(modules).toHaveTextContent("Module 1: Getting started");
     expect(modules).toHaveTextContent("Why keep books · 2 readings, 1 video");
@@ -106,7 +107,7 @@ describe("a course page (M8.5)", () => {
       <CatalogueCoursePage
         course={page({ provider: { name: "Kitwe Skills Trust", kind: "organisation", about: null, organisation_id: "o1" } })}
         base="/app/learning"
-        signedIn
+        where="app"
       />,
     );
     expect(screen.getByRole("link", { name: "Kitwe Skills Trust" })).toHaveAttribute("href", "/organisations/o1");

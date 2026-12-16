@@ -113,3 +113,8 @@ Schedule::command('ytp:mentorship-reminders')->dailyAt('07:00')->timezone('Afric
 | (a setting) and unanswered ones close after 14 days.
 */
 Schedule::command('ytp:mentorship-monitoring')->dailyAt('07:30')->timezone('Africa/Lusaka')->withoutOverlapping()->onOneServer();
+
+/*
+| M8.6 (D-243 A10): 90 days after a provider leaves, its learners' active enrolments end. Records are kept.
+*/
+Schedule::command('ytp:learning-expire-enrolments')->dailyAt('03:45')->withoutOverlapping()->onOneServer();

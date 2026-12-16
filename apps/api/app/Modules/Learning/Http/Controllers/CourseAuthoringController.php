@@ -13,6 +13,7 @@ use App\Modules\Learning\Models\LearningVideoHost as VideoHost;
 use App\Modules\Learning\Services\CourseAuthors;
 use App\Modules\Learning\Services\CourseFiles;
 use App\Modules\Learning\Services\CourseInstructors;
+use App\Modules\Learning\Services\CourseLearners;
 use App\Modules\Learning\Services\CourseReview;
 use App\Modules\Learning\Services\Courses;
 use App\Modules\Learning\Services\CourseStructure;
@@ -189,6 +190,12 @@ class CourseAuthoringController extends Controller
         $model = $this->authors->readable($request->user(), $course);
 
         return response()->json(['data' => CoursePresenter::history($model, false)]);
+    }
+
+    /** M8.6 (A11): the course's learners, first names and progress only. */
+    public function learners(Request $request, string $course): JsonResponse
+    {
+        return response()->json(['data' => app(CourseLearners::class)->list($request->user(), $course)]);
     }
 
     /* Structure ------------------------------------------------------------------------------------------ */

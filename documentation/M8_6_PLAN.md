@@ -166,3 +166,11 @@ permission or role, so no seeder run.
 3. Still for legal advice, unchanged (`M8_PLAN.md` §11): the lawful basis for showing learners' first names and
    progress to providers (A11; the enrol note tells learners), and how long learning records are kept. They don't
    block building.
+
+## 9. Found during the build (D-244): A16, awaiting the owner
+
+| # | Question | Built as (recommended) | Alternative |
+|---|---|---|---|
+| **A16** | A trainer deletes their account while people are taking their courses. Since M8.3 a trainer's courses go with the account; the first `800500` draft refused that delete, so such a trainer could not delete their account at all (found by the browser test clean-up) | Account deletion is never blocked: the trainer's courses go, and with them the learners' enrolments and marks in those courses (foreign keys cascade). The content is gone either way | Keep a read-only record for learners (course title, dates, status) after the course is deleted; needs a copy of the title on the enrolment and a small migration change before `800500` reaches `ytp` |
+
+An organisation's courses are not affected: they stay with the organisation when a member's account is deleted.

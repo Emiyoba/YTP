@@ -148,7 +148,8 @@ test.describe.serial("M8.5: Learning Centre and catalogue", () => {
     await expect(page).toHaveURL(new RegExp(`/learning/${slug}$`));
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page).toHaveTitle(new RegExp(title));
-    await expect(page.getByText("Taking this course opens soon on YTP. Courses are free.")).toBeVisible();
+    // M8.6: signed-out visitors are asked to sign in to enrol.
+    await expect(page.getByRole("link", { name: "Sign in to enrol" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Create a free account" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Modules" })).toContainText("Why keep books · 1 reading");
     await expect(page.getByText("Books show where money goes.")).toHaveCount(0); // no item content (B6)
@@ -169,7 +170,7 @@ test.describe.serial("M8.5: Learning Centre and catalogue", () => {
     await page.goto(`/app/learning?q=${stamp}`);
     await page.getByRole("list", { name: "Courses" }).getByRole("link", { name: title }).click();
     await expect(page).toHaveURL(new RegExp(`/app/learning/${slug}$`));
-    await expect(page.getByText("Taking this course opens soon on YTP. Courses are free.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Enrol for free" })).toBeVisible(); // M8.6
     await expect(page.getByRole("link", { name: "Create a free account" })).toHaveCount(0);
     await expectNoSeriousA11yIssues(page, "Course page (signed in)");
     await page.goto("/app/talent/learning");

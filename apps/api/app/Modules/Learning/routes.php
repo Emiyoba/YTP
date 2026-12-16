@@ -6,6 +6,7 @@ use App\Modules\Learning\Http\Controllers\AdminReviewController as AdminReviews;
 use App\Modules\Learning\Http\Controllers\AdminVideoHostController as VideoHosts;
 use App\Modules\Learning\Http\Controllers\CatalogueController as Catalogue;
 use App\Modules\Learning\Http\Controllers\CourseAuthoringController as Authoring;
+use App\Modules\Learning\Http\Controllers\LearnerController as Learner;
 use App\Modules\Learning\Http\Controllers\OrganisationLearningController as OrgLearning;
 use App\Modules\Learning\Http\Controllers\TrainerProviderController as Trainer;
 use Illuminate\Support\Facades\Route;
@@ -86,6 +87,8 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
             // M8.4: readiness and history.
             Route::get('readiness', [Authoring::class, 'readiness'])->name('readiness');
             Route::get('history', [Authoring::class, 'history'])->name('history');
+            // M8.6 (A11): first names and progress, for authors and assigned instructors.
+            Route::get('learners', [Authoring::class, 'learners'])->name('learners');
             Route::post('files/{document}/link', [Authoring::class, 'fileLink'])->whereUuid('document')->name('files.link');
         });
         Route::middleware('throttle:learning-writes')->group(function () {
@@ -114,6 +117,22 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
                 Route::post('versions', [Authoring::class, 'startVersion'])->name('versions.store');
                 Route::post('unpublish', [Authoring::class, 'unpublish'])->name('unpublish');
                 Route::post('republish', [Authoring::class, 'republish'])->name('republish');
+            });
+        });
+    });
+
+    // M8.6 (D-243): taking courses. Any signed-in account may learn (R1); each enrolment is its learner's alone.
+    Route::name('api.v1.learning.')->group(function () {
+        Route::get('learning/courses/{slug}/enrolment', [Learner::class, 'forCourse'])->where('slug', '[a-z0-9-]{1,140}')->name('course.enrolment');
+        Route::post('learning/courses/{slug}/enrol', [Learner::class, 'enrol'])->where('slug', '[a-z0-9-]{1,140}')->middleware('throttle:learning-writes')->name('course.enrol');
+        Route::get('learning/enrolments', [Learner::class, 'index'])->name('enrolments.index');
+        Route::prefix('learning/enrolments/{enrolment}')->whereUuid('enrolment')->name('enrolments.')->group(function () {
+            Route::get('/', [Learner::class, 'show'])->name('show');
+            Route::post('withdraw', [Learner::class, 'withdraw'])->middleware('throttle:learning-writes')->name('withdraw');
+            Route::prefix('items/{item}')->whereUuid('item')->group(function () {
+                Route::post('complete', [Learner::class, 'complete'])->middleware('throttle:learning-progress')->name('complete');
+                Route::delete('complete', [Learner::class, 'undo'])->middleware('throttle:learning-progress')->name('undo');
+                Route::post('file-link', [Learner::class, 'fileLink'])->name('file-link');
             });
         });
     });

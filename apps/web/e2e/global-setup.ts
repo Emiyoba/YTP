@@ -43,6 +43,8 @@ export default async function globalSetup() {
     "/app/admin/learning/reviews", "/app/admin/learning/reviews/00000000-0000-0000-0000-000000000000",
     // M8.5: the Learning Centre catalogue.
     "/learning", "/learning/warm-up-course", "/app/learning", "/app/learning/warm-up-course",
+    // M8.6: My learning and the learning view.
+    "/app/learning/my", "/app/learning/my/00000000-0000-0000-0000-000000000000",
     // U5: the Mentor workspace pages, so their first visit in a test is not a compile.
     "/app/mentor/requests", "/app/mentor/programmes", "/app/mentor/sessions", "/app/mentor/library", "/app/mentor/modules",
     "/app/mentor/profile", "/app/mentor/booking", "/app/mentor/organisations", "/app/mentor/feedback",

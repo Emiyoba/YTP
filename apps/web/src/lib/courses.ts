@@ -18,6 +18,8 @@ export type CourseSummary = {
   provider: CourseProvider;
   modules: number;
   published_version_no: number | null;
+  /** M8.6: people taking or having finished the course. */
+  learners: number;
   updated_at: string;
 };
 

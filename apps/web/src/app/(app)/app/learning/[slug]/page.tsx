@@ -4,8 +4,9 @@ import { Suspense } from "react";
 
 import { FormMessage } from "@/components/forms/form-parts";
 import { CatalogueCoursePage } from "@/components/learning/catalogue-course";
-import { getSession } from "@/lib/auth/session";
+import { adminGet } from "@/lib/auth/admin-data";
 import { getCatalogueCourse } from "@/lib/catalogue";
+import { courseEnrolmentPath, type EnrolmentSummary } from "@/lib/enrolments";
 
 type Params = Promise<{ slug: string }>;
 
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: result.data.data.title, description: result.data.data.summary ?? undefined };
 }
 
-/** A course page for signed-in people (M8.5 B1, B6, B11). */
+/** A course page for signed-in people (M8.5 B1, B6, B11), with enrol or Continue (M8.6). */
 async function CourseView({ params }: { params: Params }) {
   const { slug } = await params;
   if (!/^[a-z0-9-]{1,140}$/.test(slug)) notFound();
@@ -30,8 +31,9 @@ async function CourseView({ params }: { params: Params }) {
       </div>
     );
   }
-  const session = await getSession();
-  return <CatalogueCoursePage course={result.data.data} base="/app/learning" signedIn={session.status === "authenticated"} />;
+  // M8.6: the learner's place on this course, if any (first data from the server, D-166).
+  const mine = await adminGet<{ data: EnrolmentSummary | null }>(courseEnrolmentPath(slug));
+  return <CatalogueCoursePage course={result.data.data} base="/app/learning" where="app" enrolment={mine.status === "ok" ? mine.data.data : null} />;
 }
 
 export default function AppCoursePage(props: { params: Params }) {

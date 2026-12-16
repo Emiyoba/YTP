@@ -145,6 +145,8 @@ class Catalogue
         return [
             ...$this->summary($v),
             'objectives' => $v->objectives ?? [],
+            // M8.6 (A1): open courses take enrolments; invitation-only ones wait for M8.9.
+            'access' => $v->access,
             'prerequisites' => $v->prerequisites,
             'provider' => [
                 ...$this->summary($v)['provider'],

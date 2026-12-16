@@ -8,6 +8,7 @@ use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Services\DocumentService;
 use App\Modules\Learning\Models\LearningCourse as Course;
 use App\Modules\Learning\Models\LearningCourseVersion as Version;
+use App\Modules\Learning\Models\LearningEnrolment as Enrolment;
 use App\Modules\Learning\Models\LearningItem as Item;
 use App\Modules\Mentorship\Services\MentorshipFiles;
 use Illuminate\Http\UploadedFile;
@@ -113,6 +114,13 @@ class CourseFiles
         // M8.4: reviewers read the files of any version sent for review.
         if ($user->hasPermission('learning.review') && Version::whereIn('id', $versionIds)->whereNotNull('submitted_at')->exists()) {
             return true;
+        }
+        // M8.6 (A12): learners read the files of their pinned version while they have access.
+        $enrolments = app(Enrolments::class);
+        foreach (Enrolment::with(['course.provider', 'version'])->where('user_id', $user->id)->whereIn('version_id', $versionIds)->whereIn('status', Enrolment::CURRENT)->get() as $enrolment) {
+            if ($enrolments->access($enrolment) === Enrolments::FULL) {
+                return true;
+            }
         }
         foreach (Course::with('provider.organisation')->whereIn('id', Version::whereIn('id', $versionIds)->select('course_id'))->get() as $course) {
             if ($authors->courseAccess($user, $course) !== null) {

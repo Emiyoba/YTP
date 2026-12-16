@@ -23,6 +23,7 @@ export type CatalogueOutlineLesson = { title: string; items: Partial<Record<"tex
 
 export type CataloguePage = CatalogueCourse & {
   objectives: string[];
+  access: "open" | "invitation";
   prerequisites: string | null;
   provider: CatalogueCourse["provider"] & { about: string | null; organisation_id: string | null };
   outline: { title: string; summary: string | null; lessons: CatalogueOutlineLesson[] }[];

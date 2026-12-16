@@ -1,14 +1,26 @@
 import Link from "next/link";
 
 import { CourseImage } from "@/components/learning/catalogue";
+import { EnrolPanel } from "@/components/learning/enrol-panel";
 import { hoursText, itemsText, languageText, type CataloguePage } from "@/lib/catalogue";
 import { LEVEL_LABEL, longDate } from "@/lib/courses";
+import type { EnrolmentSummary } from "@/lib/enrolments";
 
 /**
- * A public course page (M8.5 B6, B8): what the course teaches and an outline, never its content. Taking it comes with
- * M8.6, so the page says so plainly (B3). `base` is the catalogue it belongs to; `signedIn` changes the invitation.
+ * A course page (M8.5 B6, B8): what the course teaches and an outline, never its content. M8.6: the "Taking this
+ * course" panel enrols or continues. `base` is the catalogue it belongs to; `where` decides the panel's invitation.
  */
-export function CatalogueCoursePage({ course, base, signedIn }: { course: CataloguePage; base: string; signedIn: boolean }) {
+export function CatalogueCoursePage({
+  course,
+  base,
+  where,
+  enrolment = null,
+}: {
+  course: CataloguePage;
+  base: string;
+  where: "public-signed-out" | "public-signed-in" | "app";
+  enrolment?: EnrolmentSummary | null;
+}) {
   const facts: [string, string | null][] = [
     ["Category", course.category?.name ?? null],
     ["Level", course.level ? (LEVEL_LABEL[course.level] ?? course.level) : null],
@@ -44,20 +56,7 @@ export function CatalogueCoursePage({ course, base, signedIn }: { course: Catalo
         <CourseImage course={course} />
       </div>
 
-      <section aria-labelledby="take-heading" className="space-y-2 rounded-xl border bg-secondary/40 p-4 sm:p-6">
-        <h2 id="take-heading" className="font-semibold">
-          Taking this course
-        </h2>
-        <p className="text-sm">Taking this course opens soon on YTP. Courses are free.</p>
-        {!signedIn && (
-          <p className="text-sm">
-            <Link href="/register" className="inline-flex min-h-11 items-center text-primary underline underline-offset-2">
-              Create a free account
-            </Link>{" "}
-            so you are ready when it opens.
-          </p>
-        )}
-      </section>
+      <EnrolPanel slug={course.slug} access={course.access} where={where} enrolment={enrolment} />
 
       <dl className="grid grid-cols-2 gap-4 rounded-xl border bg-card p-4 text-sm sm:grid-cols-3 sm:p-6 lg:grid-cols-5">
         {facts

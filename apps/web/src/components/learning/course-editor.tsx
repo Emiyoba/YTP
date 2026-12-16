@@ -5,6 +5,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 
 import { FormMessage } from "@/components/forms/form-parts";
 import { useCourseAction } from "@/components/learning/course-action";
+import { CourseLearners } from "@/components/learning/course-learners";
 import { CoursePreview } from "@/components/learning/course-preview";
 import { CourseReviewPanel, StatusNotice } from "@/components/learning/course-review";
 import { CourseStructure } from "@/components/learning/course-structure";
@@ -15,9 +16,10 @@ import { TabLinks } from "@/components/ui/tab-links";
 import { api } from "@/lib/api-client";
 import { API_COURSES, ISSUES_LABEL, LEVEL_LABEL, SCAN_LABEL, STATUS_LABEL, type AuthoringOptions, type Course, type HistoryEntry } from "@/lib/courses";
 import { precheck } from "@/lib/documents";
+import type { CourseLearner } from "@/lib/enrolments";
 import { uploadFile } from "@/lib/upload";
 
-export type EditorTab = "page" | "structure" | "instructors" | "rights" | "preview" | "review";
+export type EditorTab = "page" | "structure" | "instructors" | "rights" | "preview" | "review" | "learners";
 
 const input = "h-11 w-full rounded-md border bg-background px-3 text-sm";
 const area = "w-full rounded-md border bg-background px-3 py-2 text-sm";
@@ -32,12 +34,15 @@ export function CourseEditor({
   tab,
   base,
   history = [],
+  learners = [],
 }: {
   initial: Course;
   options: AuthoringOptions;
   tab: EditorTab;
   base: string;
   history?: HistoryEntry[];
+  /** M8.6 (A11): only loaded for the Learners tab. */
+  learners?: CourseLearner[];
 }) {
   const [course, setCourse] = useState(initial);
   const href = (t: EditorTab) => `${base}/${course.id}${t === "page" ? "" : `?tab=${t}`}`;
@@ -48,6 +53,7 @@ export function CourseEditor({
     { id: "rights", label: "Rights" },
     { id: "preview", label: "Preview" },
     { id: "review", label: "Review" },
+    { id: "learners", label: "Learners" },
   ];
 
   return (
@@ -67,6 +73,7 @@ export function CourseEditor({
       {tab === "rights" && <CourseRights course={course} onChange={setCourse} />}
       {tab === "preview" && <CoursePreview course={course} />}
       {tab === "review" && <CourseReviewPanel course={course} history={history} onChange={setCourse} />}
+      {tab === "learners" && <CourseLearners learners={learners} />}
       {tab === "page" && course.can.delete && <DeleteCourse course={course} base={base} />}
     </div>
   );

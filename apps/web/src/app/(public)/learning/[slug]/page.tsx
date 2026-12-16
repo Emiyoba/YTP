@@ -31,7 +31,7 @@ async function CourseView({ params }: { params: Params }) {
     );
   }
   const session = await getSession();
-  return <CatalogueCoursePage course={result.data.data} base="/learning" signedIn={session.status === "authenticated"} />;
+  return <CatalogueCoursePage course={result.data.data} base="/learning" where={session.status === "authenticated" ? "public-signed-in" : "public-signed-out"} />;
 }
 
 export default function PublicCoursePage(props: { params: Params }) {

@@ -93,7 +93,11 @@ export function mentorshipAreaNav(isMentor: boolean): NavItem[] {
 }
 
 /** The Learning Centre area (M8.5 B1): the catalogue; "My learning" joins it with enrolment (M8.6). */
-export const learningAreaNav: readonly NavItem[] = [{ href: "/app/learning", label: "Learning Centre", icon: "learning", available: true }];
+export const learningAreaNav: readonly NavItem[] = [
+  { href: "/app/learning", label: "Learning Centre", icon: "learning", available: true },
+  // M8.6 (A13): the courses this person takes.
+  { href: "/app/learning/my", label: "My learning", icon: "profile", available: true },
+];
 
 /** Employer workspace: the organisations list, notices and (when payments are on) the wallet. */
 export function employerNavFor(payments: boolean): NavItem[] {

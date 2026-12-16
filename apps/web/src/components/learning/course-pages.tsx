@@ -6,9 +6,10 @@ import { FormMessage } from "@/components/forms/form-parts";
 import { CourseEditor, type EditorTab } from "@/components/learning/course-editor";
 import { CourseList } from "@/components/learning/course-list";
 import { adminGet } from "@/lib/auth/admin-data";
+import type { CourseLearner } from "@/lib/enrolments";
 import { API_COURSES, type AuthoringOptions, type AuthoringProvider, type Course, type CourseSummary, type HistoryEntry } from "@/lib/courses";
 
-const TABS: EditorTab[] = ["page", "structure", "instructors", "rights", "preview", "review"];
+const TABS: EditorTab[] = ["page", "structure", "instructors", "rights", "preview", "review", "learners"];
 
 function LoadError({ what }: { what: string }) {
   return (
@@ -69,6 +70,7 @@ export async function CourseEditorServer({ courseId, tabParam, base, expectOrgan
   if ((data.provider.organisation_id ?? null) !== expectOrganisation) notFound();
   const tab = TABS.includes(tabParam as EditorTab) && (tabParam !== "instructors" || data.is_organisation) ? (tabParam as EditorTab) : "page";
   const history = tab === "review" ? await adminGet<{ data: HistoryEntry[] }>(`${API_COURSES}/${courseId}/history`) : null;
+  const learners = tab === "learners" ? await adminGet<{ data: CourseLearner[] }>(`${API_COURSES}/${courseId}/learners`) : null;
 
   return (
     <>
@@ -81,7 +83,7 @@ export async function CourseEditorServer({ courseId, tabParam, base, expectOrgan
         }
       />
       <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
-        <CourseEditor key={tab} initial={data} options={options.data.data} tab={tab} base={base} history={history?.status === "ok" ? history.data.data : []} />
+        <CourseEditor key={tab} initial={data} options={options.data.data} tab={tab} base={base} history={history?.status === "ok" ? history.data.data : []} learners={learners?.status === "ok" ? learners.data.data : []} />
       </div>
     </>
   );
