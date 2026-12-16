@@ -33,8 +33,9 @@ describe("talent navigation config", () => {
     expect(currentItem("/app/talent/mentorship", talentNav)?.label).toBe("Mentorship home");
   });
 
-  it("marks the open sections available (Stage 2, Stage 7, M3.4, M7.4)", () => {
-    expect(talentNav.filter((i) => i.available).map((i) => i.label)).toEqual(labels.filter((l) => l !== "Skills Marketplace" && l !== "Learning Centre"));
+  it("marks the open sections available (Stage 2, Stage 7, M3.4, M7.4, M8.5)", () => {
+    expect(talentNav.filter((i) => i.available).map((i) => i.label)).toEqual(labels.filter((l) => l !== "Skills Marketplace"));
+    expect(talentNav.find((i) => i.label === "Learning Centre")?.href).toBe("/app/learning");
   });
 
   it("matches Overview exactly and other sections with their sub-pages", () => {
@@ -63,7 +64,7 @@ describe("WorkspaceSidebar", () => {
     navigation.pathname = "/app/talent";
     render(<WorkspaceSidebar label="Talent workspace" items={talentNav} />);
     const nav = screen.getByRole("navigation", { name: "Talent workspace" });
-    expect(within(nav).getAllByText("Coming soon")).toHaveLength(2); // Jobs & Internships opened in M3.4, Mentorship in M7.4
+    expect(within(nav).getAllByText("Coming soon")).toHaveLength(1); // Jobs in M3.4, Mentorship in M7.4, Learning in M8.5
     expect(within(within(nav).getByRole("link", { name: /Account Settings/ })).queryByText("Coming soon")).toBeNull();
   });
 

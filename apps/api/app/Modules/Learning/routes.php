@@ -4,6 +4,7 @@ use App\Modules\Learning\Http\Controllers\AdminCategoryController as Categories;
 use App\Modules\Learning\Http\Controllers\AdminProviderController as AdminProviders;
 use App\Modules\Learning\Http\Controllers\AdminReviewController as AdminReviews;
 use App\Modules\Learning\Http\Controllers\AdminVideoHostController as VideoHosts;
+use App\Modules\Learning\Http\Controllers\CatalogueController as Catalogue;
 use App\Modules\Learning\Http\Controllers\CourseAuthoringController as Authoring;
 use App\Modules\Learning\Http\Controllers\OrganisationLearningController as OrgLearning;
 use App\Modules\Learning\Http\Controllers\TrainerProviderController as Trainer;
@@ -120,3 +121,13 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
     // The file itself: a signed, 5-minute link that also needs the reader's session (M8.3).
     Route::get('learning/files/{document}/content', [Authoring::class, 'content'])->whereUuid('document')->middleware('signed')->name('api.v1.learning.files.content');
 });
+
+// M8.5 (D-238): the public Learning Centre, without signing in (X2). Only published courses of approved providers.
+Route::prefix('public/learning')->name('api.v1.public.learning.')->middleware('throttle:public-learning')->group(function () {
+    Route::get('courses', [Catalogue::class, 'index'])->name('courses');
+    Route::get('courses/{slug}', [Catalogue::class, 'show'])->where('slug', '[a-z0-9-]{1,140}')->name('course');
+    Route::get('categories', [Catalogue::class, 'categories'])->name('categories');
+    Route::get('sitemap-entries', [Catalogue::class, 'sitemap'])->name('sitemap');
+});
+Route::get('public/learning/courses/{slug}/image', [Catalogue::class, 'image'])->where('slug', '[a-z0-9-]{1,140}')
+    ->middleware('throttle:public-images')->name('api.v1.public.learning.image');

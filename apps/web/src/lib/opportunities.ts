@@ -5,7 +5,7 @@ import { EMPLOYMENT_TYPES, PAY_PERIODS, WORK_ARRANGEMENTS } from "@/lib/postings
 
 export type PublicResult<T> = { status: "ok"; data: T } | { status: "not_found" } | { status: "invalid" } | { status: "error" };
 
-async function publicGet<T>(path: string): Promise<PublicResult<T>> {
+export async function publicGet<T>(path: string): Promise<PublicResult<T>> {
   try {
     const res = await fetch(`${serverApiBaseUrl()}${path}`, {
       headers: { Accept: "application/json" },

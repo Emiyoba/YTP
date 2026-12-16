@@ -68,6 +68,13 @@ export function CourseReviewPanel({ course, history: initialHistory, onChange }:
           </div>
         )}
         {course.published && <p className="text-sm text-muted-foreground">{publishedLine(course)}</p>}
+        {course.published?.status === "published" && (
+          <p className="text-sm">
+            <Link href={`/learning/${course.slug}`} className="inline-flex min-h-11 items-center text-primary underline underline-offset-2">
+              View in the catalogue
+            </Link>
+          </p>
+        )}
 
         {course.can.submit && (
           <div className="space-y-3">

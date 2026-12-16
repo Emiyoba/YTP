@@ -134,8 +134,8 @@ test.describe.serial("U8: public pages", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your Talent. Your Opportunities. Your Future.");
     const site = page.getByRole("banner").getByRole("navigation", { name: "Site" });
-    for (const name of ["Opportunities", "Mentorship", "About"]) await expect(site.getByRole("link", { name, exact: true })).toBeVisible();
-    await expect(site.getByRole("link", { name: /Learning/ })).toContainText("Coming soon");
+    // M8.5: Learning is open, so no link says "Coming soon".
+    for (const name of ["Opportunities", "Mentorship", "Learning", "About"]) await expect(site.getByRole("link", { name, exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
 
     const latest = page.getByRole("list", { name: "Latest opportunities" });
@@ -159,7 +159,7 @@ test.describe.serial("U8: public pages", () => {
 
     await site.getByRole("link", { name: "Mentorship" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Learn from people who have done it" })).toBeVisible();
-    await expect(page.getByText("Coming soon")).toHaveCount(1); // only the Learning link in the header
+    await expect(page.getByText("Coming soon")).toHaveCount(0); // Learning opened in M8.5
     await expectNoSeriousA11yIssues(page, "Mentorship (public)");
     await shot(page, "mentorship");
     await page.context().close();
@@ -180,7 +180,7 @@ test.describe.serial("U8: public pages", () => {
     await page.getByRole("button", { name: "Menu" }).click();
     const drawer = page.getByRole("dialog", { name: "Youth Talent Portal" });
     await expect(drawer.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
-    await expect(drawer.getByRole("link", { name: /Learning/ })).toContainText("Coming soon");
+    await expect(drawer.getByRole("link", { name: "Learning", exact: true })).toBeVisible();
     await expectNoSeriousA11yIssues(page, "Home menu (phone)");
     await page.screenshot({ path: path.join(EVIDENCE, "390-u8-menu.png") });
     await drawer.getByRole("link", { name: "About" }).click();

@@ -22,7 +22,7 @@ export type NavItem = { href: string; label: string };
 export const publicNav: readonly (NavItem & { soon?: boolean })[] = [
   { href: "/opportunities", label: "Opportunities" },
   { href: "/mentorship", label: "Mentorship" },
-  { href: "/learning", label: "Learning", soon: true },
+  { href: "/learning", label: "Learning" },
   { href: "/about", label: "About" },
 ];
 

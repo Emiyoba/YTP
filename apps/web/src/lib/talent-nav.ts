@@ -21,7 +21,7 @@ export const talentNav: readonly TalentNavItem[] = [
   { href: "/app/talent/jobs", label: "Jobs & Internships", icon: "jobs", available: true, group: "Profile and jobs" },
   { href: "/app/talent/marketplace", label: "Skills Marketplace", icon: "marketplace", available: false, group: "Profile and jobs" },
   ...menteeNav("/app/talent/mentorship"),
-  { href: "/app/talent/learning", label: "Learning Centre", icon: "learning", available: false, group: "Learning and account" },
+  { href: "/app/learning", label: "Learning Centre", icon: "learning", available: true, group: "Learning and account" },
   { href: "/app/talent/settings", label: "Account Settings", icon: "settings", available: true, group: "Learning and account" },
 ] as const;
 

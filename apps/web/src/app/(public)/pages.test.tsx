@@ -11,7 +11,6 @@ import { SiteHeader } from "@/components/site/site-header";
 
 import AboutPage from "./about/page";
 import ForgotPasswordPage from "./forgot-password/page";
-import LearningPage from "./learning/page";
 import MarketplacePage from "./marketplace/page";
 import MentorshipPage from "./mentorship/page";
 
@@ -79,7 +78,6 @@ describe("Phase A information pages", () => {
     ["About", AboutPage, /About the Youth Talent Portal/],
     ["Marketplace", MarketplacePage, /Earn from your skills/],
     ["Mentorship", MentorshipPage, /Learn from people who have done it/],
-    ["Learning Centre", LearningPage, /Build job-ready skills/],
   ] as const)("%s page still renders", (_name, Page, heading) => {
     render(<Page />);
     expect(screen.getAllByText(heading).length).toBeGreaterThan(0);
@@ -103,7 +101,8 @@ describe("site chrome", () => {
     const site = screen.getByRole("navigation", { name: "Site", hidden: true });
     expect(within(site).getAllByRole("link", { hidden: true }).map((a) => a.getAttribute("href"))).toEqual(["/opportunities", "/mentorship", "/learning", "/about"]);
     expect(within(site).getByRole("link", { name: "Opportunities", hidden: true })).toHaveAttribute("aria-current", "page");
-    expect(within(site).getByRole("link", { name: /Learning/, hidden: true })).toHaveTextContent("Coming soon");
+    // M8.5: the Learning Centre is open, so nothing in the header says "Coming soon".
+    expect(within(site).getByRole("link", { name: "Learning", hidden: true })).not.toHaveTextContent("Coming soon");
     expect(screen.queryByRole("link", { name: "Marketplace", hidden: true })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Menu" })).toBeInTheDocument();
   });

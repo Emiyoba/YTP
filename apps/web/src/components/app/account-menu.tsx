@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDownIcon, LogOutIcon, UserIcon, UsersIcon } from "lucide-react";
+import { BookOpenIcon, ChevronDownIcon, LogOutIcon, UserIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -63,6 +63,10 @@ export function AccountMenu({ user }: { user: Pick<SessionUser, "first_name" | "
         <DropdownMenuLinkItem render={<Link href="/app/mentorship" />}>
           <UsersIcon aria-hidden="true" />
           Mentorship
+        </DropdownMenuLinkItem>
+        <DropdownMenuLinkItem render={<Link href="/app/learning" />}>
+          <BookOpenIcon aria-hidden="true" />
+          Learning
         </DropdownMenuLinkItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={leave} disabled={leaving}>

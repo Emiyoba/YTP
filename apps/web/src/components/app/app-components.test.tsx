@@ -101,13 +101,14 @@ describe("AccountMenu", () => {
     expect(initials({ first_name: " ", last_name: "", full_name: "zed" })).toBe("Z");
   });
 
-  it("shows who is signed in, the account page, mentorship and Log out", async () => {
+  it("shows who is signed in, the account page, mentorship, learning and Log out", async () => {
     render(<AccountMenu user={user} />);
     fireEvent.click(screen.getByRole("button", { name: "Account, Chanda Mwale" }));
     const menu = await screen.findByRole("menu");
     expect(within(menu).getByText("chanda@example.org")).toBeInTheDocument();
     expect(within(menu).getByRole("menuitem", { name: "Account" })).toHaveAttribute("href", "/app/account");
     expect(within(menu).getByRole("menuitem", { name: "Mentorship" })).toHaveAttribute("href", "/app/mentorship");
+    expect(within(menu).getByRole("menuitem", { name: "Learning" })).toHaveAttribute("href", "/app/learning");
     expect(within(menu).getByRole("menuitem", { name: "Log out" })).toBeInTheDocument();
   });
 

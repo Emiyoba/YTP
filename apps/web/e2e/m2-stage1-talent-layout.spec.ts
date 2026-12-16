@@ -27,7 +27,8 @@ const sections = [
   { label: "My requests", href: "/app/talent/mentorship/requests", heading: "My requests" },
   { label: "My mentorships", href: "/app/talent/mentorship/mentorships", heading: "My mentorships" },
   { label: "Privacy and blocking", href: "/app/talent/mentorship/privacy", heading: "Privacy and blocking" },
-  { label: "Learning Centre", href: "/app/talent/learning", heading: "Learning Centre" },
+  // M8.5 (D-238 B1): the Learning Centre is its own area for every account, so this link leaves the workspace.
+  { label: "Learning Centre", href: "/app/learning", heading: "Learning Centre", leaves: true },
   // M4.6 (D-122): shown only while the payment features are on, as they are in the isolated browser-test run.
   { label: "Credits and payments", href: "/app/talent/wallet", heading: "Credits and payments" },
   { label: "Account Settings", href: "/app/talent/settings", heading: "Account settings" },
@@ -58,7 +59,7 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     for (const group of ["Profile and jobs", "Mentorship", "Learning and account"]) await expect(nav.getByText(group, { exact: true })).toBeVisible();
     for (const s of sections) await expect(nav.getByRole("link", { name: new RegExp(s.label) })).toBeVisible();
     await expect(nav.getByRole("link", { name: /Overview/ })).toHaveAttribute("aria-current", "page");
-    await expect(nav.getByText("Coming soon")).toHaveCount(2); // My Talent Profile opened in Stage 2, My CVs in Stage 7, Jobs & Internships in M3.4, Mentorship in M7.4
+    await expect(nav.getByText("Coming soon")).toHaveCount(1); // only Skills Marketplace (Learning Centre opened in M8.5)
 
     // Header and branding.
     await expect(page.getByRole("banner").getByRole("link", { name: /Youth Talent Portal/ })).toBeVisible();
@@ -87,14 +88,16 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     }
     // No Talent Profile yet: recommendations say how to get them.
     await expect(main.getByRole("region", { name: "Recommended for you" })).toContainText("Create your Talent Profile to get recommendations");
-    // Only a feature that is not built yet stays Coming soon, with no figures.
+    // The Learning Centre opened in M8.5: a link, no figures and no "Coming soon".
     const learning = main.getByRole("region", { name: "Learning Centre" });
-    await expect(learning).toContainText("Coming soon");
+    await expect(learning.getByRole("link", { name: "Browse courses" })).toHaveAttribute("href", "/app/learning");
+    await expect(learning).not.toContainText("Coming soon");
     expect(await learning.innerText()).not.toMatch(/\d/);
     await expect(main.getByText("Latest jobs and internships")).toHaveCount(0);
   });
 
   test("each section opens its own page inside the same layout", async ({ page }) => {
+    test.setTimeout(120_000); // 15 sections, and since M8.5 a visit out to the Learning Centre and back
     await page.setViewportSize({ width: 1280, height: 900 });
     await login(page, youth.email, youth.password);
 
@@ -102,6 +105,10 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
       await sidebar(page).getByRole("link", { name: new RegExp(s.label) }).click();
       await expect(page).toHaveURL(new RegExp(`${s.href.replace(/\//g, "\\/")}$`));
       await expect(page.getByRole("heading", { level: 1, name: s.heading })).toBeVisible();
+      if ("leaves" in s) {
+        await page.goto("/app/talent");
+        continue;
+      }
       await expect(sidebar(page).getByRole("link", { name: new RegExp(s.label) })).toHaveAttribute("aria-current", "page");
     }
     await page.goto("/app/talent/marketplace"); // Jobs & Internships opened in M3.4
@@ -168,6 +175,12 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     await expect(page).toHaveURL(/\/app\/client$/);
 
     for (const s of sections) {
+      if ("leaves" in s) {
+        // M8.5 (B1, X1): the Learning Centre is for every account, so a client opens it.
+        await page.goto(s.href);
+        await expect(page.getByRole("heading", { level: 1, name: s.heading })).toBeVisible();
+        continue;
+      }
       await page.goto(s.href);
       await expect(page.getByRole("alert").filter({ hasText: "You do not have access" })).toBeVisible();
       await expect(page.getByRole("navigation", { name: "Talent workspace" })).toHaveCount(0);
@@ -182,7 +195,7 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
   });
 
   test("guests are sent to log in from any Talent route", async ({ page }) => {
-    await page.goto("/app/talent/learning");
-    await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Ftalent%2Flearning$/);
+    await page.goto("/app/talent/marketplace");
+    await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Ftalent%2Fmarketplace$/);
   });
 });

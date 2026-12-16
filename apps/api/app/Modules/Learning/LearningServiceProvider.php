@@ -17,5 +17,7 @@ class LearningServiceProvider extends ServiceProvider
     {
         Event::listen(RolesChanged::class, WithdrawTrainerWhenRoleRemoved::class);
         RateLimiter::for('learning-writes', fn (Request $r) => Limit::perMinute(30)->by('learning-writes:'.$r->user()?->id));
+        // M8.5 (design §9): the public catalogue, as `public-opportunities`.
+        RateLimiter::for('public-learning', fn (Request $r) => Limit::perMinute(60)->by('public-learning:'.$r->ip()));
     }
 }

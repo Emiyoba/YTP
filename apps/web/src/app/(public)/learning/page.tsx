@@ -1,32 +1,37 @@
 import type { Metadata } from "next";
-import { AwardIcon, BookOpenIcon, ClipboardCheckIcon, LaptopIcon, LibraryIcon, TrendingUpIcon } from "lucide-react";
+import { Suspense } from "react";
 
-import { ComingSoonNotice, FeatureGrid } from "@/components/site/feature-grid";
+import { CatalogueView } from "@/components/learning/catalogue";
 import { PageHero } from "@/components/site/page-hero";
+import { first } from "@/lib/auth/admin-data";
+import { CATALOGUE_KEYS, catalogueQuery, searchCourses } from "@/lib/catalogue";
 
-export const metadata: Metadata = { title: "Learning Centre" };
+export const metadata: Metadata = {
+  title: "Learning Centre",
+  description: "Free courses from organisations and trainers, reviewed by the YTP team before they are published.",
+};
 
-export default function LearningPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+/** The public Learning Centre (M8.5, D-238 B1, B12): anyone can browse; taking a course comes later (B3). */
+async function Catalogue({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+  const values = Object.fromEntries(CATALOGUE_KEYS.map((k) => [k, first(params[k])])) as Record<string, string | undefined>;
+  const result = await searchCourses(catalogueQuery(values));
+  return <CatalogueView values={values} result={result} base="/learning" />;
+}
+
+export default function LearningPage(props: { searchParams: SearchParams }) {
   return (
     <>
       <PageHero
         eyebrow="Learning Centre"
-        status="Coming soon"
         title="Build job-ready skills"
-        description="Courses and resources to help you prepare for work and grow your career."
+        description="Free courses from organisations and trainers. The YTP team reviews every course before it is published."
       />
-      <FeatureGrid
-        heading="What you will be able to do"
-        features={[
-          { icon: BookOpenIcon, title: "Courses", description: "Structured lessons on workplace and technical skills." },
-          { icon: LibraryIcon, title: "Resources", description: "Guides, templates and reading material." },
-          { icon: LaptopIcon, title: "Learn on any device", description: "Designed to work well on phones." },
-          { icon: ClipboardCheckIcon, title: "Check your progress", description: "Quizzes and progress tracking." },
-          { icon: AwardIcon, title: "Certificates", description: "Record completed learning on your profile." },
-          { icon: TrendingUpIcon, title: "Skill paths", description: "Suggested learning based on your goals." },
-        ]}
-      />
-      <ComingSoonNotice module="The Learning Centre" />
+      <Suspense fallback={<div className="mx-auto w-full max-w-3xl px-4 py-8 text-sm text-muted-foreground sm:px-6">Loading…</div>}>
+        <Catalogue {...props} />
+      </Suspense>
     </>
   );
 }

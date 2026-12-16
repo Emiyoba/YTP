@@ -6045,3 +6045,37 @@ B13 as recommended).
   versions only; nothing about certificates yet; one "isn't available" page; landing with honest counts and an empty
   state; sitemap only.
 - Build, test, then ask for acceptance. `800400` reaches `ytp` only through the D-085 gates. M8.6 is not approved.
+
+### D-239 — M8.5 built and tested, awaiting acceptance (2026-12-16)
+**Date:** 2026-12-16 · **Status:** Built to `M8_5_PLAN.md` (D-238), tested, not yet on `ytp`.
+- **Built:** the public Learning Centre at `/learning` (search, category, level, language, length and provider-type
+  filters, categories with honest course counts, all courses newest first, an honest empty state) and course pages at
+  `/learning/{slug}` (page fields, outline of module and lesson titles with item counts, provider and about, "Taking
+  this course opens soon"); the same at `/app/learning` and `/app/learning/{slug}` for any signed-in account, with a
+  Learning area; public course images of the published version only; courses in the sitemap; "Coming soon" removed
+  from the header, phone menu, Talent sidebar and Talent overview; "Learning" in the account menu; providers' "View in
+  the catalogue". Public API under `/api/v1/public/learning` with `throttle:public-learning` (60 a minute per IP).
+- **Migration:** `2026_12_23_800400_learning_catalogue` (not on `ytp`): generated `search_vector` on course versions
+  with a GIN index, a published-listing index, and the 800300 state guard updated to ignore `search_vector` (without
+  it every status move after `800400` would be refused).
+- **Small departures from the plan (no decision changed):**
+  - No published-version pointer on `learning_courses` (M8_1_DESIGN §8): 800300's partial unique index already allows
+    one published version.
+  - The landing shows all courses, newest first, 12 a page, instead of only the newest six (B12).
+  - The Talent sidebar's "Learning Centre" opens `/app/learning` (its own area); `/app/talent/learning` redirects.
+  - The web course page for a hidden course shows the B11 message with `noindex`; the API answers 404, but a streamed
+    page cannot change its status.
+  - The search form sends empty choices in the address, as the opportunities form does (plain GET, works without
+    JavaScript).
+  - Tests changed for the open Learning Centre: U8 public pages, M2 talent layout (and its time limit raised for the
+    extra visit), sidebar and account-menu unit tests.
+- **Tests:**
+  - API full suite on `ytp_test`: 1,195 passed (19,273 assertions), identity and fingerprints unchanged
+    (`m85-full-api-full.txt`). New `CatalogueTest` (6).
+  - Web: lint and typecheck clean; 415 unit tests pass; production build passes.
+  - Browser (`ytp_e2e`): new `m8-5-catalogue` 3 passed, with axe at 1,280 and 390 px, 44 px targets and no sideways
+    scrolling; G8 16, G5 31, M2 talent layout 7 passed; G1 20 passed with `m1-journey` timing out once and passing on
+    its rerun. Evidence in `evidence/m85-after/` and `m85-e2e-*.txt`.
+- **Until `800400` is on `ytp`, these dev screens fail:** `/learning` and `/app/learning` and their course pages
+  (search uses the new column), and course image links. Everything else keeps working.
+- **Next:** owner acceptance, then the D-085 gates for `800400`. M8.6 is not approved.

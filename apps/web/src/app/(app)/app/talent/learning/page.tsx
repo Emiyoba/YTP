@@ -1,19 +1,6 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { ComingSoonModule } from "@/components/app/coming-soon";
-import { WorkspaceHeading } from "@/components/app/workspace-shell";
-import { comingSoon } from "@/lib/talent-nav";
-
-const content = comingSoon.learning;
-
-export const metadata: Metadata = { title: content.title };
-
-/** Talent workspace module, not available yet (D-031). Access is checked by the talent layout. */
+/** The Learning Centre moved out of the Talent workspace so every account has it (M8.5 B1, X29). */
 export default function TalentLearningPage() {
-  return (
-    <>
-      <WorkspaceHeading title={content.title} intro="Coming soon" />
-      <ComingSoonModule intro={content.intro} features={content.features} />
-    </>
-  );
+  redirect("/app/learning");
 }

@@ -23,8 +23,8 @@ function Soon({ dark = false }: { dark?: boolean }) {
 }
 
 /**
- * The public site navigation (U8, D-220 V4): Opportunities, Mentorship, Learning (marked
- * "Coming soon") and About. Inline from the `lg` breakpoint; below it a Menu button opens a drawer.
+ * The public site navigation (U8, D-220 V4): Opportunities, Mentorship, Learning (open since M8.5) and About.
+ * An item marked `soon` shows "Coming soon". Inline from the `lg` breakpoint; below it a Menu button opens a drawer.
  * The account area (Log in and Register, or the signed-in person) stays in the header at every width.
  */
 export function PublicNav() {

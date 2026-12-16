@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BellIcon, BookmarkIcon, CalendarIcon, SendIcon } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { ComingSoonPanel } from "@/components/app/coming-soon";
@@ -55,9 +56,13 @@ export default function TalentOverviewPage() {
               <Suspense fallback={null}>
                 <OverviewRecommendations />
               </Suspense>
-              <ComingSoonPanel title="Learning Centre">
-                Free courses and records of completion from approved providers will appear here.
-              </ComingSoonPanel>
+              <section aria-label="Learning Centre" className="rounded-xl border bg-card p-5">
+                <h2 className="font-semibold text-brand-navy">Learning Centre</h2>
+                <p className="mt-2 text-sm text-muted-foreground">Browse free courses from approved providers. Taking courses opens soon.</p>
+                <Link href="/app/learning" className="mt-2 inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-2">
+                  Browse courses
+                </Link>
+              </section>
             </div>
           </>
         )}
