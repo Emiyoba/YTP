@@ -6033,3 +6033,15 @@ ytp". Backup: D-236.
   sign-in redirect, and the authoring and review APIs answer 401 when signed out.
 - **Evidence:** `m84-ytp-premigrate.txt`, `m84-ytp-migrate.txt` and `m84-ytp-after.txt`.
 - M8.4 is complete. M8.5 needs its own plan and approval.
+
+### D-238 — M8.5 plan approved, B1 to B13 as recommended (product owner, 2026-12-16)
+**Date:** 2026-12-16 · **Status:** Approved ("approve", in reply to the request to approve `M8_5_PLAN.md` with B1 to
+B13 as recommended).
+- `M8_5_PLAN.md` v1.0 is approved: the public Learning Centre at `/learning`, course pages at `/learning/{slug}`, the
+  same catalogue signed in at `/app/learning`, search and filters. Migration `2026_12_23_800400_learning_catalogue`.
+- B1 to B13 as recommended: public and signed-in catalogue; only published courses of approved providers; an honest
+  "opens soon" notice instead of enrolment; full-text search; category, level, language, provider type and length
+  filters; outline without item content; no instructors; provider name and about; public images of published
+  versions only; nothing about certificates yet; one "isn't available" page; landing with honest counts and an empty
+  state; sitemap only.
+- Build, test, then ask for acceptance. `800400` reaches `ytp` only through the D-085 gates. M8.6 is not approved.

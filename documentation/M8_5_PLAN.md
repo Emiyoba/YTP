@@ -3,7 +3,8 @@
 **Version:** v1.0 (2026-12-16) · **Baseline:** `M8_PLAN.md` v1.0 (D-210: §4.1, §4.11, X1, X2, X29), `M8_1_DESIGN.md`
 v1.0 (D-214: §7 public catalogue, §8 migration `800400_learning_catalogue`, §9 API outline, Z5, Z8), M8.4 (accepted
 D-235, `800300` on `ytp` batch 43, D-237).
-**Status:** **Awaiting the product owner's approval.** Approving it approves this plan with B1 to B13 (§3) as
+**Status:** **Approved** by the product owner on 2026-12-16 with B1 to B13 as recommended (D-238).
+Approving it approved this plan with B1 to B13 (§3) as
 recommended (or as the owner decides), after which M8.5 is built, tested and offered for acceptance. Migration
 `800400` reaches `ytp` only through the D-085 gates.
 
