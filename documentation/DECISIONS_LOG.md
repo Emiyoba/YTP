@@ -6199,3 +6199,18 @@ Backup: D-246.
   learning view.
 - **Evidence:** `m86-ytp-premigrate.txt`, `m86-ytp-migrate.txt` and `m86-ytp-after.txt`.
 - M8.6 is complete. M8.7 needs its own plan and approval.
+
+### D-248 — M8.7 plan approved, K1 to K15 as recommended (product owner, 2026-12-17)
+**Date:** 2026-12-17 · **Status:** Approved ("approve the M8.7 plan with K1–K15 as recommended").
+- `M8_7_PLAN.md` v1.0 is approved. It covers:
+  - quiz items with one-answer, several-answer and true-or-false questions;
+  - a pass mark and an attempt limit per quiz, and one optional final quiz per version;
+  - marking on the server, with every attempt kept and answer keys never sent to learners;
+  - passing completes the quiz item;
+  - reviewers see the right answers;
+  - providers see learners' results, not their answers.
+- Migration: `2026_12_25_800600_learning_quizzes`.
+- K1 to K15 as recommended. K12 moves C11's timing: the "Certificate of completion" choice opens with M8.8, not
+  M8.7.
+- Next: build, test, then ask for acceptance. `800600` reaches `ytp` only through the D-085 gates. M8.8 is not
+  approved.

@@ -3,8 +3,8 @@
 **Version:** v1.0 (2026-12-17) · **Baseline:** `M8_PLAN.md` v1.0 (D-210: §4.6, X14 to X16, X25), `M8_1_DESIGN.md`
 v1.0 (D-214: R10, R11, R12, §5 access matrix, §6 quiz attempt states, §8 migration `800600_learning_quizzes`, §9 API
 outline), `M8_3_PLAN.md` (C11), M8.6 (accepted D-245, `800500` on `ytp` batch 45, D-247).
-**Status:** **Awaiting the product owner's approval.** Nothing is built until this plan and K1 to K15 (§3) are
-approved (as recommended or as the owner decides). Migration `800600` reaches `ytp` only through the D-085 gates.
+**Status:** **Approved** by the product owner on 2026-12-17 with K1 to K15 as recommended (D-248). Nothing was built before this
+approval. Migration `800600` reaches `ytp` only through the D-085 gates.
 
 ## 1. Goal
 
