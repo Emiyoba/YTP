@@ -6235,3 +6235,27 @@ Backup: D-246.
   tab), the admin review page, the learning view, the Learners tab and the data download. Course lists, My learning
   and the catalogue keep working. It reaches `ytp` only
   through the D-085 gates.
+
+### D-250 — M8.7 accepted; 800600 inspected on `ytp` (2026-12-17)
+**Date:** 2026-12-17 · **Status:** The owner wrote "i accept M8.7, approve the ytp backup".
+- **M8.7 accepted** (D-249, `d8419cb`, `69a37d4`).
+- **Gate 1 (read-only):**
+  - Connection: `ytp` on host `postgres`; APP_ENV local; no DB_URL; config not cached. The destructive-command guard
+    refuses.
+  - Pending: only `2026_12_25_800600_learning_quizzes`. The highest batch is 45.
+  - Dry run: 29 lines. It adds quiz columns to `learning_items` (dropping and re-adding its kind and shape checks with
+    the quiz branch), `attempt_id` to `learning_item_completions`, four new quiz tables, and guard functions and
+    triggers. It replaces the completions guard. Nothing else is dropped.
+  - Data: 0 courses, versions, items, enrolments and completions; users 5; `failed_jobs` 0. No role or permission
+    changes; no seeder needed.
+- **Evidence:** `m87-ytp-inspect-identity.txt`, `m87-ytp-inspect-status.txt`, `m87-ytp-pretend.txt` and
+  `m87-ytp-inspect-data.txt`.
+
+### D-251 — `ytp` backed up before 800600 (2026-12-17)
+**Date:** 2026-12-17 · **Status:** Gate 2 done ("approve the ytp backup", D-250). Gate 3 not given: nothing applied.
+- **File:** `D:/Xampp/ytp-backups/ytp-before-m87-800600-20261217T111842Z.dump` (custom format, 966,879 bytes).
+  The sha256 is `242bb1a9fc0ea74088781e0c45fe3a440fb0e456f83dc30c945761adf5fbf108`, stored beside the file and
+  re-checked.
+- **Archive:** created 2026-12-17 11:18:42 UTC from `ytp`, with 1,558 TOC entries. `pg_restore --list` reads it and
+  shows the data of `users`, `documents`, `migrations`, `learning_items` and `learning_enrolments`.
+- **Evidence:** `m87-ytp-backup.txt` and `m87-ytp-backup-list.txt`.
