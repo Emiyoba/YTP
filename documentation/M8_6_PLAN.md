@@ -3,7 +3,7 @@
 **Version:** v1.0 (2026-12-16) · **Baseline:** `M8_PLAN.md` v1.0 (D-210: §4.5, §4.10, X1, X11 to X14, X22, X25,
 X26), `M8_1_DESIGN.md` v1.0 (D-214: R1, R2, R8 to R10, R14 to R16, §5 access matrix, §6 enrolment states, §7, §8
 migration `800500_learning_enrolments`, §9 API outline), M8.5 (accepted D-240, `800400` on `ytp` batch 44, D-242).
-**Status:** **Approved** by the product owner on 2026-12-16 with A1 to A15 as recommended (D-243).
+**Status:** **Approved** by the product owner on 2026-12-16 with A1 to A15 as recommended (D-243). Built (D-244), accepted with A16 as built (D-245); `800500` on `ytp` batch 45 (D-247).
 Approving it approved this plan with A1 to A15 (§3) as
 recommended (or as the owner decides), after which M8.6 is built, tested and offered for acceptance. Migration
 `800500` reaches `ytp` only through the D-085 gates.
@@ -167,7 +167,7 @@ permission or role, so no seeder run.
    progress to providers (A11; the enrol note tells learners), and how long learning records are kept. They don't
    block building.
 
-## 9. Found during the build (D-244): A16, awaiting the owner
+## 9. Found during the build (D-244): A16, decided as recommended (D-245)
 
 | # | Question | Built as (recommended) | Alternative |
 |---|---|---|---|

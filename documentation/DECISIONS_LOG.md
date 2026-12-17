@@ -6149,3 +6149,53 @@ ytp". Backup: D-241.
   organisations (they count learners), the Learners tab, My learning and the learning view; Enrol for free shows an
   error. The catalogue, course pages, reviews and the Talent overview still load. It reaches `ytp` only through the
   D-085 gates.
+
+### D-245 — M8.6 accepted, A16 as built; 800500 inspected on `ytp` (2026-12-17)
+**Date:** 2026-12-17 · **Status:** The owner wrote "i accept 1 and 2 approve the ytp backup, then apply
+2026_12_24_800500_learning_enrolments to ytp". Item 1 was acceptance of M8.6 (D-244). Item 2 was the A16 choice.
+Accepting it is read as the recommendation, as built.
+- **M8.6 accepted** (D-244, `f45d298`).
+- **A16, as built:** account deletion is never blocked. A trainer's deleted account takes their courses (M8.3), and
+  with them the learners' enrolments, marks and history in those courses (cascading keys). No read-only record is
+  kept. Organisations' courses are not affected.
+- **One message, three gates:** the backup approval and the approval naming the file came in the same message, in that
+  order. Each gate was still done and checked in turn. The next step went ahead only because the step before it was
+  clean.
+- **Gate 1 (read-only):**
+  - Connection: `ytp` on host `postgres`; APP_ENV local; no DB_URL; config not cached. The destructive-command guard
+    refuses.
+  - Pending: only `2026_12_24_800500_learning_enrolments`. The highest batch is 44.
+  - Dry run: 18 statements, all on the three new tables (keys, indexes, checks, the partial unique index, three guard
+    functions and triggers). No existing table is changed.
+  - Data: 0 courses, versions, items and partner agreements; users 5; `failed_jobs` 0. No role or permission
+    changes; no seeder needed.
+- **Evidence:** `m86-ytp-inspect-identity.txt`, `m86-ytp-inspect-status.txt`, `m86-ytp-pretend.txt` and
+  `m86-ytp-inspect-data.txt`.
+
+### D-246 — `ytp` backed up before 800500 (2026-12-17)
+**Date:** 2026-12-17 · **Status:** Gate 2 done ("approve the ytp backup", D-245).
+- **File:** `D:/Xampp/ytp-backups/ytp-before-m86-800500-20261217T042404Z.dump` (custom format, 951,333 bytes).
+  The sha256 is `9aaed9110c0b3d49605a954e1b72df8b14becc35da6e5998495ceaf864d06da3`, stored beside the file and
+  re-checked.
+- **Archive:** created 2026-12-17 04:24:05 UTC from `ytp`, with 1,531 TOC entries. `pg_restore --list` reads it and
+  shows the data of `users`, `documents`, `migrations`, `learning_providers` and `learning_courses`.
+- **Evidence:** `m86-ytp-backup.txt` and `m86-ytp-backup-list.txt`.
+
+### D-247 — 800500 applied to `ytp` (2026-12-17)
+**Date:** 2026-12-17 · **Status:** Gate 3 done ("apply 2026_12_24_800500_learning_enrolments to ytp", D-245).
+Backup: D-246.
+- **Before applying:** `current_database()` was `ytp`; no DB_URL; config not cached. 800500 was the only pending
+  migration.
+- **Migration:** `2026_12_24_800500_learning_enrolments` applied as batch 45 in 145 ms, run by its path. No
+  migrations are pending.
+  - New tables: `learning_enrolments`, `learning_item_completions` and `learning_enrolment_events`.
+  - New guard triggers: `learning_enrolments_guard`, `learning_completions_guard` and
+    `learning_enrolment_events_guard`.
+  - New partial unique index: `learning_enrolments_one_current`.
+  - Unchanged: users 5; documents (evidence 2, organisation_evidence 2, organisation_logo 2); `failed_jobs` 0;
+    enrolments 0.
+- **Afterwards:** the dev web container was restarted. `/learning` and `/app/learning/my` answer 200.
+- The dev screens listed in D-244 now load: the course lists and editors, the Learners tab, My learning and the
+  learning view.
+- **Evidence:** `m86-ytp-premigrate.txt`, `m86-ytp-migrate.txt` and `m86-ytp-after.txt`.
+- M8.6 is complete. M8.7 needs its own plan and approval.
