@@ -6231,6 +6231,7 @@ Backup: D-246.
   matrix now 79 routes; web lint, typecheck, 434+ unit tests and build; browser G8b (M8.5–M8.7) 9, G8a 13, G1 22,
   M2 talent layout 7, G5 31, all passed. G8b now includes `m8-7-quizzes`.
 - `800600` is on `ytp_e2e` (batch 37) and in the test database only; it is not on `ytp`. Until it is, on the dev
-  site the course editor and course lists, the course preview and review pages, the learning view, My learning, the
-  Learners tab and the data download fail to load (the quiz columns and tables do not exist). It reaches `ytp` only
+  site these fail to load, because the quiz columns and tables do not exist: opening a course in the editor (every
+  tab), the admin review page, the learning view, the Learners tab and the data download. Course lists, My learning
+  and the catalogue keep working. It reaches `ytp` only
   through the D-085 gates.
