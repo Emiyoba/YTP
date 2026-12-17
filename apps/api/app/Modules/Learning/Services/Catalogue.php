@@ -148,6 +148,8 @@ class Catalogue
             // M8.6 (A1): open courses take enrolments; invitation-only ones wait for M8.9.
             'access' => $v->access,
             'prerequisites' => $v->prerequisites,
+            // M8.8 (L2): what learners get at the end.
+            'awards' => $v->issues, // M8.8: what a learner gets at the end (public; the internal field name stays private)
             'provider' => [
                 ...$this->summary($v)['provider'],
                 'about' => $provider->about,

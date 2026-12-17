@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Learning\Models\LearningCourse as Course;
 use App\Modules\Learning\Models\LearningEnrolment as Enrolment;
+use App\Modules\Learning\Services\Certificates;
 use App\Modules\Learning\Services\CourseAuthors;
 use App\Modules\Learning\Services\CourseFiles;
 use App\Modules\Learning\Services\Enrolments;
@@ -112,6 +113,15 @@ class LearnerController extends Controller
         return response()->json(['data' => $quizzes->view($quizzes->own($request->user(), $enrolment, $attempt))]);
     }
 
+    /** @return array{certificate: array<string, mixed>|null, can_get: ?string} */
+    private function certificate(Enrolment $e): array
+    {
+        $certificates = app(Certificates::class);
+        $current = $certificates->current($e);
+
+        return ['certificate' => $certificates->brief($current), 'can_get' => $current === null ? $certificates->offered($e) : null];
+    }
+
     /** @return array<string, mixed> one course in My learning */
     private function summary(Enrolment $e): array
     {
@@ -126,6 +136,8 @@ class LearnerController extends Controller
             'enrolled_at' => $e->enrolled_at->toIso8601ZuluString(), 'completed_at' => $e->completed_at?->toIso8601ZuluString(),
             'withdrawn_at' => $e->withdrawn_at?->toIso8601ZuluString(), 'access_ends_at' => $e->access_ends_at?->toIso8601ZuluString(),
             'last_activity_at' => $e->last_activity_at?->toIso8601ZuluString(),
+            // M8.8 (L1, L12): what the learner can get and what they have.
+            ...$this->certificate($e),
         ];
     }
 
@@ -144,6 +156,7 @@ class LearnerController extends Controller
         return [
             ...$summary,
             'done_item_ids' => $this->enrolments->progress($e)['done_ids'],
+            'default_name' => app(Certificates::class)->defaultName($e->user),
             'version' => [
                 'title' => $v['title'], 'summary' => $v['summary'], 'objectives' => $v['objectives'], 'category' => $v['category'],
                 'level' => $v['level'], 'language' => $v['language'], 'language_other' => $v['language_other'],

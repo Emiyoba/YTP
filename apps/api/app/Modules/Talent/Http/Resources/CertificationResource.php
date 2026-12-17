@@ -3,6 +3,7 @@
 namespace App\Modules\Talent\Http\Resources;
 
 use App\Modules\Documents\Http\Resources\EvidenceResource;
+use App\Modules\Learning\Services\Certificates;
 use App\Modules\Talent\Models\TalentCertification;
 use App\Modules\Talent\Support\MonthDate;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ class CertificationResource extends JsonResource
     {
         /** @var TalentCertification $c */
         $c = $this->resource;
+        $ytp = $c->source === TalentCertification::SOURCE_YTP;
 
         return [
             'id' => $c->id,
@@ -28,7 +30,10 @@ class CertificationResource extends JsonResource
             'credential_id' => $c->credential_id,
             'credential_url' => $c->credential_url,
             'position' => $c->position,
-            'verification' => VerificationLabel::for($c->verification_status),
+            'verification' => $ytp ? ['status' => 'verified', 'label' => 'Issued through YTP, verifiable'] : VerificationLabel::for($c->verification_status),
+            // M8.8 (L8): a YTP certificate can only be removed; it links to its public verification page.
+            'source' => $c->source,
+            'verify_url' => $ytp && $c->credential_id !== null ? Certificates::verifyUrl($c->credential_id) : null,
             'updated_at' => $c->updated_at?->toIso8601ZuluString(),
             // Supporting documents (6.3): shown to the owner only; never storage keys or hashes.
             'evidence' => EvidenceResource::collection($c->loadMissing('evidence.document')->evidence),

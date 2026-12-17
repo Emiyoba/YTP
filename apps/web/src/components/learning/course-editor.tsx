@@ -194,7 +194,7 @@ function CoursePageForm({ course, options, onChange }: { course: Course; options
           </Labelled>
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">What learners get at the end</legend>
-            {(["record", "none", "certificate"] as const).map((k) => {
+            {(["certificate", "record", "none"] as const).map((k) => {
               const offered = options.issues.includes(k);
               return (
                 <label key={k} className="flex min-h-11 items-center gap-2 text-sm">
@@ -203,6 +203,7 @@ function CoursePageForm({ course, options, onChange }: { course: Course; options
                 </label>
               );
             })}
+            <p className="text-sm text-muted-foreground">A certificate of completion goes to learners who pass the final quiz and finish every required item. A record of completion goes to learners who finish every required item. Neither is an accreditation, licence or recognised qualification.</p>
           </fieldset>
           <p className="text-sm text-muted-foreground">Who can join: every signed-in learner. Invitation-only and cohort courses come later.</p>
         </fieldset>

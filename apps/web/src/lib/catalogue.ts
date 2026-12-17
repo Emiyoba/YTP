@@ -25,6 +25,8 @@ export type CataloguePage = CatalogueCourse & {
   objectives: string[];
   access: "open" | "invitation";
   prerequisites: string | null;
+  /** M8.8 (L2): what learners get at the end. */
+  awards?: "certificate" | "record" | "none";
   provider: CatalogueCourse["provider"] & { about: string | null; organisation_id: string | null };
   outline: { title: string; summary: string | null; lessons: CatalogueOutlineLesson[] }[];
 };

@@ -5,7 +5,7 @@
 `800700_learning_certificates`, §9 API outline, §10 certificate rules, Z1 QR code, Z9 reference), `M8_7_PLAN.md`
 (K11 final quiz, K12 "Certificate of completion" opens with M8.8), M8.7 (accepted D-250, `800600` on `ytp` batch 46,
 D-252).
-**Status:** **Approved** by the product owner on 2026-12-17 with L1 to L16 as recommended (D-253). Nothing was built before
+**Status:** **Built and tested** (D-254), awaiting acceptance. **Approved** by the product owner on 2026-12-17 with L1 to L16 as recommended (D-253). Nothing was built before
 this approval. Migration `800700` reaches `ytp` only through the D-085 gates.
 
 ## 1. Goal
@@ -202,3 +202,14 @@ No new permission or role, so no seeder run.
 3. Still for legal advice, unchanged (`M8_PLAN.md` §11), not blocking the build: the wording of the
    not-an-accreditation statement (the build uses "This is not an accreditation, licence or recognised
    qualification." until advised), and how long certificates and their tombstones are kept.
+
+## 9. Build notes (D-254)
+
+Small differences from §4, none of which changes a decision:
+
+| Plan | Built | Why |
+|---|---|---|
+| `replaced_by_id` on the old certificate | `replaces_id` on the new one (unique, self-reference); the old one moves to `replaced` only when a successor points at it | A row never has to be updated to point forwards, so the issue guard can check the copy against a valid predecessor in one insert |
+| The public course page unchanged | It gains "At the end: A certificate of completion" or "A record of completion" (public field `awards`) | Learners know before enrolling what they get; the internal field name `issues` stays out of public answers, as the M8.5 privacy test requires |
+| Public check limited to 30 a minute per address (L6) | The limit is per IP as seen by the API; the web server's own fetch for `/certificates/verify/{reference}` comes from one address, so through the site the limit is shared by all visitors | The API trusts no proxy header (as for the public catalogue). Typing references through the site is still slowed; a trusted-proxy setting is for the hosting stage |
+| Profile row edit refused | The Edit button is hidden for certificates issued through YTP; the API answers 409 "Certificates issued through YTP can't be edited. You can remove them." | Defence in depth, the database also refuses (`talent_certifications_ytp_guard`) |

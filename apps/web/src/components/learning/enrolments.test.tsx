@@ -32,12 +32,15 @@ const summary = (over: Partial<EnrolmentSummary> = {}): EnrolmentSummary => ({
   withdrawn_at: null,
   access_ends_at: null,
   last_activity_at: "2026-12-16T11:00:00Z",
+  certificate: null,
+  can_get: null,
   ...over,
 });
 
 const enrolment = (over: Partial<Enrolment> = {}): Enrolment => ({
   ...summary(),
   done_item_ids: ["i1"],
+  default_name: "Chanda Mwale",
   version: { title: "Bookkeeping basics", summary: null, objectives: [], category: null, level: "beginner", language: "en", language_other: null, estimated_hours: 2, prerequisites: null },
   modules: [
     {

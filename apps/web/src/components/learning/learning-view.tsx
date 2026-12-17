@@ -4,13 +4,14 @@ import { CheckCircle2Icon, CircleIcon, ExternalLinkIcon, FileTextIcon, PlayCircl
 import { useState } from "react";
 
 import { FormMessage } from "@/components/forms/form-parts";
+import { CertificatePanel } from "@/components/learning/certificate-panel";
 import { PlainText } from "@/components/learning/course-preview";
 import { ProgressBar } from "@/components/learning/my-learning";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { api, describeError } from "@/lib/api-client";
 import { ITEM_KIND_LABEL, LEVEL_LABEL, quizRules } from "@/lib/courses";
-import { accessNotice, allItems, API_ENROLMENTS, attemptHref, ENROLMENT_STATUS_LABEL, quizStanding, type Enrolment, type LearnerItem, type QuizAttempt } from "@/lib/enrolments";
+import { accessNotice, allItems, API_ENROLMENTS, attemptHref, ENROLMENT_STATUS_LABEL, learningViewHref, quizStanding, type Enrolment, type LearnerItem, type QuizAttempt } from "@/lib/enrolments";
 import { goTo } from "@/lib/navigation";
 
 const link = "inline-flex min-h-11 items-center gap-2 text-sm text-primary underline underline-offset-2";
@@ -117,6 +118,9 @@ export function LearningView({ initial }: { initial: Enrolment }) {
           </a>
         )}
       </header>
+
+      {/* M8.8 (L1, L12): the certificate or record of a completed course. */}
+      {e.status === "completed" && <CertificatePanel enrolmentId={e.id} certificate={e.certificate} canGet={e.can_get} defaultName={e.default_name} reload={learningViewHref(e.id)} />}
 
       <div className="space-y-2">
         {said && <FormMessage tone="success">{said}</FormMessage>}

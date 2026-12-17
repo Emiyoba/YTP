@@ -118,7 +118,7 @@ export function quizRules(q: { pass_mark: number; max_attempts: number | null; i
 export const LEVEL_LABEL: Record<string, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
 
 export const ISSUES_LABEL: Record<string, string> = {
-  certificate: "Certificate of completion (needs a final quiz; comes with certificates)",
+  certificate: "Certificate of completion (needs a final quiz)",
   record: "Record of completion",
   none: "Nothing",
 };

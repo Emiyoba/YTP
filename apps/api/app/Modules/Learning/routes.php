@@ -1,10 +1,12 @@
 <?php
 
 use App\Modules\Learning\Http\Controllers\AdminCategoryController as Categories;
+use App\Modules\Learning\Http\Controllers\AdminCertificateController as AdminCertificates;
 use App\Modules\Learning\Http\Controllers\AdminProviderController as AdminProviders;
 use App\Modules\Learning\Http\Controllers\AdminReviewController as AdminReviews;
 use App\Modules\Learning\Http\Controllers\AdminVideoHostController as VideoHosts;
 use App\Modules\Learning\Http\Controllers\CatalogueController as Catalogue;
+use App\Modules\Learning\Http\Controllers\CertificateController as Certificates;
 use App\Modules\Learning\Http\Controllers\CourseAuthoringController as Authoring;
 use App\Modules\Learning\Http\Controllers\LearnerController as Learner;
 use App\Modules\Learning\Http\Controllers\OrganisationLearningController as OrgLearning;
@@ -149,6 +151,33 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
         });
     });
 
+    // M8.8 (D-253): the holder's certificates (L1, L7, L8, L11). Anyone else gets 404.
+    Route::name('api.v1.learning.certificates.')->group(function () {
+        Route::post('learning/enrolments/{enrolment}/certificate', [Certificates::class, 'issue'])->whereUuid('enrolment')->middleware('throttle:learning-writes')->name('issue');
+        Route::get('learning/certificates', [Certificates::class, 'index'])->name('index');
+        Route::prefix('learning/certificates/{certificate}')->whereUuid('certificate')->group(function () {
+            Route::get('/', [Certificates::class, 'show'])->name('show');
+            Route::get('pdf', [Certificates::class, 'pdf'])->middleware('throttle:learning-writes')->name('pdf');
+            Route::post('profile', [Certificates::class, 'profile'])->middleware('throttle:learning-writes')->name('profile');
+            Route::post('appeal', [Certificates::class, 'appeal'])->middleware('throttle:learning-writes')->name('appeal');
+        });
+    });
+
+    // M8.8 (L10, L11): revoke, reissue and appeals.
+    Route::prefix('admin/learning/certificates')->name('api.v1.admin.learning.certificates.')
+        ->middleware(['can:workspace.admin.access', 'can:learning.certificates.manage'])->group(function () {
+            Route::get('/', [AdminCertificates::class, 'index'])->name('index');
+            Route::get('appeals', [AdminCertificates::class, 'appeals'])->name('appeals');
+            Route::prefix('{certificate}')->whereUuid('certificate')->group(function () {
+                Route::get('/', [AdminCertificates::class, 'show'])->name('show');
+                Route::middleware('throttle:learning-writes')->group(function () {
+                    Route::post('revoke', [AdminCertificates::class, 'revoke'])->name('revoke');
+                    Route::post('reissue', [AdminCertificates::class, 'reissue'])->name('reissue');
+                    Route::post('appeal', [AdminCertificates::class, 'decide'])->name('decide');
+                });
+            });
+        });
+
     // The file itself: a signed, 5-minute link that also needs the reader's session (M8.3).
     Route::get('learning/files/{document}/content', [Authoring::class, 'content'])->whereUuid('document')->middleware('signed')->name('api.v1.learning.files.content');
 });
@@ -162,3 +191,7 @@ Route::prefix('public/learning')->name('api.v1.public.learning.')->middleware('t
 });
 Route::get('public/learning/courses/{slug}/image', [Catalogue::class, 'image'])->where('slug', '[a-z0-9-]{1,140}')
     ->middleware('throttle:public-images')->name('api.v1.public.learning.image');
+
+// M8.8 (L6): public verification by reference, 30 a minute per IP (design §9).
+Route::get('public/certificates/{reference}', [Certificates::class, 'verify'])->where('reference', '[A-Za-z0-9 -]{1,40}')
+    ->middleware('throttle:certificate-verify')->name('api.v1.public.certificates.verify');

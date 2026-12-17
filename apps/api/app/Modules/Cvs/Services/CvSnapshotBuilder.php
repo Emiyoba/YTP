@@ -5,6 +5,7 @@ namespace App\Modules\Cvs\Services;
 use App\Models\User;
 use App\Modules\Cvs\Models\Cv;
 use App\Modules\Cvs\Support\CvLabels;
+use App\Modules\Learning\Services\Certificates;
 use App\Modules\Talent\Models\TalentCertification;
 use App\Modules\Talent\Models\TalentEducation;
 use App\Modules\Talent\Models\TalentExperience;
@@ -149,7 +150,9 @@ class CvSnapshotBuilder
                 'issued_on' => MonthDate::format($c->issued_on),
                 'expires_on' => MonthDate::format($c->expires_on),
                 'credential_id' => $c->credential_id,
-                'credential_url' => $c->credential_url,
+                // M8.8 (L8): a YTP certificate shows its verification page and label.
+                'credential_url' => $c->source === TalentCertification::SOURCE_YTP && $c->credential_id !== null ? Certificates::verifyUrl($c->credential_id) : $c->credential_url,
+                'issued_through_ytp' => $c->source === TalentCertification::SOURCE_YTP,
             ]),
             'skills' => $this->skills($user),
             'languages' => $this->visibility->visibleToOthers(

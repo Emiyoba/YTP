@@ -164,7 +164,8 @@ test.describe.serial("M8.3: course authoring", () => {
     await details.getByRole("combobox", { name: "Language" }).selectOption("nya");
     await details.getByRole("spinbutton", { name: "Estimated hours" }).fill("2.5");
     await details.getByRole("radio", { name: "Record of completion" }).check();
-    await expect(details.getByRole("radio", { name: /Certificate of completion/ })).toBeDisabled();
+    // M8.8 (L2): "Certificate of completion" is open; it needs a final quiz before the course can be sent.
+    await expect(details.getByRole("radio", { name: "Certificate of completion (needs a final quiz)" })).toBeEnabled();
     await details.getByRole("button", { name: "Save course page" }).click();
     await expect(details.getByText("Course page saved.")).toBeVisible();
     await expectNoSeriousA11yIssues(page, "Course page");

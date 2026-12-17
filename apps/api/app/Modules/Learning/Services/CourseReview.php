@@ -80,6 +80,8 @@ class CourseReview
         $finals = $modules->flatMap->lessons->flatMap->items->where('is_final', true);
         $need($finals->count() <= 1, 'quizzes', 'Only one quiz can be the final quiz.');
         $need($finals->every(fn (Item $i) => $i->required), 'quizzes', 'Make the final quiz required.');
+        // M8.8 (L2): a certificate of completion needs a final quiz.
+        $need($version->issues !== 'certificate' || $finals->isNotEmpty(), 'quizzes', 'A certificate of completion needs a final quiz.');
         if ($version->image_document_id !== null) {
             $image = $version->image;
             $need($image !== null && $image->scan_status !== Document::PENDING, 'image', 'Wait for the security check on the course image.');

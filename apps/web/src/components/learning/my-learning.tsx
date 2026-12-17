@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { MyCertificates } from "@/components/learning/certificate-panel";
+import { KIND_SHORT, type Certificate } from "@/lib/certificates";
 import { accessNotice, ENROLMENT_STATUS_LABEL, learningViewHref, type EnrolmentSummary } from "@/lib/enrolments";
 
 /** A progress bar with its words; the words carry the meaning, the bar only shows it. */
@@ -36,6 +38,8 @@ export function EnrolmentCard({ enrolment: e }: { enrolment: EnrolmentSummary })
       <ProgressBar percent={e.progress.percent} label={`Progress in ${e.course.title}`} />
       <p className="text-sm">{progressText(e)}</p>
       {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
+      {/* M8.8 (L1, L14): a completed course that offers a certificate or record not yet asked for. */}
+      {e.can_get && <p className="text-sm font-medium">You can get your {KIND_SHORT[e.can_get]}: open the course to confirm the name to print.</p>}
       <p className="flex flex-wrap gap-3">
         {action && (
           <Link
@@ -59,8 +63,8 @@ export function EnrolmentCard({ enrolment: e }: { enrolment: EnrolmentSummary })
 }
 
 /** A13: the courses this person is taking, has finished or has left. */
-export function MyLearning({ enrolments }: { enrolments: EnrolmentSummary[] }) {
-  if (enrolments.length === 0) {
+export function MyLearning({ enrolments, certificates = [] }: { enrolments: EnrolmentSummary[]; certificates?: Certificate[] }) {
+  if (enrolments.length === 0 && certificates.length === 0) {
     return (
       <div className="space-y-2 rounded-xl border border-dashed p-6 text-center">
         <p className="font-medium">You haven&apos;t started a course yet.</p>
@@ -90,6 +94,7 @@ export function MyLearning({ enrolments }: { enrolments: EnrolmentSummary[] }) {
             </ul>
           </section>
         ))}
+      <MyCertificates certificates={certificates} />
     </div>
   );
 }

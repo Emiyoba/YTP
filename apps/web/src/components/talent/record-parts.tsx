@@ -80,7 +80,8 @@ export function RecordActions({
   index: number;
   count: number;
   busy: boolean;
-  onEdit: () => void;
+  /** Omitted for records that can't be edited (M8.8: certificates issued through YTP). */
+  onEdit?: () => void;
   onMove: (direction: -1 | 1) => void;
   onDelete: () => void;
 }) {
@@ -102,9 +103,11 @@ export function RecordActions({
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Button type="button" size="sm" variant="outline" onClick={onEdit} aria-label={`Edit ${label}`}>
-        Edit
-      </Button>
+      {onEdit && (
+        <Button type="button" size="sm" variant="outline" onClick={onEdit} aria-label={`Edit ${label}`}>
+          Edit
+        </Button>
+      )}
       <Button type="button" size="sm" variant="outline" disabled={busy || index === 0} onClick={() => onMove(-1)} aria-label={`Move up: ${label}`}>
         Move up
       </Button>

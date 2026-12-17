@@ -149,7 +149,10 @@ const enrolment = (quiz: QuizState): Enrolment => ({
   withdrawn_at: null,
   access_ends_at: null,
   last_activity_at: null,
+  certificate: null,
+  can_get: null,
   done_item_ids: quiz.passed ? ["q1"] : [],
+  default_name: "Chanda Mwale",
   version: { title: "Bookkeeping basics", summary: null, objectives: [], category: null, level: null, language: "en", language_other: null, estimated_hours: null, prerequisites: null },
   modules: [{ id: "m1", title: "Getting started", summary: null, lessons: [{ id: "l1", title: "Why keep books", summary: null, items: [{ id: "q1", kind: "quiz", title: "Check your understanding", required: true, quiz }] }] }],
 });

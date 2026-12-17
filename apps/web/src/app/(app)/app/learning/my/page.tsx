@@ -5,15 +5,17 @@ import { WorkspaceHeading } from "@/components/app/workspace-shell";
 import { FormMessage } from "@/components/forms/form-parts";
 import { MyLearning } from "@/components/learning/my-learning";
 import { adminGet } from "@/lib/auth/admin-data";
+import { API_CERTIFICATES, type Certificate } from "@/lib/certificates";
 import { API_ENROLMENTS, type EnrolmentSummary } from "@/lib/enrolments";
 
 export const metadata: Metadata = { title: "My learning" };
 
 /** M8.6 (A13): the courses this person takes. First data from the server (D-166). */
 async function List() {
-  const result = await adminGet<{ data: EnrolmentSummary[] }>(API_ENROLMENTS);
+  const [result, certificates] = await Promise.all([adminGet<{ data: EnrolmentSummary[] }>(API_ENROLMENTS), adminGet<{ data: Certificate[] }>(API_CERTIFICATES)]);
   if (result.status !== "ok") return <FormMessage tone="error">Your courses could not be loaded. Try again shortly.</FormMessage>;
-  return <MyLearning enrolments={result.data.data} />;
+  // M8.8 (L12): certificates and records; the courses still show if these could not be loaded.
+  return <MyLearning enrolments={result.data.data} certificates={certificates.status === "ok" ? certificates.data.data : []} />;
 }
 
 export default function MyLearningPage() {

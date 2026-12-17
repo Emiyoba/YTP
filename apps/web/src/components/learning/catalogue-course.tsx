@@ -26,6 +26,7 @@ export function CatalogueCoursePage({
     ["Level", course.level ? (LEVEL_LABEL[course.level] ?? course.level) : null],
     ["Language", languageText(course)],
     ["Time", hoursText(course.estimated_hours)],
+    ["At the end", course.awards === "certificate" ? "A certificate of completion" : course.awards === "record" ? "A record of completion" : null],
     ["Updated", course.published_at ? longDate(course.published_at) : null],
   ];
   const lessons = course.outline.reduce((n, m) => n + m.lessons.length, 0);

@@ -10,7 +10,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * A certification (D-048). Optional for profile completion. Always
- * self-declared in M2 (D-051). The credential URL is never fetched.
+ * self-declared in M2 (D-051), except a certificate issued through YTP (M8.8 L8), which is verified and can only be
+ * removed. The credential URL is never fetched.
  *
  * @property string $id
  * @property string $user_id
@@ -22,12 +23,17 @@ use Illuminate\Support\Carbon;
  * @property ?string $credential_url
  * @property int $position
  * @property string $verification_status
+ * @property string $source
+ * @property ?string $learning_certificate_id
  */
 class TalentCertification extends Model
 {
     use HasUuids;
 
     public const MAX_PER_USER = 50;
+
+    /** M8.8 (L8): a certificate issued through YTP; every other row is self-declared (D-051). */
+    public const SOURCE_YTP = 'ytp_learning';
 
     protected $fillable = ['name', 'issuer', 'issued_on', 'expires_on', 'credential_id', 'credential_url'];
 

@@ -1,5 +1,6 @@
 /** M8.6 enrolment, learning and progress (M8_6_PLAN, D-243). Types, labels and small helpers; safe in client code. */
 
+import type { Certificate, CertificateKind } from "@/lib/certificates";
 import type { ItemKind, QuestionKind } from "@/lib/courses";
 
 export type EnrolmentStatus = "active" | "completed" | "withdrawn" | "expired";
@@ -19,6 +20,9 @@ export type EnrolmentSummary = {
   withdrawn_at: string | null;
   access_ends_at: string | null;
   last_activity_at: string | null;
+  /** M8.8 (L1, L12): the current certificate or record, and what can still be asked for. */
+  certificate: Certificate | null;
+  can_get: CertificateKind | null;
 };
 
 export type LearnerItem = {
@@ -69,6 +73,8 @@ export type LearnerModule = { id: string; title: string; summary: string | null;
 
 export type Enrolment = EnrolmentSummary & {
   done_item_ids: string[];
+  /** M8.8 (L3): the name offered for printing. */
+  default_name: string;
   version: {
     title: string;
     summary: string | null;
@@ -95,6 +101,8 @@ export type CourseLearner = {
   completed_at: string | null;
   /** M8.7 (K13): results only, never answers. */
   quizzes?: LearnerQuizResult[];
+  /** M8.8 (L13): whether a certificate or record was issued; never its reference. */
+  certificate?: CertificateKind | null;
 };
 
 export const API_ENROLMENTS = "/learning/enrolments";

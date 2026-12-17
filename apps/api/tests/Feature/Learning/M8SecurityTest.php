@@ -76,11 +76,13 @@ class M8SecurityTest extends IdentityTestCase
             'slug' => 'ndola-basics', 'enrolment' => '01a27f00-0000-7000-8000-000000000001',
             // M8.7: the quiz question, and an attempt that is nobody's here.
             'question' => $question->id, 'attempt' => '01a27f00-0000-7000-8000-000000000002',
+            // M8.8: a certificate that is nobody's here.
+            'certificate' => '01a27f00-0000-7000-8000-000000000003',
         ];
     }
 
     /** Lists and options any signed-in person may call: they answer with only that person's own courses. */
-    private const OPEN_TO_ALL = ['api/v1/learning/authoring/courses', 'api/v1/learning/authoring/options', 'api/v1/learning/enrolments', 'api/v1/learning/courses/{slug}/enrolment'];
+    private const OPEN_TO_ALL = ['api/v1/learning/authoring/courses', 'api/v1/learning/authoring/options', 'api/v1/learning/enrolments', 'api/v1/learning/courses/{slug}/enrolment', 'api/v1/learning/certificates'];
 
     /** @return Collection<int, RoutingRoute> */
     private function m8Routes(): Collection
@@ -113,7 +115,7 @@ class M8SecurityTest extends IdentityTestCase
     public function test_every_m8_route_refuses_signed_out_callers(): void
     {
         $routes = $this->m8Routes();
-        $this->assertSame(79, $routes->count(), 'The matrix reads the M8 routes from the route table (M8.2 19, M8.3 27, M8.4 16, M8.6 9, M8.7 8)');
+        $this->assertSame(91, $routes->count(), 'The matrix reads the M8 routes from the route table (M8.2 19, M8.3 27, M8.4 16, M8.6 9, M8.7 8, M8.8 12)');
         foreach ($routes as $route) {
             $response = $this->hit(null, $route);
             $this->assertSame(401, $response->status(), $this->method($route).' '.$route->uri());

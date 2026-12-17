@@ -3,6 +3,7 @@
 namespace App\Modules\Learning\Services;
 
 use App\Models\User;
+use App\Modules\Learning\Models\LearningCertificate as Certificate;
 use App\Modules\Learning\Models\LearningCourse as Course;
 use App\Modules\Learning\Models\LearningCourseVersion as Version;
 use App\Modules\Learning\Models\LearningEnrolment as Enrolment;
@@ -60,6 +61,14 @@ class LearningExport
                     'score' => $a->score, 'passed' => $a->passed,
                     'answers' => $this->answers($a),
                 ])->all(),
+            ])->all(),
+            // M8.8 (L15): certificates and records, with any revocation and appeal.
+            'certificates' => Certificate::where('user_id', $user->id)->orderBy('issued_at')->get()->map(fn (Certificate $c) => [
+                'kind' => $c->kind, 'reference' => Certificate::display($c->reference), 'course' => $c->course_title, 'version' => $c->version_no,
+                'provider' => $c->provider_name, 'printed_name' => $c->holder_name, 'issued_at' => $c->issued_at->toIso8601ZuluString(),
+                'status' => $c->status, 'revoked_at' => $c->revoked_at?->toIso8601ZuluString(), 'revocation_reason' => $c->revocation_reason,
+                'appeal' => $c->appeal_text, 'appealed_at' => $c->appealed_at?->toIso8601ZuluString(), 'appeal_outcome' => $c->appeal_outcome,
+                'appeal_reason' => $c->appeal_reason,
             ])->all(),
         ];
     }

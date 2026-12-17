@@ -118,6 +118,13 @@ export function adminTools(user: SessionUser): AdminTool[] {
       icon: "video",
       group: "Learning",
     },
+    can("learning.certificates.manage") && {
+      href: "/app/admin/learning/certificates",
+      title: "Certificates",
+      description: "Find a certificate by reference, revoke or reissue it, and decide appeals.",
+      icon: "verification",
+      group: "Learning",
+    },
     can("talent.registry.view") && {
       href: "/app/admin/registry",
       title: "Talent registry",

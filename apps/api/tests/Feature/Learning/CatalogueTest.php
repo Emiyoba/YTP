@@ -177,7 +177,7 @@ class CatalogueTest extends DocumentsTestCase
             ->assertJsonPath('data.provider.organisation_id', null)->assertJsonPath('data.objectives', ['Record sales'])
             ->assertJsonPath('data.outline.0.title', 'Getting started')->assertJsonPath('data.outline.0.lessons.0.title', 'Why keep books')
             ->assertJsonPath('data.outline.0.lessons.0.items', ['text' => 1, 'file' => 1, 'video' => 1])
-            ->assertJsonPath('data.outline.0.lessons.0.required', 3);
+            ->assertJsonPath('data.outline.0.lessons.0.required', 3)->assertJsonPath('data.awards', 'none');
 
         $answers = [
             $page->getContent(),

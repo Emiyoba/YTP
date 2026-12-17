@@ -82,8 +82,8 @@ class LearningCourseVersion extends Model
 
     public const LEVELS = ['beginner', 'intermediate', 'advanced'];
 
-    /** C11: what the editor offers in M8.3; the CHECK allows `certificate`, `invitation` and `cohort` too. */
-    public const ISSUES_OFFERED = ['record', 'none'];
+    /** C11, M8.8 (L2): what the editor offers; a certificate needs a final quiz (readiness). */
+    public const ISSUES_OFFERED = ['certificate', 'record', 'none'];
 
     public const ACCESS_OFFERED = ['open'];
 

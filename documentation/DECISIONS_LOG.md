@@ -6283,3 +6283,41 @@ Backup: D-246.
 - Migration `2026_12_26_800700_learning_certificates` reaches `ytp` only through the D-085 gates. M8.9 is not
   approved.
 - Still for legal advice, not blocking: the not-an-accreditation wording and how long certificates are kept.
+
+### D-254 — M8.8 built and tested: certificates and verification (2026-12-17)
+**Date:** 2026-12-17 · **Status:** Built to `M8_8_PLAN.md` v1.0 with L1 to L16 (D-253); awaiting the owner's acceptance.
+Migration `2026_12_26_800700_learning_certificates` is on `ytp_test` and `ytp_e2e` only; it reaches `ytp` only through
+the D-085 gates.
+- **Database (`800700`):** `learning_certificates` and `learning_certificate_events`. Each certificate stores its own
+  holder name, course title, version and provider name, so it outlives the course and provider (L4); `YTP-` references
+  of 16 characters from an alphabet without 0, 1, I or O (L5, Z9). Triggers allow only the L10 and L11 moves (valid to
+  revoked, revoked to valid by an appeal decided by a different administrator, valid to replaced by a reissue); no
+  deletes; one current certificate per completion (deferred exclusion); account deletion leaves a tombstone without the
+  name (L15). `talent_certifications` gains `source` and `learning_certificate_id`; a `ytp_learning` row is verified,
+  needs the holder's own valid certificate and can't be edited, only moved or removed (L8, a narrow change to D-051
+  for that source only); every other row stays self-declared.
+- **API:** the learner asks for the certificate with a confirmed name (L1, L3); the PDF is made on request with a QR
+  code (`chillerlan/php-qrcode` 5.0.5, Z1) and the not-an-accreditation statement (L7); add to profile; one appeal.
+  Staff with `learning.certificates.manage` find, revoke (taken off the profile, L9), reissue and decide appeals,
+  each audited. The public check `GET public/certificates/{reference}` shows only the L6 fields, answers unknown and
+  refused references alike, sends `X-Robots-Tag: noindex` and is limited to 30 a minute. "Certificate of completion"
+  opens and needs a final quiz (L2). Providers see the issued kind and count only (L13); the data download includes
+  certificates.
+- **Web:** the certificate panel in the learning view, "Certificates and records" in My learning, the public pages
+  `/certificates/verify` and `/certificates/verify/{reference}` (noindex), the admin pages under
+  `/app/admin/learning/certificates`, the profile row ("Issued through YTP, verifiable", no Edit, a link to the check),
+  the Learners tab's Certificate column, and "At the end" on the public course page.
+- **Build notes** (`M8_8_PLAN.md` §9): `replaces_id` on the new certificate instead of `replaced_by_id`; the public
+  course field is `awards`; the public check's per-address limit is shared by everyone checking through the site,
+  because the API trusts no proxy (a hosting-stage setting).
+- **Tests changed for M8.8:** M8.7's `QuizTest` and M8.3's browser test expected "Certificate of completion" to be
+  closed; they now expect it open. `CourseAuthoringTest` now refuses `diploma` as an unknown kind.
+- **Results:** API suite 1,218 passed (20,694 assertions), Pint clean, `ytp_test` identity and fingerprints unchanged. Web lint, typecheck,
+  444 unit tests and build pass. Browser: G8b 13 (with 4 new `m8-8-certificates` tests), G8a 13, G1 22, G2 7, G5 31.
+  The first G8a run had two timing failures (a login submitted before the page was ready, and a page that didn't load
+  in time), besides the expected M8.3 one; the re-run passed 13 of 13.
+- **Until `800700` is on `ytp`**, these dev screens fail or lose their data: the learning view and My learning, the
+  Learners tab, the talent profile certifications page, CVs, the public course page, the public certificate check
+  and the admin certificate pages, and the data download.
+- **Evidence:** `m88-final-api-full.txt`, `m88-learning-api-full.txt`, `m88-web-build.txt`, `m88-g8b.txt`,
+  `m88-g8a.txt`, `m88-g8a-2.txt`, `m88-g1.txt`, `m88-g2.txt`, `m88-g5.txt`.

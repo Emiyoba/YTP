@@ -20,6 +20,8 @@ class LearningServiceProvider extends ServiceProvider
         // M8.5 (design §9): the public catalogue, as `public-opportunities`.
         RateLimiter::for('public-learning', fn (Request $r) => Limit::perMinute(60)->by('public-learning:'.$r->ip()));
         // M8.6: marking items done can be quick work through a course.
+        // M8.8 (L6, L16): public certificate checks.
+        RateLimiter::for('certificate-verify', fn (Request $r) => Limit::perMinute(30)->by('certificate-verify:'.$r->ip()));
         RateLimiter::for('learning-progress', fn (Request $r) => Limit::perMinute(120)->by('learning-progress:'.$r->user()?->id));
         if ($this->app->runningInConsole()) {
             $this->commands([Console\ExpireEnrolments::class]);

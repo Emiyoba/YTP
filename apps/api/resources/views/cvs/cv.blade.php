@@ -79,7 +79,7 @@
                 @case('certifications')
                     <div class="item">
                         <div class="item-title">{{ $item['name'] }}</div>
-                        <div class="meta">{{ implode(' · ', array_filter([$item['issuer'] ?? null, $item['issued_on'] ? 'Issued '.$period($item['issued_on'], null) : null, $item['expires_on'] ? 'Expires '.$period($item['expires_on'], null) : null, $item['credential_id'] ? 'ID '.$item['credential_id'] : null])) }}</div>
+                        <div class="meta">{{ implode(' · ', array_filter([$item['issuer'] ?? null, $item['issued_on'] ? 'Issued '.$period($item['issued_on'], null) : null, $item['expires_on'] ? 'Expires '.$period($item['expires_on'], null) : null, $item['credential_id'] ? 'ID '.$item['credential_id'] : null, ! empty($item['issued_through_ytp']) ? 'Issued through YTP, verifiable' : null])) }}</div>
                         @if (! empty($item['credential_url']))<div class="url">{{ $item['credential_url'] }}</div>@endif
                     </div>
                     @break

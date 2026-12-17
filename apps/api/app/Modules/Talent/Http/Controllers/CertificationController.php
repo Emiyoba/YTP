@@ -3,6 +3,7 @@
 namespace App\Modules\Talent\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Learning\Services\Certificates;
 use App\Modules\Talent\Http\Requests\SaveCertificationRequest;
 use App\Modules\Talent\Http\Resources\CertificationResource;
 use App\Modules\Talent\Models\TalentCertification;
@@ -41,6 +42,8 @@ class CertificationController extends Controller
     public function update(SaveCertificationRequest $request, string $certification): JsonResponse
     {
         $record = $this->records->findOwned($request->user(), TalentCertification::class, $certification);
+        // M8.8 (L8): a certificate issued through YTP can be removed, never edited.
+        abort_if($record->source === TalentCertification::SOURCE_YTP, 409, 'Certificates issued through YTP can\'t be edited. You can remove them.');
         $this->records->update($request->user(), $record, $request->forSave(), self::EVENT);
 
         return $this->saved($request, $record, 200);
@@ -49,6 +52,7 @@ class CertificationController extends Controller
     public function destroy(Request $request, string $certification): Response
     {
         $record = $this->records->findOwned($request->user(), TalentCertification::class, $certification);
+        app(Certificates::class)->removedFromProfile($request->user(), $record);
         $this->records->delete($request->user(), TalentCertification::class, $record, self::EVENT);
 
         return response()->noContent();

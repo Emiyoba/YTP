@@ -222,7 +222,7 @@ class CourseAuthoringTest extends DocumentsTestCase
 
         // C11: certificate, invitation and cohort are refused for now; C12: "Other" needs the language named.
         $put = fn (array $data) => $this->actingAsFresh($this->trainer)->putJson($this->c($course, '/draft'), ['revision' => 2, ...$data]);
-        $put(['issues' => 'certificate'])->assertJsonValidationErrors('issues');
+        $put(['issues' => 'diploma'])->assertJsonValidationErrors('issues'); // M8.8 opened 'certificate' (L2)
         $put(['access' => 'cohort'])->assertJsonValidationErrors('access');
         $put(['language' => 'other'])->assertJsonValidationErrors('language_other');
         $put(['objectives' => array_fill(0, 9, 'One more')])->assertJsonValidationErrors('objectives');

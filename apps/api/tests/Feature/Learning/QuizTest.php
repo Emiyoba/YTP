@@ -218,8 +218,8 @@ class QuizTest extends DocumentsTestCase
         $this->assertDatabaseRefuses(fn () => LearningItem::whereKey($warm['id'])->update(['is_final' => true]));
         $this->assertDatabaseRefuses(fn () => LearningItem::whereKey($final)->update(['required' => false]));
         $this->assertDatabaseRefuses(fn () => LearningItem::whereKey($text)->update(['pass_mark' => 70]));
-        // "Certificate of completion" still waits for M8.8 (K12).
-        $this->assertSame(['record', 'none'], $this->actingAsFresh($t)->getJson(self::API.'/options')->json('data.issues'));
+        // "Certificate of completion" opened with M8.8 (K12, L2).
+        $this->assertSame(['certificate', 'record', 'none'], $this->actingAsFresh($t)->getJson(self::API.'/options')->json('data.issues'));
     }
 
     public function test_a_published_quiz_is_frozen_reviewed_with_its_answers_and_copied_into_a_new_version(): void

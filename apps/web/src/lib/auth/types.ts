@@ -209,6 +209,9 @@ export type CertificationRecord = {
   credential_url: string | null;
   position: number;
   verification: Verification;
+  /** M8.8 (L8): a certificate issued through YTP can only be removed; it links to its public check. */
+  source?: "self" | "ytp_learning";
+  verify_url?: string | null;
   /** Supporting documents attached by the owner (M2 Stage 6.3). */
   evidence?: EvidenceItem[];
 };

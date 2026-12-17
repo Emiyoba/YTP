@@ -92,6 +92,11 @@ export function CertificationManager({ initial, limit }: { initial: Certificatio
                     {r.expires_on ? `Expires ${formatMonth(r.expires_on)}` : "Does not expire"}
                     {r.credential_id && ` · Credential ID ${r.credential_id}`}
                   </p>
+                  {r.source === "ytp_learning" && r.verify_url && (
+                    <a href={r.verify_url} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-2">
+                      Check it on the verification page <span className="sr-only">(opens in a new tab)</span>
+                    </a>
+                  )}
                   {r.credential_url && (
                     <a href={r.credential_url} target="_blank" rel="noopener noreferrer nofollow" className="text-sm text-primary underline underline-offset-2">
                       Credential link <span className="sr-only">(opens in a new tab)</span>
@@ -101,7 +106,7 @@ export function CertificationManager({ initial, limit }: { initial: Certificatio
                 <div className="flex gap-2">
                   {/* A date fact only: says nothing about authenticity (D-048). */}
                   {r.is_expired && <Badge variant="outline">Expired</Badge>}
-                  <VerificationBadge verification={r.verification} />
+                  <VerificationBadge verification={r.verification} title={r.source === "ytp_learning" ? "Issued through YTP. Anyone can check it with its reference." : undefined} />
                 </div>
               </div>
               <SupportingDocuments collection="certifications" recordId={r.id} recordLabel={`${r.name}, ${r.issuer}`} initial={r.evidence} />
@@ -111,7 +116,7 @@ export function CertificationManager({ initial, limit }: { initial: Certificatio
                   index={index}
                   count={records.length}
                   busy={busy}
-                  onEdit={() => setEditing(r)}
+                  onEdit={r.source === "ytp_learning" ? undefined : () => setEditing(r)}
                   onMove={(d) => move(index, d)}
                   onDelete={() => remove(r.id)}
                 />
