@@ -163,6 +163,11 @@ class AccountDeletionService
             MentorshipMaterial::where('owner_user_id', $userId)->delete();
             // M8.3: a trainer's courses go the same way, for the same reason (versions' created_by).
             LearningCourse::whereIn('provider_id', LearningProvider::where('user_id', $userId)->select('id'))->delete();
+            // M8.9 (S14): cohort invitations to this person's email go too (memberships go with the account).
+            $email = User::whereKey($userId)->value('email');
+            if ($email !== null) {
+                DB::table('learning_cohort_invitations')->where('email', mb_strtolower($email))->delete();
+            }
 
             // Authorise exactly this one deletion, then withdraw the authorisation.
             DB::selectOne("SELECT set_config('ytp.account_deletion', ?, true)", [(string) $userId]);

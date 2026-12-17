@@ -39,7 +39,7 @@ class Enrolments
             return DB::transaction(function () use ($user, $slug) {
                 $version = $this->catalogue->listed()->where('learning_courses.slug', $slug)->first();
                 abort_if($version === null, 404, "This course isn't available on YTP at the moment.");
-                abort_unless($version->access === 'open', 409, 'This course takes learners by invitation only.');
+                abort_unless($version->access === 'open', 409, 'This course takes learners only through an organisation\'s cohort.');
                 Course::whereKey($version->course_id)->lockForUpdate()->first();
 
                 $current = Enrolment::where('user_id', $user->id)->where('course_id', $version->course_id)->whereIn('status', Enrolment::CURRENT)->first();

@@ -7,6 +7,7 @@ import { WorkspaceGate, WorkspaceHeading, WorkspaceLoading } from "@/components/
 import { FormMessage } from "@/components/forms/form-parts";
 import { OrgLearning } from "@/components/learning/org-learning";
 import { adminGet } from "@/lib/auth/admin-data";
+import { cohortsHref, reportsHref } from "@/lib/cohorts";
 import type { LearningKey, LearningMemberKeys, OrgLearningState } from "@/lib/learning";
 
 export const metadata: Metadata = { title: "Learning" };
@@ -56,6 +57,19 @@ async function Learning({ params }: { params: PageProps<"/app/employer/organisat
           <p className="mt-6">
             <Link href={`/app/employer/organisations/${data.organisation.id}/learning/courses`} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-2">
               Open the organisation&apos;s courses
+            </Link>
+          </p>
+        )}
+        {/* M8.9 (S1, S12): cohorts for learning managers; counts for them and reporting members. */}
+        {(data.your_keys.includes("learning.manager") || data.your_keys.includes("learning.reporting")) && data.provider && (
+          <p className="mt-2 flex flex-wrap gap-x-6">
+            {data.your_keys.includes("learning.manager") && data.provider.status === "approved" && (
+              <Link href={cohortsHref(data.organisation.id)} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-2">
+                Run cohorts
+              </Link>
+            )}
+            <Link href={reportsHref(data.organisation.id)} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-2">
+              Cohort reports
             </Link>
           </p>
         )}

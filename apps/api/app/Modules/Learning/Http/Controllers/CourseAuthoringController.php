@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Services\DocumentService;
 use App\Modules\Learning\Models\LearningCategory;
+use App\Modules\Learning\Models\LearningCourse;
 use App\Modules\Learning\Models\LearningCourse as Course;
 use App\Modules\Learning\Models\LearningCourseVersion as Version;
 use App\Modules\Learning\Models\LearningItem as Item;
@@ -23,6 +24,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -106,9 +108,13 @@ class CourseAuthoringController extends Controller
             'issues' => ['sometimes', Rule::in(Version::ISSUES_OFFERED)],
             'access' => ['sometimes', Rule::in(Version::ACCESS_OFFERED)],
         ], [
-            'issues.in' => 'Certificates of completion open when quizzes arrive. Choose a record of completion or nothing for now.',
-            'access.in' => 'Invitation and cohort access open when cohorts arrive. Courses are open to every signed-in learner for now.',
+            'issues.in' => 'Choose a certificate of completion, a record of completion or nothing.',
+            'access.in' => 'Choose "Open to everyone" or "Only through a cohort".',
         ]);
+        // M8.9 (S3, X3): only organisations run cohorts, so only their courses can be cohort-only.
+        if (($data['access'] ?? null) === 'cohort' && LearningCourse::with('provider')->find($course)?->provider?->isTrainer()) {
+            throw ValidationException::withMessages(['access' => 'Only organisations run cohorts, so your courses are open to everyone.']);
+        }
         $revision = (int) $data['revision'];
         unset($data['revision']);
         $this->courses->updateDraft($request->user(), $course, $revision, $data);

@@ -8,10 +8,12 @@ import { AddOrganisationsForm, PostButton } from "@/components/entitlements/staf
 import { FinanceNav } from "@/components/finance/finance-nav";
 import { NoteAction } from "@/components/finance/note-action";
 import { FormMessage } from "@/components/forms/form-parts";
+import { CohortReportDownload, CohortReportTables } from "@/components/learning/cohort-reports";
 import { Badge } from "@/components/ui/badge";
 import { adminGet, first } from "@/lib/auth/admin-data";
 import { hasPermission } from "@/lib/auth/routing";
 import type { SessionUser } from "@/lib/auth/types";
+import type { AgreementReport } from "@/lib/cohorts";
 import { AGREEMENT_STATUS_LABEL, lastDay, lusakaDate, valueText, type EntitlementsOverview, type StaffAgreementDetail, type StaffRequest } from "@/lib/entitlements";
 
 export const metadata: Metadata = { title: "Partner agreement" };
@@ -39,10 +41,12 @@ async function Agreement({
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const requestId = first((await searchParams).request);
-  const [overview, result, requests] = await Promise.all([
+  const [overview, result, requests, learning] = await Promise.all([
     adminGet<{ data: EntitlementsOverview }>("/admin/entitlements"),
     adminGet<{ data: StaffAgreementDetail }>(`/admin/entitlements/agreements/${encodeURIComponent(id)}`),
     requestId ? adminGet<{ data: StaffRequest[] }>("/admin/entitlements/requests?status=open") : Promise.resolve(null),
+    // M8.9 (X27): sponsored learning under this agreement, as counts only.
+    adminGet<{ data: AgreementReport }>(`/admin/entitlements/agreements/${encodeURIComponent(id)}/learning`),
   ]);
   if (result.status === "not_found") notFound();
   if (overview.status === "forbidden" || result.status === "forbidden") return <AccessDenied what="finance" />;
@@ -177,6 +181,21 @@ async function Agreement({
                 </li>
               ))}
             </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="learning-heading" className="space-y-3">
+          <h2 id="learning-heading" className="text-lg font-semibold text-brand-navy">
+            Sponsored learning
+          </h2>
+          <p className="text-sm text-muted-foreground">Cohorts that covered organisations run under this agreement. Counts only: no learner is named.</p>
+          {learning.status !== "ok" ? (
+            <FormMessage tone="error">The learning counts could not be loaded.</FormMessage>
+          ) : (
+            <>
+              <CohortReportTables report={learning.data.data} showOrganisation />
+              {learning.data.data.cohorts.length > 0 && <CohortReportDownload path={`/admin/entitlements/agreements/${a.id}/learning/csv`} filename={`ytp-sponsored-learning-${a.reference}.csv`} />}
+            </>
           )}
         </section>
 

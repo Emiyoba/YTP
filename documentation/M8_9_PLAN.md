@@ -5,7 +5,7 @@
 counts and suppression, §8 migration `800800_learning_cohorts`, §9 API outline, Z3 suppression), `M8_6_PLAN.md`
 (A1 open enrolment only, A2 one enrolment per course, A10 expiry), M5a (`partner_agreements`, D-139), M8.8
 (accepted D-255, `800700` on `ytp` batch 47, D-257).
-**Status:** **Approved** by the product owner on 2026-12-17 with S1 to S16 as recommended (D-258). Nothing was built before
+**Status:** **Approved** by the product owner on 2026-12-17 with S1 to S16 as recommended (D-258); **built and tested** (D-259). Nothing was built before
 this approval.
 Migration `800800` reaches `ytp` only through the D-085 gates.
 
@@ -176,3 +176,18 @@ seeder run), one commit for the build and one decision-log entry, then the owner
 3. Still for legal or data-protection advice, unchanged (`M8_PLAN.md` §11), not blocking the build: the lawful basis
    for sharing learners' first names and progress with organisations and counts with sponsors; keeping invitation
    emails of people without an account; the minimum group size (§6.8), until which the build uses 5.
+
+## 9. Build notes (D-259)
+
+Small differences from §4, none of which changes a decision:
+
+| Plan | Built | Why |
+|---|---|---|
+| Organisations see who was invited | Each invitation shows "Sent", "Joined" or "Not joined"; a decline, an expiry and a cancellation all show "Not joined" (S10) | The organisation can't tell a "no" from an invitation that lapsed |
+| Inviting answers how many were sent | "N invitations sent", plus how many already had an open invitation or had joined; never which addresses have an account (S4) | Repeat invitations to the same address are skipped, not resent |
+| A learner who joins by the link | An open invitation to their email is marked joined at the same time | One person, one place; the invitation list stays truthful |
+| Leaving withdraws the cohort's enrolments (S7) | Only enrolments the cohort made; an open enrolment the learner already had is linked, kept and not withdrawn | Leaving a cohort never takes away a course the learner chose themselves |
+| Learners tab "Cohort" column (S13) | The column and a "Show" filter appear only when some learner came through a cohort; filtering happens in the page | No new API call; the list is already the provider's own |
+| Organisation's Learning page | "Run cohorts" shows to learning managers of an approved provider; "Cohort reports" to managers and reporting members | Matches who the API lets in |
+| Scrollable tables | The members table and both report tables are focusable, labelled regions | Axe `scrollable-region-focusable` on a phone (found in the browser test) |
+| Button names with the cohort's name | Visible text plus a screen-reader-only ": cohort name" | Axe `label-content-name-mismatch`: the accessible name must contain the visible words |

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Learning\Http\Controllers\AdminAgreementLearningController as AdminAgreementLearning;
 use App\Modules\Learning\Http\Controllers\AdminCategoryController as Categories;
 use App\Modules\Learning\Http\Controllers\AdminCertificateController as AdminCertificates;
 use App\Modules\Learning\Http\Controllers\AdminProviderController as AdminProviders;
@@ -7,7 +8,9 @@ use App\Modules\Learning\Http\Controllers\AdminReviewController as AdminReviews;
 use App\Modules\Learning\Http\Controllers\AdminVideoHostController as VideoHosts;
 use App\Modules\Learning\Http\Controllers\CatalogueController as Catalogue;
 use App\Modules\Learning\Http\Controllers\CertificateController as Certificates;
+use App\Modules\Learning\Http\Controllers\CohortController as Cohorts;
 use App\Modules\Learning\Http\Controllers\CourseAuthoringController as Authoring;
+use App\Modules\Learning\Http\Controllers\LearnerCohortController as LearnerCohorts;
 use App\Modules\Learning\Http\Controllers\LearnerController as Learner;
 use App\Modules\Learning\Http\Controllers\OrganisationLearningController as OrgLearning;
 use App\Modules\Learning\Http\Controllers\TrainerProviderController as Trainer;
@@ -38,6 +41,23 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
                 Route::put('provider', [OrgLearning::class, 'update'])->name('provider.update');
                 Route::post('provider/withdraw', [OrgLearning::class, 'withdraw'])->name('provider.withdraw');
                 Route::put('keys/{member}', [OrgLearning::class, 'setKeys'])->whereUuid('member')->name('keys.set');
+            });
+            // M8.9 (D-258): cohorts for learning managers (S1); counts-only reports for managers and reporters (S13).
+            Route::get('cohorts', [Cohorts::class, 'index'])->name('cohorts.index');
+            Route::get('reports', [Cohorts::class, 'reports'])->name('reports');
+            Route::get('reports.csv', [Cohorts::class, 'reportsCsv'])->name('reports.csv');
+            Route::post('cohorts', [Cohorts::class, 'store'])->middleware('throttle:learning-writes')->name('cohorts.store');
+            Route::prefix('cohorts/{cohort}')->whereUuid('cohort')->name('cohorts.')->group(function () {
+                Route::get('/', [Cohorts::class, 'show'])->name('show');
+                Route::middleware('throttle:learning-writes')->group(function () {
+                    Route::patch('/', [Cohorts::class, 'update'])->name('update');
+                    Route::post('open', [Cohorts::class, 'open'])->name('open');
+                    Route::post('close', [Cohorts::class, 'close'])->name('close');
+                    Route::post('archive', [Cohorts::class, 'archive'])->name('archive');
+                    Route::post('link', [Cohorts::class, 'link'])->name('link');
+                    Route::post('invitations/{invitation}/cancel', [Cohorts::class, 'cancelInvitation'])->whereUuid('invitation')->name('invitations.cancel');
+                });
+                Route::post('invitations', [Cohorts::class, 'invite'])->middleware('throttle:cohort-invites')->name('invitations.store');
             });
         });
 
@@ -162,6 +182,24 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
             Route::post('appeal', [Certificates::class, 'appeal'])->middleware('throttle:learning-writes')->name('appeal');
         });
     });
+
+    // M8.9 (D-258): a learner's cohort invitations (S4), the cohort link (S5) and their cohorts (S7).
+    Route::name('api.v1.learning.cohorts.')->group(function () {
+        Route::get('learning/invitations', [LearnerCohorts::class, 'invitations'])->name('invitations');
+        Route::post('learning/invitations/{invitation}/accept', [LearnerCohorts::class, 'accept'])->whereUuid('invitation')->middleware('throttle:learning-writes')->name('accept');
+        Route::post('learning/invitations/{invitation}/decline', [LearnerCohorts::class, 'decline'])->whereUuid('invitation')->middleware('throttle:learning-writes')->name('decline');
+        Route::get('learning/cohorts', [LearnerCohorts::class, 'index'])->name('index');
+        Route::post('learning/cohorts/{cohort}/leave', [LearnerCohorts::class, 'leave'])->whereUuid('cohort')->middleware('throttle:learning-writes')->name('leave');
+        Route::get('learning/cohorts/join/{code}', [LearnerCohorts::class, 'showLink'])->where('code', '[A-Za-z0-9]{1,40}')->middleware('throttle:cohort-join')->name('link');
+        Route::post('learning/cohorts/join/{code}', [LearnerCohorts::class, 'joinLink'])->where('code', '[A-Za-z0-9]{1,40}')->middleware('throttle:cohort-join')->name('join');
+    });
+
+    // M8.9 (S13, X27): an agreement's sponsored cohorts, counts only, for finance staff.
+    Route::prefix('admin/entitlements/agreements/{agreement}/learning')->name('api.v1.admin.agreements.learning.')->whereUuid('agreement')
+        ->middleware(['can:workspace.admin.access', 'can:entitlements.view'])->group(function () {
+            Route::get('/', [AdminAgreementLearning::class, 'show'])->name('show');
+            Route::get('csv', [AdminAgreementLearning::class, 'csv'])->name('csv');
+        });
 
     // M8.8 (L10, L11): revoke, reissue and appeals.
     Route::prefix('admin/learning/certificates')->name('api.v1.admin.learning.certificates.')

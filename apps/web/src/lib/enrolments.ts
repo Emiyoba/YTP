@@ -103,6 +103,8 @@ export type CourseLearner = {
   quizzes?: LearnerQuizResult[];
   /** M8.8 (L13): whether a certificate or record was issued; never its reference. */
   certificate?: CertificateKind | null;
+  /** M8.9 (S13): the name of the provider's cohort the learner came through, if any. */
+  cohort?: string | null;
 };
 
 export const API_ENROLMENTS = "/learning/enrolments";

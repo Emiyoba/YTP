@@ -22,6 +22,9 @@ class LearningServiceProvider extends ServiceProvider
         // M8.6: marking items done can be quick work through a course.
         // M8.8 (L6, L16): public certificate checks.
         RateLimiter::for('certificate-verify', fn (Request $r) => Limit::perMinute(30)->by('certificate-verify:'.$r->ip()));
+        // M8.9 (S16): inviting to cohorts per member, joining by link per account.
+        RateLimiter::for('cohort-invites', fn (Request $r) => Limit::perMinute(10)->by('cohort-invites:'.$r->user()?->id));
+        RateLimiter::for('cohort-join', fn (Request $r) => Limit::perMinute(10)->by('cohort-join:'.$r->user()?->id));
         RateLimiter::for('learning-progress', fn (Request $r) => Limit::perMinute(120)->by('learning-progress:'.$r->user()?->id));
         if ($this->app->runningInConsole()) {
             $this->commands([Console\ExpireEnrolments::class]);

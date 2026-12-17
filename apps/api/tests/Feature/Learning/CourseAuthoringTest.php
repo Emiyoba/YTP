@@ -220,10 +220,11 @@ class CourseAuthoringTest extends DocumentsTestCase
             ->assertStatus(409)->assertJsonPath('message', 'Someone else changed this course. Reload to see their changes.');
         $this->assertSame('Bookkeeping for small traders', LearningCourseVersion::value('title'));
 
-        // C11: certificate, invitation and cohort are refused for now; C12: "Other" needs the language named.
+        // C11, S3: invitation access stays closed, and a trainer's course can't be cohort-only (X3); C12: "Other" needs the language named.
         $put = fn (array $data) => $this->actingAsFresh($this->trainer)->putJson($this->c($course, '/draft'), ['revision' => 2, ...$data]);
         $put(['issues' => 'diploma'])->assertJsonValidationErrors('issues'); // M8.8 opened 'certificate' (L2)
-        $put(['access' => 'cohort'])->assertJsonValidationErrors('access');
+        $put(['access' => 'cohort'])->assertJsonValidationErrors('access'); // M8.9: trainers run no cohorts
+        $put(['access' => 'invitation'])->assertJsonValidationErrors('access');
         $put(['language' => 'other'])->assertJsonValidationErrors('language_other');
         $put(['objectives' => array_fill(0, 9, 'One more')])->assertJsonValidationErrors('objectives');
         $put(['estimated_hours' => 0.3])->assertJsonValidationErrors('estimated_hours');

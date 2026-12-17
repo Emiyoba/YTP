@@ -4,6 +4,8 @@ namespace App\Modules\Learning\Services;
 
 use App\Models\User;
 use App\Modules\Learning\Models\LearningCertificate as Certificate;
+use App\Modules\Learning\Models\LearningCohortInvitation as Invitation;
+use App\Modules\Learning\Models\LearningCohortMember as Member;
 use App\Modules\Learning\Models\LearningCourse as Course;
 use App\Modules\Learning\Models\LearningCourseVersion as Version;
 use App\Modules\Learning\Models\LearningEnrolment as Enrolment;
@@ -70,6 +72,17 @@ class LearningExport
                 'appeal' => $c->appeal_text, 'appealed_at' => $c->appealed_at?->toIso8601ZuluString(), 'appeal_outcome' => $c->appeal_outcome,
                 'appeal_reason' => $c->appeal_reason,
             ])->all(),
+            // M8.9 (S14): the cohorts this person joined, and invitations sent to their email.
+            'cohorts' => Member::with('cohort.organisation')->where('user_id', $user->id)->orderBy('joined_at')->get()->map(fn (Member $m) => [
+                'cohort' => $m->cohort->name, 'organisation' => $m->cohort->organisation->name, 'joined_through' => $m->through,
+                'joined_at' => $m->joined_at->toIso8601ZuluString(), 'left_at' => $m->left_at?->toIso8601ZuluString(),
+            ])->all(),
+            'cohort_invitations' => Invitation::with('cohort.organisation')
+                ->where(fn ($q) => $q->where('email', mb_strtolower($user->email))->orWhere('user_id', $user->id))->orderBy('sent_at')->get()
+                ->map(fn (Invitation $i) => [
+                    'cohort' => $i->cohort->name, 'organisation' => $i->cohort->organisation->name, 'status' => $i->status,
+                    'sent_at' => $i->sent_at->toIso8601ZuluString(), 'decided_at' => $i->decided_at?->toIso8601ZuluString(),
+                ])->all(),
         ];
     }
 

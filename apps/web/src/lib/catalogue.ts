@@ -23,7 +23,7 @@ export type CatalogueOutlineLesson = { title: string; items: Partial<Record<"tex
 
 export type CataloguePage = CatalogueCourse & {
   objectives: string[];
-  access: "open" | "invitation";
+  access: "open" | "invitation" | "cohort";
   prerequisites: string | null;
   /** M8.8 (L2): what learners get at the end. */
   awards?: "certificate" | "record" | "none";

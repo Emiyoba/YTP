@@ -116,5 +116,6 @@ Schedule::command('ytp:mentorship-monitoring')->dailyAt('07:30')->timezone('Afri
 
 /*
 | M8.6 (D-243 A10): 90 days after a provider leaves, its learners' active enrolments end. Records are kept.
+| M8.9 (D-258 S4, S14): the same run ends cohort invitations past their 30 days and clears addresses 90 days after.
 */
 Schedule::command('ytp:learning-expire-enrolments')->dailyAt('03:45')->withoutOverlapping()->onOneServer();

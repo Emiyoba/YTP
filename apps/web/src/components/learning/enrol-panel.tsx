@@ -22,7 +22,7 @@ export function EnrolPanel({
   enrolment,
 }: {
   slug: string;
-  access: "open" | "invitation";
+  access: "open" | "invitation" | "cohort";
   /** Which page it sits on: the public catalogue (signed out or in) or the signed-in Learning Centre. */
   where: "public-signed-out" | "public-signed-in" | "app";
   enrolment: EnrolmentSummary | null;
@@ -45,8 +45,15 @@ export function EnrolPanel({
   }
 
   let body: ReactNode;
-  if (access !== "open") {
-    body = <p className="text-sm">This course takes learners by invitation from its provider. Courses are free.</p>;
+  // M8.9 (S3): a cohort-only course is joined through an organisation's cohort; someone already in it carries on.
+  if (access !== "open" && !(where === "app" && enrolment)) {
+    body = (
+      <p className="text-sm">
+        {access === "cohort"
+          ? "This course takes learners only through an organisation's cohort. If an organisation invites you, the invitation appears in My learning. Courses are free."
+          : "This course takes learners by invitation from its provider. Courses are free."}
+      </p>
+    );
   } else if (where === "public-signed-out") {
     body = (
       <>

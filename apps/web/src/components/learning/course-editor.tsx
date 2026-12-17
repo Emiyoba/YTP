@@ -129,7 +129,7 @@ function CoursePageForm({ course, options, onChange }: { course: Course; options
         estimated_hours: hours === null ? null : Number(hours),
         prerequisites: text("prerequisites"),
         issues: text("issues") ?? "none",
-        access: "open",
+        access: course.is_organisation ? (text("access") ?? "open") : "open",
       });
       onChange(next.data);
       return "Course page saved.";
@@ -205,7 +205,27 @@ function CoursePageForm({ course, options, onChange }: { course: Course; options
             })}
             <p className="text-sm text-muted-foreground">A certificate of completion goes to learners who pass the final quiz and finish every required item. A record of completion goes to learners who finish every required item. Neither is an accreditation, licence or recognised qualification.</p>
           </fieldset>
-          <p className="text-sm text-muted-foreground">Who can join: every signed-in learner. Invitation-only and cohort courses come later.</p>
+          {course.is_organisation && options.access.includes("cohort") ? (
+            <fieldset className="space-y-2" aria-describedby={action.errors.access ? "course-access-error" : undefined}>
+              <legend className="text-sm font-medium">Who can join</legend>
+              {(["open", "cohort"] as const).map((k) => (
+                <label key={k} className="flex min-h-11 items-center gap-2 text-sm">
+                  <input type="radio" name="access" value={k} defaultChecked={(v.access === "cohort" ? "cohort" : "open") === k} className="size-5" />
+                  <span>{k === "open" ? "Open to everyone" : "Only through a cohort"}</span>
+                </label>
+              ))}
+              <p className="text-sm text-muted-foreground">
+                &ldquo;Only through a cohort&rdquo; still lists the course in the Learning Centre, but learners join it only when one of your cohorts enrols them.
+              </p>
+              {action.errors.access && (
+                <p id="course-access-error" className="text-sm text-destructive">
+                  {action.errors.access}
+                </p>
+              )}
+            </fieldset>
+          ) : (
+            <p className="text-sm text-muted-foreground">Who can join: every signed-in learner.</p>
+          )}
         </fieldset>
         {!readOnly && (
           <Button type="submit" className="min-h-11" disabled={action.pending}>

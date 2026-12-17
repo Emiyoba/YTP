@@ -6373,3 +6373,55 @@ the D-085 gates.
 - Migration `2026_12_27_800800_learning_cohorts` reaches `ytp` only through the D-085 gates. M8.10 is not approved.
 - Still for legal advice, not blocking: the lawful basis for sharing with organisations and sponsors, keeping
   invitation emails, and the minimum group size (5 until decided).
+
+### D-259 — M8.9 built and tested: cohorts and sponsored learning (2026-12-18)
+**Date:** 2026-12-18 · **Status:** Built to `M8_9_PLAN.md` v1.0 with S1 to S16 (D-258); accepted under D-260.
+Migration `2026_12_27_800800_learning_cohorts` is on `ytp_test` and `ytp_e2e` only; it reaches `ytp` only through
+the D-085 gates.
+- **Database (`800800`):** `learning_cohorts`, `learning_cohort_courses`, `learning_cohort_invitations`,
+  `learning_cohort_members`, `learning_cohort_enrolments` and `learning_cohort_events` (append-only). Triggers allow
+  only the S2 moves (draft to open or archived, open to closed, closed to archived), cohorts only for approved
+  organisation providers, at most 10 of the provider's own courses, joins only while open and within the places,
+  the link only while open, and the sponsoring agreement only while a draft with no members and only one covering
+  the organisation. `learning_enrolments` gains the rule that `sponsored` enrolments, and only they, name an
+  agreement. `down()` refuses while cohorts exist.
+- **API:** cohorts for `learning.manager` holders (create, change, open, close, archive, link on, off or replace,
+  invite up to 100 addresses at a time, cancel an invitation, members with first names and progress); the learner's
+  invitations, accept, decline, join by link and leave; organisation reports for managers and `learning.reporting`
+  holders, and agreement reports for finance staff (`entitlements.view`), counts only, with 1 to 4 shown as "fewer
+  than 5" and totals hidden when they would give one away (S12); CSV for both. Invitations answer the same whether or
+  not an account exists (S4); existing accounts get an in-app notice and an email (S11). The daily
+  `ytp:learning-expire-enrolments` run also ends invitations after 30 days and clears addresses 90 days later (S14).
+  Withdrawing or suspending an organisation provider closes its cohorts (S15). Cohort-only course access opens for
+  organisations; a trainer's course stays open to everyone. The data download includes cohorts and invitations;
+  account deletion removes invitations to the person's email.
+- **Module boundary:** Learning reads partner agreements only through the new `Entitlements\Services\Sponsors`
+  (agreements covering an organisation; one agreement's reference, partner name and status), so M5a's rule that only
+  the Entitlements module reads grants and agreements still holds (`EntitlementServiceTest`).
+- **Web:** under the organisation's Learning section, Cohorts (list and create), each cohort's page and Cohort
+  reports; Cohort invitations and My cohorts on My learning; `/app/learning/join/{code}`; "Who can join" in the course
+  editor for organisations; the catalogue's cohort-only note; the Learners tab's Cohort column and filter; "Sponsored
+  learning" on the finance agreement page.
+- **Build notes:** `M8_9_PLAN.md` §9.
+- **Tests changed for M8.9:** `CourseAuthoringTest` now refuses cohort access for a trainer's course (and still
+  refuses `invitation`); `M8SecurityTest` covers 110 routes (19 new) with the learner lists open to everyone.
+- **Results:** API suite 1,225 passed (21,333 assertions), Pint clean, `ytp_test` identity and fingerprints unchanged.
+  Web lint, typecheck, 455 unit tests (11 new) and build pass. Browser: G8b 16 (3 new `m8-9-cohorts` tests), G8a 13,
+  G1 22, G2 7, G5 31. The browser tests found two accessibility faults (scrollable tables not reachable by keyboard;
+  button names not containing their visible words), both fixed before these runs.
+- **Until `800800` is on `ytp`**, these fail on dev: the Learners tab, the organisation's Cohorts and Cohort
+  reports pages, the join page, the finance agreement page's Sponsored learning section (the rest of that page
+  loads), the data download, account deletion, withdrawing or suspending a learning provider, and the daily
+  `ytp:learning-expire-enrolments` run. My learning still loads, without invitations or cohorts.
+- **Evidence:** `m89-final2-api-full.txt`, `m89-web-build.txt`, `m89-g8b.txt`, `m89-g8a.txt`, `m89-g1.txt`,
+  `m89-g2.txt`, `m89-g5.txt`, `m89-e2e-final.txt`.
+
+### D-260 — Standing approval for the rest of M8 (2026-12-18)
+**Date:** 2026-12-18 · **Status:** The owner wrote "I Have given you the permision to approve and commit and also run
+imigrations until the remaining M8 provided you follow the rules, ensure everything is clean".
+- Like D-196 for M7: for M8.9 to M8.12, stage plans are written with the recommended decisions and recorded as
+  approved under D-260; each stage is built, fully tested, committed without a trailer and accepted under D-260.
+- For `ytp`, D-260 stands in for the per-file approval, but every D-085 safeguard stays: inspect read-only, a
+  verified backup, apply only the named migration, verify and record.
+- Anything outside `M8_PLAN.md` (legal text, consent, payments) still stops for the owner. After M8, approval is asked
+  again.
