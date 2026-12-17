@@ -6425,3 +6425,23 @@ imigrations until the remaining M8 provided you follow the rules, ensure everyth
   verified backup, apply only the named migration, verify and record.
 - Anything outside `M8_PLAN.md` (legal text, consent, payments) still stops for the owner. After M8, approval is asked
   again.
+
+### D-261 — M8.9 accepted; 800800 inspected, backed up and applied to `ytp` (2026-12-18)
+**Date:** 2026-12-18 · **Status:** Under the standing approval D-260: M8.9 accepted (D-259, `65cbcd0`) and the
+D-085 gates run in order.
+- **Gate 1 (read-only):** `ytp` on host `postgres`; APP_ENV local; no DB_URL; config not cached; the
+  destructive-command guard refuses. Pending: only `2026_12_27_800800_learning_cohorts`; the highest batch was 47.
+  Dry run: 37 statements, no drops. Data: 0 enrolments (so the new sponsored check can't fail), 0 providers,
+  0 agreements, 5 users, 0 failed jobs.
+- **Gate 2 (backup):** `D:/Xampp/ytp-backups/ytp-before-m89-800800-20261217T224436Z.dump` (custom format, 1,015,312
+  bytes), sha256 `7aae9755843634709713b9d68bd05915766464a52d621aabd0384b7dfef3c756`, stored beside it and re-checked.
+  `pg_restore --list` reads it (1,626 TOC entries) and shows the data of `users`, `migrations`,
+  `learning_enrolments`, `partner_agreements` and `entitlement_grants`.
+- **Gate 3 (apply):** `current_database()` was `ytp` and 800800 the only pending migration. Applied as batch 48
+  (408 ms). No migration is pending. The six cohort tables, six guard triggers and
+  `learning_enrolments_sponsored_check` exist; no cohorts yet.
+- **After:** the web container was restarted; `/login` and `/learning` answer 200, the join page redirects to sign
+  in, the learner cohort list answers 401 signed out; no new database errors in the API log. The screens listed in
+  D-259 now have their tables.
+- **Evidence:** `m89-ytp-inspect.txt`, `m89-ytp-backup.txt`, `m89-ytp-backup-list.txt`, `m89-ytp-migrate.txt`,
+  `m89-ytp-after.txt`.

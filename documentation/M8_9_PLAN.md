@@ -5,7 +5,7 @@
 counts and suppression, §8 migration `800800_learning_cohorts`, §9 API outline, Z3 suppression), `M8_6_PLAN.md`
 (A1 open enrolment only, A2 one enrolment per course, A10 expiry), M5a (`partner_agreements`, D-139), M8.8
 (accepted D-255, `800700` on `ytp` batch 47, D-257).
-**Status:** **Approved** by the product owner on 2026-12-17 with S1 to S16 as recommended (D-258); **built and tested** (D-259). Nothing was built before
+**Status:** **Approved** by the product owner on 2026-12-17 with S1 to S16 as recommended (D-258); **built and tested** (D-259); **accepted**, `800800` on `ytp` batch 48 (D-261). Nothing was built before
 this approval.
 Migration `800800` reaches `ytp` only through the D-085 gates.
 
