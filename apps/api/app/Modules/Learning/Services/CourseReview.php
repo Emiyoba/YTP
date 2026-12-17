@@ -11,6 +11,8 @@ use App\Modules\Learning\Models\LearningItem as Item;
 use App\Modules\Learning\Models\LearningLesson as Lesson;
 use App\Modules\Learning\Models\LearningModule as Module;
 use App\Modules\Learning\Models\LearningProvider as Provider;
+use App\Modules\Learning\Models\LearningQuizOption as Option;
+use App\Modules\Learning\Models\LearningQuizQuestion as Question;
 use App\Modules\Learning\Models\LearningReview as Review;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -48,7 +50,7 @@ class CourseReview
         $need($version->estimated_hours !== null, 'estimated_hours', 'Give the estimated hours.');
         $need($version->language !== 'other' || $version->language_other !== null, 'language_other', 'Name the language.');
 
-        $modules = $version->modules()->with('lessons.items.document', 'lessons.items.videoHost')->get();
+        $modules = $version->modules()->with('lessons.items.document', 'lessons.items.videoHost', 'lessons.items.questions.options')->get();
         $need($modules->isNotEmpty(), 'structure', 'Add at least one module.');
         foreach ($modules as $module) {
             $need($module->lessons->isNotEmpty(), 'structure', "Add a lesson to the module \"{$module->title}\".");
@@ -62,10 +64,22 @@ class CourseReview
                     if ($item->kind === 'video') {
                         $need((bool) $item->videoHost?->active, 'videos', "The video site of \"{$item->title}\" is switched off. Choose another video.");
                     }
+                    // M8.7 K11: every quiz has questions, each with a right answer marked.
+                    if ($item->kind === Item::QUIZ) {
+                        $need($item->questions->isNotEmpty(), 'quizzes', "Add a question to the quiz \"{$item->title}\".");
+                        foreach ($item->questions as $question) {
+                            $right = $question->options->where('is_correct', true)->count();
+                            $need($question->options->count() >= 2 && ($question->kind === Question::SEVERAL ? $right >= 1 : $right === 1), 'quizzes',
+                                "Check the right answers in the quiz \"{$item->title}\", question {$question->position}.");
+                        }
+                    }
                 }
             }
         }
         $need($modules->flatMap->lessons->flatMap->items->contains('required', true), 'required', 'Make at least one item required, so learners can complete the course.');
+        $finals = $modules->flatMap->lessons->flatMap->items->where('is_final', true);
+        $need($finals->count() <= 1, 'quizzes', 'Only one quiz can be the final quiz.');
+        $need($finals->every(fn (Item $i) => $i->required), 'quizzes', 'Make the final quiz required.');
         if ($version->image_document_id !== null) {
             $image = $version->image;
             $need($image !== null && $image->scan_status !== Document::PENDING, 'image', 'Wait for the security check on the course image.');
@@ -189,15 +203,22 @@ class CourseReview
             'image_document_id' => $base->image?->isUsable() ? $base->image_document_id : null,
             'version_no' => $versionNo, 'status' => Version::DRAFT, 'created_by' => $user->id, 'based_on_version_id' => $base->id,
         ]);
-        foreach ($base->modules()->with('lessons.items')->get() as $module) {
+        foreach ($base->modules()->with('lessons.items.questions.options')->get() as $module) {
             $m = Module::create([...$module->only(['position', 'title', 'summary']), 'version_id' => $copy->id, 'copied_from_id' => $module->id]);
             foreach ($module->lessons as $lesson) {
                 $l = Lesson::create([...$lesson->only(['position', 'title', 'summary']), 'module_id' => $m->id, 'copied_from_id' => $lesson->id]);
                 foreach ($lesson->items as $item) {
-                    Item::create([
-                        ...$item->only(['position', 'kind', 'title', 'required', 'body', 'document_id', 'file_mode', 'url', 'source_url', 'video_host_id', 'summary']),
+                    $i = Item::create([
+                        ...$item->only(['position', 'kind', 'title', 'required', 'body', 'document_id', 'file_mode', 'url', 'source_url', 'video_host_id', 'summary', 'pass_mark', 'max_attempts', 'is_final']),
                         'lesson_id' => $l->id, 'copied_from_id' => $item->id,
                     ]);
+                    // M8.7: a quiz's questions and options come along.
+                    foreach ($item->questions as $question) {
+                        $q = Question::create([...$question->only(['position', 'kind', 'text', 'explanation']), 'item_id' => $i->id, 'copied_from_id' => $question->id]);
+                        foreach ($question->options as $option) {
+                            Option::create([...$option->only(['position', 'text']), 'is_correct' => $option->is_correct, 'question_id' => $q->id, 'copied_from_id' => $option->id]);
+                        }
+                    }
                 }
             }
         }

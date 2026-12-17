@@ -9,8 +9,9 @@ import { ProgressBar } from "@/components/learning/my-learning";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { api, describeError } from "@/lib/api-client";
-import { ITEM_KIND_LABEL, LEVEL_LABEL } from "@/lib/courses";
-import { accessNotice, allItems, API_ENROLMENTS, ENROLMENT_STATUS_LABEL, type Enrolment, type LearnerItem } from "@/lib/enrolments";
+import { ITEM_KIND_LABEL, LEVEL_LABEL, quizRules } from "@/lib/courses";
+import { accessNotice, allItems, API_ENROLMENTS, attemptHref, ENROLMENT_STATUS_LABEL, quizStanding, type Enrolment, type LearnerItem, type QuizAttempt } from "@/lib/enrolments";
+import { goTo } from "@/lib/navigation";
 
 const link = "inline-flex min-h-11 items-center gap-2 text-sm text-primary underline underline-offset-2";
 
@@ -70,6 +71,19 @@ export function LearningView({ initial }: { initial: Enrolment }) {
     } catch (err) {
       setError(describeError(err));
     } finally {
+      setBusy(null);
+    }
+  }
+
+  /** M8.7: start an attempt (or carry on with the open one) and open the quiz page. */
+  async function startQuiz(item: LearnerItem) {
+    setBusy(`quiz-${item.id}`);
+    setError(null);
+    try {
+      const { data } = await api.post<{ data: QuizAttempt }>(`${base}/items/${item.id}/attempts`);
+      goTo(attemptHref(e.id, data.id));
+    } catch (err) {
+      setError(describeError(err));
       setBusy(null);
     }
   }
@@ -136,7 +150,8 @@ export function LearningView({ initial }: { initial: Enrolment }) {
                           </span>
                         </div>
                         {open && <ItemBody item={item} busy={busy === `file-${item.id}`} onFile={() => openFile(item)} />}
-                        {canMark && (
+                        {item.kind === "quiz" && item.quiz && <QuizActions enrolment={e.id} item={item} canStart={canMark} busy={busy === `quiz-${item.id}`} disabled={busy !== null} onStart={() => startQuiz(item)} />}
+                        {canMark && item.kind !== "quiz" && (
                           <div>
                             {isDone ? (
                               <Button type="button" variant="outline" className="min-h-11" aria-label={`Undo: ${item.title}`} disabled={busy !== null} onClick={() => undo(item)}>
@@ -216,4 +231,32 @@ function ItemBody({ item, busy, onFile }: { item: LearnerItem; busy: boolean; on
     );
   }
   return null;
+}
+
+/** M8.7 (K5 to K7, K9): a quiz's rules, the learner's standing, and Start, Continue or the last result. */
+function QuizActions({ enrolment, item, canStart, busy, disabled, onStart }: { enrolment: string; item: LearnerItem; canStart: boolean; busy: boolean; disabled: boolean; onStart: () => void }) {
+  const q = item.quiz!;
+  const canTry = canStart && !q.passed && !q.out_of_attempts && q.questions > 0;
+  const label = q.open_attempt_id ? "Continue the quiz" : q.attempts_used > 0 ? "Try again" : "Start the quiz";
+  return (
+    <div className="space-y-2">
+      <p className="text-sm">
+        {quizRules(q)} · {q.questions === 1 ? "1 question" : `${q.questions} questions`}
+      </p>
+      <p className="text-sm font-medium">{quizStanding(q)}</p>
+      <div className="flex flex-wrap gap-2">
+        {canTry && (
+          <Button type="button" className="min-h-11" aria-label={`${label}: ${item.title}`} disabled={disabled} onClick={onStart}>
+            {busy ? "Opening…" : label}
+          </Button>
+        )}
+        {q.last_attempt_id && (
+          // A plain link (full load), like the rest of the learning pages.
+          <a href={attemptHref(enrolment, q.last_attempt_id)} className={link} aria-label={`See your last result: ${item.title}`}>
+            See your last result
+          </a>
+        )}
+      </div>
+    </div>
+  );
 }

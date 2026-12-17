@@ -59,20 +59,22 @@ class CoursePresenter
                 'delete' => $write && ! Version::where('course_id', $course->id)->where(fn ($q) => $q->where('status', '<>', Version::DRAFT)->orWhereNotNull('submitted_at'))->exists(),
             ],
             'published' => $last === null ? null : ['version_no' => $last->version_no, 'status' => $last->status, 'published_at' => $last->published_at?->toIso8601ZuluString()],
-            ...self::content($version),
+            // M8.7 (§5): the right answers for the provider's authors and owners, never for instructors.
+            ...self::content($version, $authors->providerAccess($user, $course->provider) !== null),
             'instructors' => $isOrg ? app(CourseInstructors::class)->candidates($user, $course) : [],
             'is_organisation' => $isOrg,
         ];
     }
 
     /**
-     * One version's page fields and structure (M8.3; shared with the staff review page in M8.4).
+     * One version's page fields and structure (M8.3; shared with the staff review page in M8.4). `$keys`: include the
+     * quizzes' right answers and explanations (authors and reviewers only; R11).
      *
      * @return array{version: array<string, mixed>, modules: list<array<string, mixed>>}
      */
-    public static function content(Version $version): array
+    public static function content(Version $version, bool $keys = false): array
     {
-        $version->loadMissing(['category', 'image', 'modules.lessons.items.document', 'modules.lessons.items.videoHost']);
+        $version->loadMissing(['category', 'image', 'modules.lessons.items.document', 'modules.lessons.items.videoHost', 'modules.lessons.items.questions.options']);
 
         return [
             'version' => [
@@ -95,7 +97,7 @@ class CoursePresenter
                 'id' => $m->id, 'position' => $m->position, 'title' => $m->title, 'summary' => $m->summary,
                 'lessons' => $m->lessons->map(fn ($l) => [
                     'id' => $l->id, 'position' => $l->position, 'title' => $l->title, 'summary' => $l->summary,
-                    'items' => $l->items->map(fn (Item $i) => self::item($i))->all(),
+                    'items' => $l->items->map(fn (Item $i) => self::item($i, $keys))->all(),
                 ])->all(),
             ])->all(),
         ];
@@ -127,7 +129,7 @@ class CoursePresenter
     }
 
     /** @return array<string, mixed> */
-    public static function item(Item $i): array
+    public static function item(Item $i, bool $keys = false): array
     {
         return [
             'id' => $i->id, 'position' => $i->position, 'kind' => $i->kind, 'title' => $i->title, 'required' => $i->required,
@@ -135,6 +137,14 @@ class CoursePresenter
             'url' => $i->url, 'source_url' => $i->source_url,
             'video_host' => $i->videoHost === null ? null : ['id' => $i->videoHost->id, 'name' => $i->videoHost->name],
             'summary' => $i->summary,
+            'quiz' => $i->kind !== Item::QUIZ ? null : [
+                'pass_mark' => $i->pass_mark, 'max_attempts' => $i->max_attempts, 'is_final' => $i->is_final,
+                'questions' => $i->questions->map(fn ($q) => [
+                    'id' => $q->id, 'position' => $q->position, 'kind' => $q->kind, 'text' => $q->text,
+                    ...($keys ? ['explanation' => $q->explanation] : []),
+                    'options' => $q->options->map(fn ($o) => ['id' => $o->id, 'text' => $o->text, ...($keys ? ['is_correct' => $o->is_correct] : [])])->all(),
+                ])->all(),
+            ],
         ];
     }
 

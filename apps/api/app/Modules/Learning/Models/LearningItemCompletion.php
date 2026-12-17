@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $enrolment_id
  * @property string $item_id
+ * @property ?string $attempt_id the passed attempt, for a quiz (M8.7 K6)
  * @property Carbon $completed_at
  */
 class LearningItemCompletion extends Model
@@ -22,7 +23,7 @@ class LearningItemCompletion extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['enrolment_id', 'item_id', 'completed_at'];
+    protected $fillable = ['enrolment_id', 'item_id', 'attempt_id', 'completed_at'];
 
     protected function casts(): array
     {

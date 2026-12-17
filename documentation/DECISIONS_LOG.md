@@ -6214,3 +6214,23 @@ Backup: D-246.
   M8.7.
 - Next: build, test, then ask for acceptance. `800600` reaches `ytp` only through the D-085 gates. M8.8 is not
   approved.
+
+### D-249 — M8.7 built and tested: quizzes (2026-12-17)
+**Date:** 2026-12-17 · **Status:** Built; awaiting the owner's acceptance.
+- Built to `M8_7_PLAN.md` (D-248, K1–K15). Migration `2026_12_25_800600_learning_quizzes`: quiz fields on items
+  (pass mark, attempts, final), questions, options, attempts and answers, with guard triggers (frozen with their
+  version, one final quiz per version, submitted attempts immutable, a quiz is completed only by a passed attempt).
+  `Quizzes` service; 8 routes (4 authoring, 4 learner). Web: quiz items and a question editor in Structure, right
+  answers in the preview and the review page (K14), quiz rules and Start/Continue/Try again in the learning view,
+  the quiz page `/app/learning/my/{enrolment}/quiz/{attempt}`, and quiz results on the Learners tab (K13). Quiz
+  attempts are in the data download (K15). Small route and placement differences are listed in plan §9.
+- Found and fixed in the build: (1) saving an answer validated the request before checking whose attempt it was, so
+  an outsider got 422, not 404; ownership is now checked first; (2) the editor's "Right answer" choice had a broken
+  accessible name ("Right answer : option 1"); it now has an explicit label.
+- Tests: full API 1,210 passed (pint clean, IDENTITY-SAME, FP-SAME), with the new `QuizTest` (7) and the M8 security
+  matrix now 79 routes; web lint, typecheck, 434+ unit tests and build; browser G8b (M8.5–M8.7) 9, G8a 13, G1 22,
+  M2 talent layout 7, G5 31, all passed. G8b now includes `m8-7-quizzes`.
+- `800600` is on `ytp_e2e` (batch 37) and in the test database only; it is not on `ytp`. Until it is, on the dev
+  site the course editor and course lists, the course preview and review pages, the learning view, My learning, the
+  Learners tab and the data download fail to load (the quiz columns and tables do not exist). It reaches `ytp` only
+  through the D-085 gates.

@@ -1,7 +1,7 @@
-import { ExternalLinkIcon, FileTextIcon, PlayCircleIcon } from "lucide-react";
+import { CheckIcon, ExternalLinkIcon, FileTextIcon, PlayCircleIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { ITEM_KIND_LABEL, LEVEL_LABEL, SCAN_LABEL, type CourseItem, type CourseModule, type CourseProvider, type CourseVersion } from "@/lib/courses";
+import { ITEM_KIND_LABEL, LEVEL_LABEL, QUESTION_KIND_LABEL, quizRules, SCAN_LABEL, type CourseItem, type CourseModule, type CourseProvider, type CourseQuiz, type CourseVersion } from "@/lib/courses";
 
 const URL_PATTERN = /(https:\/\/[^\s<>"]+)/g;
 
@@ -52,7 +52,7 @@ function siteOf(url: string): string {
 }
 
 /** One item as a learner will see it (R6: videos open on the host's site, Z5). */
-export function ItemView({ item }: { item: CourseItem }) {
+export function ItemView({ item, questions = true }: { item: CourseItem; questions?: boolean }) {
   return (
     <article aria-label={`${ITEM_KIND_LABEL[item.kind]}: ${item.title}`} className="space-y-2 rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -80,6 +80,7 @@ export function ItemView({ item }: { item: CourseItem }) {
           </a>
         </>
       )}
+      {item.kind === "quiz" && item.quiz && <QuizView quiz={item.quiz} title={item.title} questions={questions} />}
       {item.kind === "link" && item.url && (
         <>
           {item.summary && <PlainText text={item.summary} />}
@@ -90,6 +91,44 @@ export function ItemView({ item }: { item: CourseItem }) {
         </>
       )}
     </article>
+  );
+}
+
+/**
+ * M8.7: a quiz's rules and questions. The right answers and explanations show only when the server sent them (the
+ * provider's authors and YTP reviewers, K14); instructors see the questions without them.
+ */
+export function QuizView({ quiz, title, questions = true }: { quiz: CourseQuiz; title: string; questions?: boolean }) {
+  const keys = quiz.questions.some((q) => q.options.some((o) => o.is_correct !== undefined));
+  return (
+    <div className="space-y-3">
+      <p className="text-sm">{quizRules(quiz)}</p>
+      {!questions ? null : quiz.questions.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No questions yet.</p>
+      ) : (
+        <ol aria-label={`Questions of ${title}`} className="space-y-3">
+          {quiz.questions.map((q, n) => (
+            <li key={q.id} className="space-y-1 rounded-md border p-3">
+              <p className="text-sm font-medium break-words">
+                {n + 1}. {q.text} <span className="font-normal text-muted-foreground">({QUESTION_KIND_LABEL[q.kind]})</span>
+              </p>
+              <ul className="space-y-1 pl-1 text-sm">
+                {q.options.map((o) => (
+                  <li key={o.id} className="flex items-start gap-2 break-words">
+                    {o.is_correct ? <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-green-700" /> : <span aria-hidden className="inline-block size-4 shrink-0" />}
+                    <span>
+                      {o.text}
+                      {o.is_correct && <span className="font-medium text-green-800"> (right answer)</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {keys && q.explanation && <p className="text-sm text-muted-foreground">Explanation: {q.explanation}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }
 

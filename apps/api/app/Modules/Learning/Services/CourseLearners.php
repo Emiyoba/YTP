@@ -4,26 +4,41 @@ namespace App\Modules\Learning\Services;
 
 use App\Models\User;
 use App\Modules\Learning\Models\LearningEnrolment as Enrolment;
+use App\Modules\Learning\Models\LearningItem as Item;
+use App\Modules\Learning\Models\LearningQuizAttempt as Attempt;
 
 /**
  * M8.6 (A11, R14, X22): the learners of a course, for its authors and assigned instructors. First names, progress,
- * last activity and status only: never surnames, emails, profiles or other courses.
+ * last activity and status only: never surnames, emails, profiles or other courses. M8.7 (K13): each quiz's result
+ * (passed or not, best score, attempts used), never the learner's answers.
  */
 class CourseLearners
 {
-    public function __construct(private readonly CourseAuthors $authors, private readonly Enrolments $enrolments) {}
+    public function __construct(private readonly CourseAuthors $authors, private readonly Enrolments $enrolments, private readonly Quizzes $quizzes) {}
 
     /** @return list<array<string, mixed>> */
     public function list(User $user, string $courseId): array
     {
         $course = $this->authors->readable($user, $courseId);
+        $enrolments = Enrolment::with(['user:id,first_name', 'version:id,version_no'])->where('course_id', $course->id)
+            ->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'completed' THEN 1 ELSE 2 END")->orderByDesc('last_activity_at')->get();
+        $attempts = Attempt::whereIn('enrolment_id', $enrolments->pluck('id'))->get()->groupBy('enrolment_id');
+        $quizzes = [];
 
-        return Enrolment::with(['user:id,first_name', 'version:id,version_no'])->where('course_id', $course->id)
-            ->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'completed' THEN 1 ELSE 2 END")->orderByDesc('last_activity_at')->get()
-            ->map(fn (Enrolment $e) => [
+        return $enrolments->map(function (Enrolment $e) use ($attempts, &$quizzes) {
+            $quizzes[$e->version_id] ??= $this->enrolments->items($e->version_id)->where('kind', Item::QUIZ)->values();
+            $mine = $attempts->get($e->id, collect())->groupBy('item_id');
+
+            return [
                 'id' => $e->id, 'first_name' => $e->user->first_name, 'version_no' => $e->version->version_no, 'status' => $e->status,
                 'percent' => $this->enrolments->progress($e)['percent'],
                 'last_activity_at' => $e->last_activity_at?->toIso8601ZuluString(), 'completed_at' => $e->completed_at?->toIso8601ZuluString(),
-            ])->values()->all();
+                'quizzes' => $quizzes[$e->version_id]->map(function (Item $i) use ($mine) {
+                    $s = $this->quizzes->state($i, $mine->get($i->id, collect()));
+
+                    return ['item_id' => $i->id, 'title' => $i->title, 'passed' => $s['passed'], 'best_score' => $s['best_score'], 'attempts_used' => $s['attempts_used']];
+                })->all(),
+            ];
+        })->values()->all();
     }
 }

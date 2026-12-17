@@ -278,7 +278,7 @@ class CourseAuthoringTest extends DocumentsTestCase
         // C4: any https link.
         $add(['kind' => 'link', 'title' => 'ZRA guide', 'url' => 'https://www.zra.org.zm/small-business', 'summary' => 'Read the turnover tax page.'])->assertCreated();
         $add(['kind' => 'link', 'title' => 'Plain http', 'url' => 'http://example.org'])->assertJsonValidationErrors('url');
-        $add(['kind' => 'quiz', 'title' => 'Quiz'])->assertJsonValidationErrors('kind');
+        $add(['kind' => 'essay', 'title' => 'Essay'])->assertJsonValidationErrors('kind'); // M8.7 added quizzes; other kinds stay unknown
 
         // A kind can't change; a video's summary can.
         $video = LearningItem::where('kind', 'video')->orderBy('position')->value('id');

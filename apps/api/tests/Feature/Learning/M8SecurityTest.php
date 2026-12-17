@@ -11,6 +11,8 @@ use App\Modules\Learning\Models\LearningItem;
 use App\Modules\Learning\Models\LearningLesson;
 use App\Modules\Learning\Models\LearningModule;
 use App\Modules\Learning\Models\LearningProvider;
+use App\Modules\Learning\Models\LearningQuizOption;
+use App\Modules\Learning\Models\LearningQuizQuestion;
 use App\Modules\Learning\Models\LearningVideoHost;
 use App\Modules\Opportunities\Models\Organisation;
 use App\Modules\Opportunities\Models\OrganisationMember;
@@ -61,12 +63,19 @@ class M8SecurityTest extends IdentityTestCase
         ])->save();
         $item = LearningItem::create(['lesson_id' => $lesson->id, 'position' => 1, 'kind' => 'text', 'title' => 'Welcome', 'body' => self::SECRET]);
         LearningItem::create(['lesson_id' => $lesson->id, 'position' => 2, 'kind' => 'file', 'title' => 'Handout', 'document_id' => $document->id, 'file_mode' => 'view']);
+        // M8.7: a quiz with one question whose text and right answer must never leak.
+        $quiz = LearningItem::create(['lesson_id' => $lesson->id, 'position' => 3, 'kind' => 'quiz', 'title' => 'Check', 'pass_mark' => 70, 'max_attempts' => 3]);
+        $question = LearningQuizQuestion::create(['item_id' => $quiz->id, 'position' => 1, 'kind' => 'one', 'text' => self::SECRET]);
+        LearningQuizOption::create(['question_id' => $question->id, 'position' => 1, 'text' => 'Right', 'is_correct' => true]);
+        LearningQuizOption::create(['question_id' => $question->id, 'position' => 2, 'text' => 'Wrong', 'is_correct' => false]);
         $this->ids += [
             'course' => $course->id, 'module' => $module->id, 'lesson' => $lesson->id, 'item' => $item->id,
             'document' => $document->id, 'host' => LearningVideoHost::value('id'),
             'version' => LearningCourseVersion::where('course_id', $course->id)->value('id'),
             // M8.6: the draft course's slug (not enrolable) and an enrolment that is nobody's here.
             'slug' => 'ndola-basics', 'enrolment' => '01a27f00-0000-7000-8000-000000000001',
+            // M8.7: the quiz question, and an attempt that is nobody's here.
+            'question' => $question->id, 'attempt' => '01a27f00-0000-7000-8000-000000000002',
         ];
     }
 
@@ -104,7 +113,7 @@ class M8SecurityTest extends IdentityTestCase
     public function test_every_m8_route_refuses_signed_out_callers(): void
     {
         $routes = $this->m8Routes();
-        $this->assertSame(71, $routes->count(), 'The matrix reads the M8 routes from the route table (M8.2 19, M8.3 27, M8.4 16, M8.6 9)');
+        $this->assertSame(79, $routes->count(), 'The matrix reads the M8 routes from the route table (M8.2 19, M8.3 27, M8.4 16, M8.6 9, M8.7 8)');
         foreach ($routes as $route) {
             $response = $this->hit(null, $route);
             $this->assertSame(401, $response->status(), $this->method($route).' '.$route->uri());
@@ -143,7 +152,9 @@ class M8SecurityTest extends IdentityTestCase
         // Nothing of the draft changed.
         $this->assertSame(1, LearningCourse::count());
         $this->assertSame('Ndola Learning Hub basics', LearningCourseVersion::value('title'));
-        $this->assertSame(2, LearningItem::count());
+        $this->assertSame(3, LearningItem::count());
+        $this->assertSame([self::SECRET], LearningQuizQuestion::pluck('text')->all());
+        $this->assertSame(2, LearningQuizOption::count());
         $this->assertSame(1, LearningVideoHost::where('name', 'YouTube')->where('active', true)->count());
     }
 

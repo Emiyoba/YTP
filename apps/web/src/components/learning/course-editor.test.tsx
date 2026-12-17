@@ -28,7 +28,7 @@ const options: AuthoringOptions = {
   levels: ["beginner", "intermediate", "advanced"],
   issues: ["record", "none"],
   access: ["open"],
-  limits: { modules: 20, lessons: 20, items: 30, files: 100 },
+  limits: { modules: 20, lessons: 20, items: 30, files: 100, questions: 50, options: 8 },
 };
 
 function course(over: Partial<Course> = {}): Course {

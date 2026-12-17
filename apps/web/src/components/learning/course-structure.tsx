@@ -9,7 +9,7 @@ import { ItemView } from "@/components/learning/course-preview";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api-client";
-import { API_COURSES, ITEM_KIND_LABEL, moved, orderOf, SCAN_LABEL, type AuthoringOptions, type Course, type CourseItem, type CourseModule, type ItemKind } from "@/lib/courses";
+import { API_COURSES, ITEM_KIND_LABEL, moved, orderOf, QUESTION_KIND_LABEL, SCAN_LABEL, type AuthoringOptions, type Course, type CourseItem, type CourseModule, type CourseQuiz, type ItemKind, type QuestionKind, type QuizQuestion } from "@/lib/courses";
 import { precheck } from "@/lib/documents";
 import { uploadFile } from "@/lib/upload";
 
@@ -291,7 +291,7 @@ function ItemRow(props: {
 
   return (
     <div className="space-y-2">
-      <ItemView item={item} />
+      <ItemView item={item} questions={!(item.kind === "quiz" && props.canWrite)} />
       {action.message && <FormMessage tone={action.message.tone}>{action.message.text}</FormMessage>}
       <div className="flex flex-wrap gap-2">
         {item.kind === "file" && item.file?.scan_status === "clean" && (
@@ -311,6 +311,7 @@ function ItemRow(props: {
           </>
         )}
       </div>
+      {item.kind === "quiz" && item.quiz && props.canWrite && <QuizQuestions item={item} quiz={item.quiz} base={props.base} options={props.options} onChange={props.onChange} />}
       {editing && (
         <ItemForm
           formName={`Change ${name}`}
@@ -399,6 +400,13 @@ function ItemForm(props: {
         data.url = text("url");
         data.summary = text("summary");
       }
+      if (kind === "quiz") {
+        // K4, K5, K11.
+        data.pass_mark = Number(f.get("pass_mark") ?? 70);
+        const max = String(f.get("max_attempts") ?? "");
+        data.max_attempts = max === "" ? null : Number(max);
+        data.is_final = f.get("is_final") === "on";
+      }
       if (kind === "file") {
         data.file_mode = f.get("file_mode") === "download" ? "download" : "view";
         const file = f.get("file");
@@ -469,6 +477,28 @@ function ItemForm(props: {
           </Labelled>
         </>
       )}
+      {kind === "quiz" && (
+        <>
+          <Labelled id={`${p}-pass`} label="Pass mark (%)" hint="Between 50 and 100. Learners pass when their score is at or above it." error={action.errors.pass_mark}>
+            <input id={`${p}-pass`} name="pass_mark" type="number" inputMode="numeric" min={50} max={100} defaultValue={initial?.quiz?.pass_mark ?? 70} className={input} />
+          </Labelled>
+          <Labelled id={`${p}-attempts`} label="Attempts allowed" hint="Only submitted attempts count. Learners who use them all without passing can't complete this version." error={action.errors.max_attempts}>
+            <select id={`${p}-attempts`} name="max_attempts" defaultValue={initial?.quiz ? String(initial.quiz.max_attempts ?? "") : "3"} className={input}>
+              {Array.from({ length: 10 }, (_, n) => n + 1).map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+              <option value="">Any number</option>
+            </select>
+          </Labelled>
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" name="is_final" defaultChecked={initial?.quiz?.is_final ?? false} className="size-5" />
+            This is the final quiz (one per course; it must be required)
+          </label>
+          {action.errors.is_final && <p className="text-sm text-destructive">{action.errors.is_final}</p>}
+        </>
+      )}
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" name="required" defaultChecked={initial?.required ?? true} className="size-5" />
         Learners must complete this item
@@ -476,6 +506,204 @@ function ItemForm(props: {
       <div className="flex flex-wrap gap-2">
         <Button type="submit" className="min-h-11" disabled={action.pending}>
           {action.pending ? "Saving…" : props.submitLabel}
+        </Button>
+        <Button type="button" variant="ghost" className="min-h-11" onClick={props.onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+type OptionDraft = { text: string; is_correct: boolean };
+
+/**
+ * M8.7 (K1, K2): a quiz's questions in a draft, each with its options and right answers. "Move up", "Move down",
+ * "Edit" and "Remove" per question, like the rest of the structure. Each question is saved whole, with its options.
+ */
+function QuizQuestions({ item, quiz, base, options, onChange }: { item: CourseItem; quiz: CourseQuiz; base: string; options: AuthoringOptions; onChange: Save }) {
+  const action = useCourseAction();
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+
+  async function move(index: number, by: -1 | 1) {
+    await action.run(async () => {
+      const ids = moved(quiz.questions, index, by).map((q) => q.id);
+      onChange((await api.put<{ data: Course }>(`${base}/items/${item.id}/questions/order`, { question_ids: ids })).data);
+      return "Order saved.";
+    });
+  }
+
+  async function remove(q: QuizQuestion, n: number) {
+    if (!window.confirm(`Remove question ${n}?`)) return;
+    await action.run(async () => onChange((await api.delete<{ data: Course }>(`${base}/questions/${q.id}`)).data));
+  }
+
+  return (
+    <section aria-label={`Questions of ${item.title}`} className="space-y-3 rounded-lg border p-3">
+      <h5 className="font-medium">Questions ({quiz.questions.length})</h5>
+      {action.message && <FormMessage tone={action.message.tone}>{action.message.text}</FormMessage>}
+      {quiz.questions.length === 0 && <p className="text-sm text-muted-foreground">No questions yet. A quiz needs at least one before the course can be sent for review.</p>}
+      <ol className="space-y-3">
+        {quiz.questions.map((q, i) => (
+          <li key={q.id} className="space-y-2 rounded-md border bg-card p-3">
+            <p className="text-sm font-medium break-words">
+              {i + 1}. {q.text} <span className="font-normal text-muted-foreground">({QUESTION_KIND_LABEL[q.kind]})</span>
+            </p>
+            <ul className="space-y-1 text-sm">
+              {q.options.map((o) => (
+                <li key={o.id} className="break-words">
+                  {o.text}
+                  {o.is_correct && <span className="font-medium text-green-800"> (right answer)</span>}
+                </li>
+              ))}
+            </ul>
+            {q.explanation && <p className="text-sm text-muted-foreground">Explanation: {q.explanation}</p>}
+            <div className="flex flex-wrap gap-2">
+              <MoveButtons name={`question ${i + 1}`} first={i === 0} last={i === quiz.questions.length - 1} pending={action.pending} onMove={(by) => void move(i, by)} />
+              <Button type="button" variant="outline" className="min-h-11" aria-expanded={editing === q.id} onClick={() => setEditing(editing === q.id ? null : q.id)}>
+                Edit question {i + 1}
+              </Button>
+              <Button type="button" variant="outline" className="min-h-11 border-red-300 text-red-800 hover:bg-red-50 hover:text-red-900" disabled={action.pending} onClick={() => void remove(q, i + 1)}>
+                Remove question {i + 1}
+              </Button>
+            </div>
+            {editing === q.id && (
+              <QuestionForm
+                formName={`Change question ${i + 1} of ${item.title}`}
+                initial={q}
+                maxOptions={options.limits.options}
+                onSave={async (data) => {
+                  onChange((await api.put<{ data: Course }>(`${base}/questions/${q.id}`, data)).data);
+                  setEditing(null);
+                }}
+                onCancel={() => setEditing(null)}
+              />
+            )}
+          </li>
+        ))}
+      </ol>
+      {quiz.questions.length < options.limits.questions &&
+        (adding ? (
+          <QuestionForm
+            formName={`New question in ${item.title}`}
+            initial={null}
+            maxOptions={options.limits.options}
+            onSave={async (data) => {
+              onChange((await api.post<{ data: Course }>(`${base}/items/${item.id}/questions`, data)).data);
+              setAdding(false);
+            }}
+            onCancel={() => setAdding(false)}
+          />
+        ) : (
+          <Button type="button" variant="outline" className="min-h-11" onClick={() => setAdding(true)}>
+            Add a question to {item.title}
+          </Button>
+        ))}
+    </section>
+  );
+}
+
+/** One question with its options. True or false has just the choice of which is right. */
+function QuestionForm(props: {
+  formName: string;
+  initial: QuizQuestion | null;
+  maxOptions: number;
+  onSave: (data: Record<string, unknown>) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const { initial } = props;
+  const action = useCourseAction();
+  const [kind, setKind] = useState<QuestionKind>(initial?.kind ?? "one");
+  const [opts, setOpts] = useState<OptionDraft[]>(
+    initial && initial.kind !== "true_false" ? initial.options.map((o) => ({ text: o.text, is_correct: !!o.is_correct })) : [{ text: "", is_correct: true }, { text: "", is_correct: false }],
+  );
+  const [truth, setTruth] = useState<"true" | "false">(initial?.kind === "true_false" && initial.options[1]?.is_correct ? "false" : "true");
+  const p = `q-${props.formName.replace(/\W+/g, "-").toLowerCase()}`;
+
+  const setOpt = (i: number, next: Partial<OptionDraft>) => setOpts((list) => list.map((o, n) => (n === i ? { ...o, ...next } : kind === "one" && next.is_correct ? { ...o, is_correct: false } : o)));
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const explanation = String(f.get("explanation") ?? "").trim();
+    const data: Record<string, unknown> = {
+      text: String(f.get("text") ?? "").trim(),
+      explanation: explanation === "" ? null : explanation,
+      options: kind === "true_false" ? [{ is_correct: truth === "true" }, { is_correct: truth === "false" }] : opts.map((o) => ({ text: o.text.trim(), is_correct: o.is_correct })),
+    };
+    if (!initial) data.kind = kind;
+    void action.run(() => props.onSave(data));
+  }
+
+  return (
+    <form aria-label={props.formName} onSubmit={submit} className="space-y-3 rounded-lg border bg-muted/30 p-3" noValidate>
+      {action.message?.tone === "error" && <FormMessage tone="error">{action.message.text}</FormMessage>}
+      {!initial && (
+        <Labelled id={`${p}-kind`} label="Type of question" error={action.errors.kind}>
+          <select id={`${p}-kind`} value={kind} onChange={(e) => setKind(e.target.value as QuestionKind)} className={input}>
+            {(Object.keys(QUESTION_KIND_LABEL) as QuestionKind[]).map((k) => (
+              <option key={k} value={k}>
+                {QUESTION_KIND_LABEL[k]}
+              </option>
+            ))}
+          </select>
+        </Labelled>
+      )}
+      <Labelled id={`${p}-text`} label="Question" error={action.errors.text}>
+        <textarea id={`${p}-text`} name="text" defaultValue={initial?.text ?? ""} maxLength={1000} rows={2} className={area} />
+      </Labelled>
+      {kind === "true_false" ? (
+        <fieldset className="space-y-1">
+          <legend className="text-sm font-medium">Which is right?</legend>
+          {(["true", "false"] as const).map((v) => (
+            <label key={v} className="flex min-h-11 items-center gap-2 text-sm">
+              <input type="radio" name={`${p}-truth`} value={v} checked={truth === v} onChange={() => setTruth(v)} className="size-5" />
+              {v === "true" ? "True" : "False"}
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">{kind === "one" ? "Options (mark the one right answer)" : "Options (mark every right answer)"}</legend>
+          {opts.map((o, i) => (
+            <div key={i} className="flex flex-wrap items-center gap-2 rounded-md border bg-background p-2">
+              <Label htmlFor={`${p}-opt-${i}`} className="sr-only">
+                Option {i + 1}
+              </Label>
+              <input id={`${p}-opt-${i}`} value={o.text} onChange={(e) => setOpt(i, { text: e.target.value })} maxLength={300} placeholder={`Option ${i + 1}`} className={`${input} min-w-0 flex-1`} />
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type={kind === "one" ? "radio" : "checkbox"}
+                  name={`${p}-right`}
+                  checked={o.is_correct}
+                  aria-label={`Right answer: option ${i + 1}`}
+                  onChange={(e) => setOpt(i, { is_correct: kind === "one" ? true : e.target.checked })}
+                  className="size-5"
+                />
+                <span aria-hidden="true">Right answer</span>
+              </label>
+              {opts.length > 2 && (
+                <Button type="button" variant="ghost" className="min-h-11" onClick={() => setOpts((list) => list.filter((_, n) => n !== i))}>
+                  Remove option {i + 1}
+                </Button>
+              )}
+            </div>
+          ))}
+          {opts.length < props.maxOptions && (
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => setOpts((list) => [...list, { text: "", is_correct: false }])}>
+              Add an option
+            </Button>
+          )}
+        </fieldset>
+      )}
+      {action.errors.options && <p className="text-sm text-destructive">{action.errors.options}</p>}
+      <Labelled id={`${p}-explanation`} label="Explanation (optional)" hint="Shown to learners once they have passed or used every attempt." error={action.errors.explanation}>
+        <textarea id={`${p}-explanation`} name="explanation" defaultValue={initial?.explanation ?? ""} maxLength={1000} rows={2} className={area} />
+      </Labelled>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" className="min-h-11" disabled={action.pending}>
+          {action.pending ? "Saving…" : initial ? "Save question" : "Add question"}
         </Button>
         <Button type="button" variant="ghost" className="min-h-11" onClick={props.onCancel}>
           Cancel

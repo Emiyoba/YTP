@@ -19,7 +19,7 @@ export type CatalogueCourse = {
   published_at: string | null;
 };
 
-export type CatalogueOutlineLesson = { title: string; items: Partial<Record<"text" | "file" | "video" | "link", number>>; required: number };
+export type CatalogueOutlineLesson = { title: string; items: Partial<Record<"text" | "file" | "video" | "link" | "quiz", number>>; required: number };
 
 export type CataloguePage = CatalogueCourse & {
   objectives: string[];
@@ -84,7 +84,7 @@ export function hoursText(hours: number | null): string | null {
   return `About ${hours.toLocaleString("en-GB", { maximumFractionDigits: 1 })} ${hours === 1 ? "hour" : "hours"}`;
 }
 
-const ITEM_WORDS = { text: ["reading", "readings"], file: ["file", "files"], video: ["video", "videos"], link: ["link", "links"] } as const;
+const ITEM_WORDS = { text: ["reading", "readings"], file: ["file", "files"], video: ["video", "videos"], link: ["link", "links"], quiz: ["quiz", "quizzes"] } as const;
 
 /** "2 readings, 1 video" for a lesson in the outline. */
 export function itemsText(items: CatalogueOutlineLesson["items"]): string {

@@ -9,6 +9,7 @@ use App\Modules\Learning\Models\LearningCategory;
 use App\Modules\Learning\Models\LearningCourse as Course;
 use App\Modules\Learning\Models\LearningCourseVersion as Version;
 use App\Modules\Learning\Models\LearningItem as Item;
+use App\Modules\Learning\Models\LearningQuizQuestion as Question;
 use App\Modules\Learning\Models\LearningVideoHost as VideoHost;
 use App\Modules\Learning\Services\CourseAuthors;
 use App\Modules\Learning\Services\CourseFiles;
@@ -272,6 +273,41 @@ class CourseAuthoringController extends Controller
         return $this->full($request, $this->authors->readable($request->user(), $course));
     }
 
+    /* Quiz questions (M8.7) ------------------------------------------------------------------------------- */
+
+    public function addQuestion(Request $request, string $course, string $item): JsonResponse
+    {
+        $this->authors->readable($request->user(), $course); // 404 before any validation for people who can't see it
+        $this->structure->addQuestion($request->user(), $course, $item, $this->questionData($request, true));
+
+        return $this->full($request, $this->authors->readable($request->user(), $course), 201);
+    }
+
+    public function updateQuestion(Request $request, string $course, string $question): JsonResponse
+    {
+        $this->authors->readable($request->user(), $course); // 404 before any validation for people who can't see it
+        $this->structure->updateQuestion($request->user(), $course, $question, $this->questionData($request, false));
+
+        return $this->full($request, $this->authors->readable($request->user(), $course));
+    }
+
+    public function removeQuestion(Request $request, string $course, string $question): JsonResponse
+    {
+        $this->authors->readable($request->user(), $course); // 404 before any validation for people who can't see it
+        $this->structure->removeQuestion($request->user(), $course, $question);
+
+        return $this->full($request, $this->authors->readable($request->user(), $course));
+    }
+
+    public function orderQuestions(Request $request, string $course, string $item): JsonResponse
+    {
+        $this->authors->readable($request->user(), $course); // 404 before any validation for people who can't see it
+        $data = $request->validate(['question_ids' => ['present', 'array', 'max:'.CourseStructure::MAX_QUESTIONS], 'question_ids.*' => ['uuid']]);
+        $this->structure->reorderQuestions($request->user(), $course, $item, $data['question_ids']);
+
+        return $this->full($request, $this->authors->readable($request->user(), $course));
+    }
+
     public function order(Request $request, string $course): JsonResponse
     {
         $this->authors->readable($request->user(), $course); // 404 before any validation for people who can't see it
@@ -359,7 +395,7 @@ class CourseAuthoringController extends Controller
             'levels' => Version::LEVELS,
             'issues' => Version::ISSUES_OFFERED,
             'access' => Version::ACCESS_OFFERED,
-            'limits' => ['modules' => CourseStructure::MAX_MODULES, 'lessons' => CourseStructure::MAX_LESSONS, 'items' => CourseStructure::MAX_ITEMS, 'files' => CourseFiles::MAX_FILES],
+            'limits' => ['modules' => CourseStructure::MAX_MODULES, 'lessons' => CourseStructure::MAX_LESSONS, 'items' => CourseStructure::MAX_ITEMS, 'files' => CourseFiles::MAX_FILES, 'questions' => CourseStructure::MAX_QUESTIONS, 'options' => CourseStructure::MAX_OPTIONS],
         ]]);
     }
 
@@ -408,6 +444,37 @@ class CourseAuthoringController extends Controller
             'file_mode' => ['sometimes', Rule::in(['view', 'download'])],
             'url' => ['sometimes', 'nullable', 'string', 'max:500'],
             'summary' => ['sometimes', 'nullable', 'string', 'max:2000', Rule::when($request->input('kind') === 'video', ['min:20'])],
-        ], ['kind.prohibited' => 'An item\'s kind can\'t change. Remove it and add a new one.']);
+            // M8.7 K4, K5, K11.
+            'pass_mark' => ['sometimes', 'integer', 'between:50,100'],
+            'max_attempts' => ['sometimes', 'nullable', 'integer', 'between:1,10'],
+            'is_final' => ['sometimes', 'boolean'],
+        ], [
+            'kind.prohibited' => 'An item\'s kind can\'t change. Remove it and add a new one.',
+            'pass_mark.between' => 'The pass mark is between 50 and 100 %.',
+            'max_attempts.between' => 'Allow between 1 and 10 attempts, or any number.',
+        ]);
+    }
+
+    /** @return array<string, mixed> M8.7 K1, K2: a question with its options */
+    private function questionData(Request $request, bool $create): array
+    {
+        $this->clean($request, ['text', 'explanation']);
+        if (is_array($request->input('options'))) {
+            $request->merge(['options' => array_map(fn ($o) => is_array($o) && is_string($o['text'] ?? null)
+                ? [...$o, 'text' => SaveTalentProfileRequest::plainText($o['text'])] : $o, $request->input('options'))]);
+        }
+
+        return $request->validate([
+            'kind' => [$create ? 'required' : 'prohibited', Rule::in(Question::KINDS)],
+            'text' => [$create ? 'required' : 'sometimes', 'string', 'min:1', 'max:1000'],
+            'explanation' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'options' => [$create ? 'required' : 'sometimes', 'array', 'max:'.CourseStructure::MAX_OPTIONS],
+            'options.*.text' => ['nullable', 'string', 'max:300'],
+            'options.*.is_correct' => ['sometimes', 'boolean'],
+        ], [
+            'kind.prohibited' => 'A question\'s type can\'t change. Remove it and add a new one.',
+            'text.required' => 'Write the question.',
+            'options.max' => 'Give at most '.CourseStructure::MAX_OPTIONS.' options.',
+        ]);
     }
 }

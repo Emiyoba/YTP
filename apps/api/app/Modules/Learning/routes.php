@@ -107,6 +107,11 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
                 Route::put('items/{item}', [Authoring::class, 'updateItem'])->whereUuid('item')->name('items.update');
                 Route::delete('items/{item}', [Authoring::class, 'removeItem'])->whereUuid('item')->name('items.destroy');
                 Route::put('order', [Authoring::class, 'order'])->name('order');
+                // M8.7: quiz questions, each saved with its options.
+                Route::post('items/{item}/questions', [Authoring::class, 'addQuestion'])->whereUuid('item')->name('questions.store');
+                Route::put('items/{item}/questions/order', [Authoring::class, 'orderQuestions'])->whereUuid('item')->name('questions.order');
+                Route::put('questions/{question}', [Authoring::class, 'updateQuestion'])->whereUuid('question')->name('questions.update');
+                Route::delete('questions/{question}', [Authoring::class, 'removeQuestion'])->whereUuid('question')->name('questions.destroy');
                 Route::post('files', [Authoring::class, 'upload'])->middleware('throttle:documents-upload')->name('files.store');
                 Route::put('image', [Authoring::class, 'image'])->name('image');
                 Route::put('instructors', [Authoring::class, 'setInstructors'])->name('instructors.set');
@@ -133,6 +138,13 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
                 Route::post('complete', [Learner::class, 'complete'])->middleware('throttle:learning-progress')->name('complete');
                 Route::delete('complete', [Learner::class, 'undo'])->middleware('throttle:learning-progress')->name('undo');
                 Route::post('file-link', [Learner::class, 'fileLink'])->name('file-link');
+                // M8.7: start a quiz attempt, or return the open one.
+                Route::post('attempts', [Learner::class, 'startQuiz'])->middleware('throttle:learning-writes')->name('attempts.start');
+            });
+            Route::prefix('attempts/{attempt}')->whereUuid('attempt')->name('attempts.')->group(function () {
+                Route::get('/', [Learner::class, 'attempt'])->name('show');
+                Route::put('answers/{question}', [Learner::class, 'answer'])->whereUuid('question')->middleware('throttle:learning-progress')->name('answer');
+                Route::post('submit', [Learner::class, 'submit'])->middleware('throttle:learning-progress')->name('submit');
             });
         });
     });

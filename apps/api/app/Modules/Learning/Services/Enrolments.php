@@ -113,7 +113,7 @@ class Enrolments
     {
         return DB::transaction(function () use ($user, $id, $itemId) {
             $enrolment = $this->locked($user, $id);
-            $this->item($enrolment, $itemId);
+            $this->notQuiz($this->item($enrolment, $itemId));
             if ($enrolment->status === Enrolment::COMPLETED && Completion::where('enrolment_id', $enrolment->id)->where('item_id', $itemId)->exists()) {
                 return $enrolment;
             }
@@ -132,7 +132,7 @@ class Enrolments
     {
         return DB::transaction(function () use ($user, $id, $itemId) {
             $enrolment = $this->locked($user, $id);
-            $this->item($enrolment, $itemId);
+            $this->notQuiz($this->item($enrolment, $itemId));
             abort_unless($enrolment->status === Enrolment::ACTIVE, 409, $enrolment->status === Enrolment::COMPLETED
                 ? 'This course is finished, so its items stay done.' : $this->closedMessage($enrolment));
             Completion::where('enrolment_id', $enrolment->id)->where('item_id', $itemId)->delete();
@@ -226,7 +226,17 @@ class Enrolments
             ->get();
     }
 
-    private function locked(User $user, string $id, bool $needsAccess = true): Enrolment
+    /** M8.7: the learner's own enrolment, locked, with full access and active (quiz attempts need both). */
+    public function lockedActive(User $user, string $id): Enrolment
+    {
+        $enrolment = $this->locked($user, $id);
+        abort_unless($enrolment->status === Enrolment::ACTIVE, 409, $this->closedMessage($enrolment));
+
+        return $enrolment;
+    }
+
+    /** The learner's own enrolment, locked; 409 while paused or ended (unless `$needsAccess` is false); otherwise 404. */
+    public function locked(User $user, string $id, bool $needsAccess = true): Enrolment
     {
         $enrolment = Enrolment::with(['course.provider', 'version'])->where('user_id', $user->id)->lockForUpdate()->find($id);
         abort_if($enrolment === null, 404);
@@ -239,13 +249,23 @@ class Enrolments
         return $enrolment;
     }
 
-    private function item(Enrolment $enrolment, string $itemId): void
+    /** An item of the enrolment's pinned version, or 404. */
+    public function item(Enrolment $enrolment, string $itemId): Item
     {
-        abort_unless($this->items($enrolment->version_id)->contains('id', $itemId), 404);
+        $item = $this->items($enrolment->version_id)->firstWhere('id', $itemId);
+        abort_if($item === null, 404);
+
+        return $item;
+    }
+
+    /** K6: a quiz is done only by passing it, never by a mark or an undo. */
+    private function notQuiz(Item $item): void
+    {
+        abort_if($item->kind === Item::QUIZ, 409, 'Pass the quiz to complete it.');
     }
 
     /** A6: completed once every required item is done. */
-    private function settle(Enrolment $enrolment): Enrolment
+    public function settle(Enrolment $enrolment): Enrolment
     {
         if ($enrolment->status === Enrolment::ACTIVE) {
             $p = $this->progress($enrolment);

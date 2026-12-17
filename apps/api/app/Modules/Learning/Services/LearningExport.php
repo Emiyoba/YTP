@@ -8,6 +8,9 @@ use App\Modules\Learning\Models\LearningCourseVersion as Version;
 use App\Modules\Learning\Models\LearningEnrolment as Enrolment;
 use App\Modules\Learning\Models\LearningItemCompletion as Completion;
 use App\Modules\Learning\Models\LearningProvider as Provider;
+use App\Modules\Learning\Models\LearningQuizAnswer as Answer;
+use App\Modules\Learning\Models\LearningQuizAttempt as Attempt;
+use App\Modules\Learning\Models\LearningQuizQuestion as Question;
 use App\Modules\Learning\Models\LearningReview as Review;
 
 /**
@@ -48,9 +51,30 @@ class LearningExport
                 'course' => $e->version->title, 'version' => $e->version->version_no, 'status' => $e->status, 'source' => $e->source,
                 'enrolled_at' => $e->enrolled_at->toIso8601ZuluString(), 'completed_at' => $e->completed_at?->toIso8601ZuluString(),
                 'withdrawn_at' => $e->withdrawn_at?->toIso8601ZuluString(), 'access_ends_at' => $e->access_ends_at?->toIso8601ZuluString(),
-                'items_marked_done' => Completion::with('item')->where('enrolment_id', $e->id)->orderBy('completed_at')->get()
+                'items_marked_done' => Completion::with('item')->where('enrolment_id', $e->id)->whereNull('attempt_id')->orderBy('completed_at')->get()
                     ->map(fn (Completion $c) => ['item' => $c->item?->title, 'at' => $c->completed_at->toIso8601ZuluString()])->all(),
+                // M8.7 (K15): every quiz attempt, with the learner's own choices as text.
+                'quiz_attempts' => Attempt::with('item')->where('enrolment_id', $e->id)->orderBy('started_at')->orderBy('attempt_no')->get()->map(fn (Attempt $a) => [
+                    'quiz' => $a->item->title, 'attempt' => $a->attempt_no, 'status' => $a->status,
+                    'started_at' => $a->started_at->toIso8601ZuluString(), 'submitted_at' => $a->submitted_at?->toIso8601ZuluString(),
+                    'score' => $a->score, 'passed' => $a->passed,
+                    'answers' => $this->answers($a),
+                ])->all(),
             ])->all(),
         ];
+    }
+
+    /** @return list<array{question: string, chosen: list<string>}> the learner's own choices, never the right ones */
+    private function answers(Attempt $attempt): array
+    {
+        $questions = Question::with('options')->whereIn('id', array_column($attempt->question_order, 'q'))->get()->keyBy('id');
+        $chosen = Answer::where('attempt_id', $attempt->id)->get()->groupBy('question_id');
+
+        return collect($attempt->question_order)->filter(fn ($e) => isset($questions[$e['q']]))->map(function (array $e) use ($questions, $chosen) {
+            $q = $questions[$e['q']];
+            $ids = $chosen->get($q->id, collect())->pluck('option_id')->all();
+
+            return ['question' => $q->text, 'chosen' => $q->options->whereIn('id', $ids)->pluck('text')->values()->all()];
+        })->values()->all();
     }
 }

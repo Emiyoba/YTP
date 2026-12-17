@@ -3,7 +3,8 @@
 import type { ProviderStatus } from "@/lib/learning";
 
 export type CourseAccessLevel = "write" | "read";
-export type ItemKind = "text" | "file" | "video" | "link";
+export type ItemKind = "text" | "file" | "video" | "link" | "quiz";
+export type QuestionKind = "one" | "several" | "true_false";
 export type ScanStatus = "pending" | "clean" | "infected" | "failed" | "removed";
 
 export type CourseProvider = { id: string; kind: "trainer" | "organisation"; public_name: string; organisation_id: string | null; status: ProviderStatus };
@@ -39,7 +40,13 @@ export type CourseItem = {
   source_url: string | null;
   video_host: { id: string; name: string } | null;
   summary: string | null;
+  /** M8.7: a quiz's settings and questions. `is_correct` and `explanation` come only to the provider's authors and reviewers. */
+  quiz: CourseQuiz | null;
 };
+
+export type QuizOption = { id: string; text: string; is_correct?: boolean };
+export type QuizQuestion = { id: string; position: number; kind: QuestionKind; text: string; explanation?: string | null; options: QuizOption[] };
+export type CourseQuiz = { pass_mark: number; max_attempts: number | null; is_final: boolean; questions: QuizQuestion[] };
 
 export type CourseLesson = { id: string; position: number; title: string; summary: string | null; items: CourseItem[] };
 export type CourseModule = { id: string; position: number; title: string; summary: string | null; lessons: CourseLesson[] };
@@ -93,17 +100,25 @@ export type AuthoringOptions = {
   levels: string[];
   issues: string[];
   access: string[];
-  limits: { modules: number; lessons: number; items: number; files: number };
+  limits: { modules: number; lessons: number; items: number; files: number; questions: number; options: number };
 };
 
 export type VideoHost = { id: string; name: string; domains: string[]; active: boolean; seeded: boolean };
 
-export const ITEM_KIND_LABEL: Record<ItemKind, string> = { text: "Text", file: "File", video: "Video link", link: "Website link" };
+export const ITEM_KIND_LABEL: Record<ItemKind, string> = { text: "Text", file: "File", video: "Video link", link: "Website link", quiz: "Quiz" };
+
+export const QUESTION_KIND_LABEL: Record<QuestionKind, string> = { one: "One answer", several: "Several answers", true_false: "True or false" };
+
+/** K4, K5: a quiz's rules in words. */
+export function quizRules(q: { pass_mark: number; max_attempts: number | null; is_final?: boolean }): string {
+  const attempts = q.max_attempts === null ? "any number of attempts" : q.max_attempts === 1 ? "1 attempt" : `${q.max_attempts} attempts`;
+  return `Pass mark ${q.pass_mark}% · ${attempts}${q.is_final ? " · Final quiz" : ""}`;
+}
 
 export const LEVEL_LABEL: Record<string, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
 
 export const ISSUES_LABEL: Record<string, string> = {
-  certificate: "Certificate of completion (needs a final quiz; comes with quizzes)",
+  certificate: "Certificate of completion (needs a final quiz; comes with certificates)",
   record: "Record of completion",
   none: "Nothing",
 };

@@ -4,7 +4,7 @@
 v1.0 (D-214: R10, R11, R12, §5 access matrix, §6 quiz attempt states, §8 migration `800600_learning_quizzes`, §9 API
 outline), `M8_3_PLAN.md` (C11), M8.6 (accepted D-245, `800500` on `ytp` batch 45, D-247).
 **Status:** **Approved** by the product owner on 2026-12-17 with K1 to K15 as recommended (D-248). Nothing was built before this
-approval. Migration `800600` reaches `ytp` only through the D-085 gates.
+approval. **Built and tested** (D-249, see §9); awaiting the owner's acceptance. Migration `800600` reaches `ytp` only through the D-085 gates.
 
 ## 1. Goal
 
@@ -187,3 +187,15 @@ permission or role, so no seeder run.
    from M8.7 to M8.8.
 3. Still for legal advice, unchanged (`M8_PLAN.md` §11): how long learning records, including quiz attempts, are
    kept. It doesn't block building.
+
+## 9. Build notes (D-249)
+
+Small differences from §4, none of which changes a decision:
+
+| Plan | Built | Why |
+|---|---|---|
+| Separate routes for options (`POST …/questions/{q}/options`, `PUT`/`DELETE …/options/{o}`) | A question is saved whole with its options (`POST …/items/{i}/questions`, `PUT …/questions/{q}`), plus `DELETE …/questions/{q}` and `PUT …/items/{i}/questions/order` | One form per question in the editor, and the K1 rules (number of options, right answers) are checked on the whole question at once |
+| Learner routes under `…/quizzes/{i}/attempts/{a}` | `POST …/enrolments/{e}/items/{i}/attempts` starts or resumes; `GET …/enrolments/{e}/attempts/{a}`, `PUT …/attempts/{a}/answers/{q}`, `POST …/attempts/{a}/submit` | An attempt id already names its quiz |
+| Browser quiz tests split between G8a and G8b | One spec, `m8-7-quizzes`, in G8b (3 tests: building and reviewing, taking, the provider's view) | The tests share one course; G8b goes from 6 to 9 tests, G8a stays at 13 |
+| Course owners | An organisation's owners, who read its courses, also see the right answers; instructors don't | Owners are part of the provider (`M8_1_DESIGN` §5 "provider author"); instructors only teach |
+| Quiz page | `/app/learning/my/{enrolment}/quiz/{attempt}` | The attempt is shown and resumed from its own address |

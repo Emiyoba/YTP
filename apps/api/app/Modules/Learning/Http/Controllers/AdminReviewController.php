@@ -136,7 +136,7 @@ class AdminReviewController extends Controller
         return [
             'id' => $version->id, 'course_id' => $course->id, 'slug' => $course->slug,
             'provider' => [...CoursePresenter::provider($course), 'about' => $course->provider->about],
-            ...CoursePresenter::content($version),
+            ...CoursePresenter::content($version, true), // reviewers check the right answers (K14)
             'rights_confirmed_by' => $rights?->full_name,
             'reviewer' => $open?->reviewer?->full_name, 'mine' => $open !== null && $open->reviewer_id === $user->id,
             'conflict' => $this->reviews->conflict($user, $course),

@@ -1,6 +1,6 @@
 /** M8.6 enrolment, learning and progress (M8_6_PLAN, D-243). Types, labels and small helpers; safe in client code. */
 
-import type { ItemKind } from "@/lib/courses";
+import type { ItemKind, QuestionKind } from "@/lib/courses";
 
 export type EnrolmentStatus = "active" | "completed" | "withdrawn" | "expired";
 export type EnrolmentAccess = "full" | "paused" | "ended" | "left";
@@ -32,6 +32,37 @@ export type LearnerItem = {
   url?: string | null;
   video_host?: string | null;
   summary?: string | null;
+  /** M8.7: the learner's standing on a quiz item; null for other items. */
+  quiz?: QuizState | null;
+};
+
+/** M8.7 (K5, K7): where a learner stands on one quiz. */
+export type QuizState = {
+  pass_mark: number;
+  max_attempts: number | null;
+  is_final: boolean;
+  questions: number;
+  attempts_used: number;
+  best_score: number | null;
+  passed: boolean;
+  out_of_attempts: boolean;
+  open_attempt_id: string | null;
+  last_attempt_id: string | null;
+};
+
+/** M8.7: one attempt as the learner sees it. `right` and `explanation` come only once the quiz is passed or every attempt is used (K9). */
+export type AttemptQuestion = { id: string; number: number; kind: QuestionKind; text: string; options: { id: string; text: string }[]; chosen: string[]; right?: boolean; explanation?: string | null };
+export type QuizAttempt = {
+  id: string;
+  attempt_no: number;
+  status: "started" | "submitted";
+  started_at: string;
+  submitted_at: string | null;
+  score: number | null;
+  passed: boolean | null;
+  quiz: QuizState & { item_id: string; title: string };
+  reveal: boolean;
+  questions: AttemptQuestion[];
 };
 
 export type LearnerModule = { id: string; title: string; summary: string | null; lessons: { id: string; title: string; summary: string | null; items: LearnerItem[] }[] };
@@ -52,11 +83,24 @@ export type Enrolment = EnrolmentSummary & {
   modules: LearnerModule[];
 };
 
-export type CourseLearner = { id: string; first_name: string | null; version_no: number; status: EnrolmentStatus; percent: number; last_activity_at: string | null; completed_at: string | null };
+export type LearnerQuizResult = { item_id: string; title: string; passed: boolean; best_score: number | null; attempts_used: number };
+
+export type CourseLearner = {
+  id: string;
+  first_name: string | null;
+  version_no: number;
+  status: EnrolmentStatus;
+  percent: number;
+  last_activity_at: string | null;
+  completed_at: string | null;
+  /** M8.7 (K13): results only, never answers. */
+  quizzes?: LearnerQuizResult[];
+};
 
 export const API_ENROLMENTS = "/learning/enrolments";
 export const enrolPath = (slug: string) => `/learning/courses/${encodeURIComponent(slug)}/enrol`;
 export const courseEnrolmentPath = (slug: string) => `/learning/courses/${encodeURIComponent(slug)}/enrolment`;
+export const attemptHref = (enrolment: string, attempt: string) => `/app/learning/my/${enrolment}/quiz/${attempt}`;
 export const learningViewHref = (id: string, item?: string | null) => `/app/learning/my/${id}${item ? `#item-${item}` : ""}`;
 
 export const ENROLMENT_STATUS_LABEL: Record<EnrolmentStatus, string> = {
@@ -82,4 +126,14 @@ export function accessNotice(e: Pick<EnrolmentSummary, "status" | "access" | "ac
 /** Items in course order, as one list. */
 export function allItems(modules: LearnerModule[]): LearnerItem[] {
   return modules.flatMap((m) => m.lessons.flatMap((l) => l.items));
+}
+
+/** M8.7 (K5, K7): the quiz's line in the learning view. */
+export function quizStanding(q: QuizState): string {
+  if (q.passed) return `Passed. Best score ${q.best_score}%.`;
+  if (q.out_of_attempts) return `You've used all your attempts at this quiz. Best score ${q.best_score ?? 0}%.`;
+  if (q.open_attempt_id) return "You have an attempt in progress.";
+  if (q.attempts_used === 0) return "Not started yet.";
+  const left = q.max_attempts === null ? "" : ` ${q.max_attempts - q.attempts_used} of ${q.max_attempts} attempts left.`;
+  return `Not passed yet. Best score ${q.best_score ?? 0}%.${left}`;
 }

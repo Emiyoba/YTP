@@ -3,6 +3,7 @@
 namespace App\Modules\Learning\Services;
 
 use App\Modules\Learning\Models\LearningCourseVersion as Version;
+use App\Modules\Learning\Models\LearningItem as Item;
 use Illuminate\Support\Collection;
 
 /**
@@ -18,7 +19,7 @@ class VersionDiff
         'image_document_id' => 'Course image', 'third_party_material' => 'Material from others',
     ];
 
-    private const ITEM_FIELDS = ['title', 'required', 'body', 'document_id', 'file_mode', 'url', 'video_host_id', 'summary'];
+    private const ITEM_FIELDS = ['title', 'required', 'body', 'document_id', 'file_mode', 'url', 'video_host_id', 'summary', 'pass_mark', 'max_attempts', 'is_final'];
 
     /**
      * @return array{base_version_no: int, fields: list<string>, parts: list<array{part: string, title: string, change: string}>}|null
@@ -70,12 +71,12 @@ class VersionDiff
     private function parts(Version $version): Collection
     {
         $rows = collect();
-        foreach ($version->modules()->with('lessons.items')->get() as $m) {
+        foreach ($version->modules()->with('lessons.items.questions.options')->get() as $m) {
             $rows[$m->id] = ['part' => 'module', 'title' => $m->title, 'from' => $m->copied_from_id, 'values' => [$m->title, $m->summary], 'parent' => null, 'position' => $m->position, 'place' => '/'.$m->position];
             foreach ($m->lessons as $l) {
                 $rows[$l->id] = ['part' => 'lesson', 'title' => $l->title, 'from' => $l->copied_from_id, 'values' => [$l->title, $l->summary], 'parent' => $m->id, 'position' => $l->position, 'place' => $m->id.'/'.$l->position];
                 foreach ($l->items as $i) {
-                    $rows[$i->id] = ['part' => 'item', 'title' => $i->title, 'from' => $i->copied_from_id, 'values' => array_map(fn ($f) => $i->getAttribute($f), self::ITEM_FIELDS), 'parent' => $l->id, 'position' => $i->position, 'place' => $l->id.'/'.$i->position];
+                    $rows[$i->id] = ['part' => 'item', 'title' => $i->title, 'from' => $i->copied_from_id, 'values' => [...array_map(fn ($f) => $i->getAttribute($f), self::ITEM_FIELDS), $this->questions($i)], 'parent' => $l->id, 'position' => $i->position, 'place' => $l->id.'/'.$i->position];
                 }
             }
         }
@@ -91,6 +92,16 @@ class VersionDiff
         }
 
         return ($new[$part['parent']]['from'] ?? 'new').'/'.$part['position'];
+    }
+
+    /**
+     * M8.7: a quiz's questions, options and right answers as one comparable value.
+     *
+     * @return list<array<mixed>>
+     */
+    private function questions(Item $item): array
+    {
+        return $item->questions->map(fn ($q) => [$q->kind, $q->text, $q->explanation, $q->options->map(fn ($o) => [$o->text, $o->is_correct])->all()])->all();
     }
 
     private function norm(mixed $value): string

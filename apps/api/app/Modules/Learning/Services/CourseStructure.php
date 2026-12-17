@@ -9,6 +9,8 @@ use App\Modules\Learning\Models\LearningCourseVersion as Version;
 use App\Modules\Learning\Models\LearningItem as Item;
 use App\Modules\Learning\Models\LearningLesson as Lesson;
 use App\Modules\Learning\Models\LearningModule as Module;
+use App\Modules\Learning\Models\LearningQuizOption as Option;
+use App\Modules\Learning\Models\LearningQuizQuestion as Question;
 use App\Modules\Learning\Models\LearningVideoHost as VideoHost;
 use App\Modules\Mentorship\Services\MentorshipFiles;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,6 +29,10 @@ class CourseStructure
     public const MAX_LESSONS = 20;
 
     public const MAX_ITEMS = 30;
+
+    public const MAX_QUESTIONS = 50;
+
+    public const MAX_OPTIONS = 8;
 
     public function __construct(
         private readonly CourseAuthors $authors,
@@ -231,8 +237,136 @@ class CourseStructure
             'video' => $common + $this->videoFields((string) $this->need(array_key_exists('url', $data) ? $data['url'] : ($item?->source_url ?? $item?->url), 'url', 'Give the video\'s address.'))
                 + ['summary' => $this->need(mb_strlen((string) $get('summary')) >= 20 ? $get('summary') : null, 'summary', 'Write a summary of the video: at least 20 characters.')],
             'link' => $common + ['url' => MentorshipFiles::checkedLink((string) $this->need($get('url'), 'url', 'Give the website address.'), 'url'), 'summary' => $get('summary')],
-            default => throw ValidationException::withMessages(['kind' => 'Choose text, file, video link or website link.']),
+            Item::QUIZ => $common + $this->quizFields($version, $data, $item, $common['required']),
+            default => throw ValidationException::withMessages(['kind' => 'Choose text, file, video link, website link or quiz.']),
         };
+    }
+
+    /**
+     * K4, K5, K11: a quiz's pass mark (default 70), attempt limit (default 3; null is unlimited) and final flag. A
+     * final quiz must be required; making one final clears the flag on any other quiz of the version.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{pass_mark: int, max_attempts: ?int, is_final: bool}
+     */
+    private function quizFields(Version $version, array $data, ?Item $item, bool $required): array
+    {
+        $pass = array_key_exists('pass_mark', $data) ? $data['pass_mark'] : ($item?->pass_mark ?? Item::DEFAULT_PASS_MARK);
+        $max = array_key_exists('max_attempts', $data) ? $data['max_attempts'] : ($item === null ? Item::DEFAULT_MAX_ATTEMPTS : $item->max_attempts);
+        $final = (bool) (array_key_exists('is_final', $data) ? $data['is_final'] : ($item?->is_final ?? false));
+        if ($final && ! $required) {
+            throw ValidationException::withMessages(['is_final' => 'A final quiz must be required. Make it required, or untick "This is the final quiz".']);
+        }
+        if ($final) {
+            Item::whereIn('lesson_id', Lesson::whereIn('module_id', Module::where('version_id', $version->id)->select('id'))->select('id'))
+                ->where('is_final', true)->when($item !== null, fn ($q) => $q->whereKeyNot($item->id))->update(['is_final' => false]);
+        }
+
+        return ['pass_mark' => (int) $pass, 'max_attempts' => $max === null ? null : (int) $max, 'is_final' => $final];
+    }
+
+    /* Quiz questions (M8.7 K1, K2) ------------------------------------------------------------------------ */
+
+    /** @param array{kind: string, text: string, explanation?: ?string, options: list<array{text?: ?string, is_correct?: bool}>} $data */
+    public function addQuestion(User $user, string $courseId, string $itemId, array $data): Question
+    {
+        return $this->change($user, $courseId, 'question.added', function (Course $course, Version $version) use ($itemId, $data) {
+            $item = $this->quiz($version, $itemId);
+            $count = Question::where('item_id', $item->id)->count();
+            $this->limit($count, self::MAX_QUESTIONS, 'A quiz can have at most '.self::MAX_QUESTIONS.' questions.');
+            $options = $this->options($data['kind'], $data['options']);
+            $question = Question::create(['item_id' => $item->id, 'position' => $count + 1, 'kind' => $data['kind'], 'text' => $data['text'], 'explanation' => $data['explanation'] ?? null]);
+            $this->saveOptions($question, $options);
+
+            return $question;
+        });
+    }
+
+    /** @param array{text?: string, explanation?: ?string, options?: list<array{text?: ?string, is_correct?: bool}>} $data */
+    public function updateQuestion(User $user, string $courseId, string $questionId, array $data): Question
+    {
+        return $this->change($user, $courseId, 'question.changed', function (Course $course, Version $version) use ($questionId, $data) {
+            $question = $this->question($version, $questionId);
+            $question->update(array_intersect_key($data, array_flip(['text', 'explanation'])));
+            if (array_key_exists('options', $data)) {
+                $this->saveOptions($question, $this->options($question->kind, $data['options']));
+            }
+
+            return $question;
+        });
+    }
+
+    public function removeQuestion(User $user, string $courseId, string $questionId): void
+    {
+        $this->change($user, $courseId, 'question.removed', function (Course $course, Version $version) use ($questionId) {
+            $question = $this->question($version, $questionId);
+            $question->delete();
+            $this->close(Question::where('item_id', $question->item_id));
+
+            return $question;
+        });
+    }
+
+    /** @param list<string> $ids every question of the quiz exactly once, in the new order */
+    public function reorderQuestions(User $user, string $courseId, string $itemId, array $ids): void
+    {
+        $this->change($user, $courseId, 'question.order', function (Course $course, Version $version) use ($itemId, $ids) {
+            $item = $this->quiz($version, $itemId);
+            $have = Question::where('item_id', $item->id)->pluck('id')->all();
+            $sent = $ids;
+            sort($have);
+            sort($sent);
+            abort_unless($have === $sent, 409, 'Someone else changed this quiz. Reload to see their changes.');
+            foreach (array_values($ids) as $i => $id) {
+                Question::whereKey($id)->update(['position' => $i + 1]);
+            }
+
+            return $item;
+        });
+    }
+
+    /**
+     * K1: 2 to 8 options; one answer and true or false have exactly one right option, several answers at least one.
+     * True or false always has the options "True" and "False", in that order.
+     *
+     * @param  list<array{text?: ?string, is_correct?: bool}>  $options
+     * @return list<array{text: string, is_correct: bool}>
+     */
+    private function options(string $kind, array $options): array
+    {
+        if ($kind === Question::TRUE_FALSE) {
+            if (count($options) !== 2) {
+                throw ValidationException::withMessages(['options' => 'Say whether "True" or "False" is right.']);
+            }
+            $options = [['text' => 'True', 'is_correct' => (bool) ($options[0]['is_correct'] ?? false)], ['text' => 'False', 'is_correct' => (bool) ($options[1]['is_correct'] ?? false)]];
+        }
+        $options = array_map(fn ($o) => ['text' => trim((string) ($o['text'] ?? '')), 'is_correct' => (bool) ($o['is_correct'] ?? false)], array_values($options));
+        if (count($options) < 2 || count($options) > self::MAX_OPTIONS) {
+            throw ValidationException::withMessages(['options' => 'Give between 2 and '.self::MAX_OPTIONS.' options.']);
+        }
+        foreach ($options as $o) {
+            if ($o['text'] === '') {
+                throw ValidationException::withMessages(['options' => 'Write every option, or remove the empty ones.']);
+            }
+        }
+        $right = count(array_filter(array_column($options, 'is_correct')));
+        if ($kind !== Question::SEVERAL && $right !== 1) {
+            throw ValidationException::withMessages(['options' => 'Mark exactly one right answer.']);
+        }
+        if ($kind === Question::SEVERAL && $right < 1) {
+            throw ValidationException::withMessages(['options' => 'Mark at least one right answer.']);
+        }
+
+        return $options;
+    }
+
+    /** @param list<array{text: string, is_correct: bool}> $options */
+    private function saveOptions(Question $question, array $options): void
+    {
+        Option::where('question_id', $question->id)->delete();
+        foreach ($options as $i => $o) {
+            Option::create(['question_id' => $question->id, 'position' => $i + 1, ...$o]);
+        }
     }
 
     /** @return array{document_id: string, file_mode: string} */
@@ -336,5 +470,21 @@ class CourseStructure
         abort_if($item === null, 404);
 
         return $item;
+    }
+
+    private function quiz(Version $version, string $id): Item
+    {
+        $item = $this->item($version, $id);
+        abort_unless($item->kind === Item::QUIZ, 404);
+
+        return $item;
+    }
+
+    private function question(Version $version, string $id): Question
+    {
+        $question = Question::whereKey($id)->whereIn('item_id', Item::whereIn('lesson_id', Lesson::whereIn('module_id', Module::where('version_id', $version->id)->select('id'))->select('id'))->select('id'))->first();
+        abort_if($question === null, 404);
+
+        return $question;
     }
 }
