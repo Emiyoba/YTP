@@ -6259,3 +6259,14 @@ Backup: D-246.
 - **Archive:** created 2026-12-17 11:18:42 UTC from `ytp`, with 1,558 TOC entries. `pg_restore --list` reads it and
   shows the data of `users`, `documents`, `migrations`, `learning_items` and `learning_enrolments`.
 - **Evidence:** `m87-ytp-backup.txt` and `m87-ytp-backup-list.txt`.
+
+### D-252 — 800600 applied to `ytp` (2026-12-17)
+**Date:** 2026-12-17 · **Status:** Gate 3 done ("apply 2026_12_25_800600_learning_quizzes to ytp"). Backup: D-251.
+- **Before applying:** `current_database()` was `ytp`; no DB_URL; config not cached. 800600 was the only pending
+  migration.
+- **Applied:** `2026_12_25_800600_learning_quizzes` as batch 46 (402 ms). No migration is pending.
+- **After:** the four `learning_quiz_*` tables exist; `learning_items` has `pass_mark`, `max_attempts` and `is_final`;
+  `learning_item_completions` still has 0 rows. The web container was restarted; `/learning` and `/login` answer
+  200, and the API log has no database errors. The course editor, review page, learning view, Learners tab and data
+  download now have their tables.
+- **Evidence:** `m87-ytp-migrate.txt` and `m87-ytp-after.txt`.
