@@ -5,8 +5,8 @@
 `800700_learning_certificates`, §9 API outline, §10 certificate rules, Z1 QR code, Z9 reference), `M8_7_PLAN.md`
 (K11 final quiz, K12 "Certificate of completion" opens with M8.8), M8.7 (accepted D-250, `800600` on `ytp` batch 46,
 D-252).
-**Status:** **Awaiting the product owner's approval** of this plan and of decisions L1 to L16. Nothing is built until
-then. Migration `800700` reaches `ytp` only through the D-085 gates.
+**Status:** **Approved** by the product owner on 2026-12-17 with L1 to L16 as recommended (D-253). Nothing was built before
+this approval. Migration `800700` reaches `ytp` only through the D-085 gates.
 
 ## 1. Goal
 

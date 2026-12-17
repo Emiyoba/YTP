@@ -6270,3 +6270,16 @@ Backup: D-246.
   200, and the API log has no database errors. The course editor, review page, learning view, Learners tab and data
   download now have their tables.
 - **Evidence:** `m87-ytp-migrate.txt` and `m87-ytp-after.txt`.
+
+### D-253 — M8.8 certificates plan approved with L1 to L16 (2026-12-17)
+**Date:** 2026-12-17 · **Status:** The owner wrote "approve the M8.8 plan with L1–L16 as recommended".
+- **`M8_8_PLAN.md` v1.0 approved**, with L1 to L16 as recommended: learners ask for their certificate and confirm the
+  name (L1, L3); "Certificate of completion" opens and needs a final quiz (L2); certificates store their own text and
+  survive their course and provider (L4); `YTP-` references and a QR code (L5, Z1, Z9); the public verification page
+  (L6); PDFs made on request (L7); YTP certificates on the talent profile as verified, for that source only (L8, a
+  narrow change to D-051), taken off when revoked (L9); revoke, reissue and one appeal to a different administrator
+  (L10, L11); in-app notice now, email with M8.10 (L12); providers see the issued kind and count only (L13); earlier
+  completions qualify (L14); tombstones on account deletion (L15); limits (L16).
+- Migration `2026_12_26_800700_learning_certificates` reaches `ytp` only through the D-085 gates. M8.9 is not
+  approved.
+- Still for legal advice, not blocking: the not-an-accreditation wording and how long certificates are kept.
