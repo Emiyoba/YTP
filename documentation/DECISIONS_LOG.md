@@ -6346,3 +6346,16 @@ the D-085 gates.
 - **Archive:** created 2026-12-17 16:32:57 UTC from `ytp`, with 1,595 TOC entries. `pg_restore --list` reads it and
   shows the data of `users`, `documents`, `migrations`, `talent_certifications` and `learning_enrolments`.
 - **Evidence:** `m88-ytp-backup.txt` and `m88-ytp-backup-list.txt`.
+
+### D-257 — 800700 applied to `ytp` (2026-12-17)
+**Date:** 2026-12-17 · **Status:** Gate 3 done ("apply 2026_12_26_800700_learning_certificates to ytp"). Backup: D-256.
+- **Before applying:** `current_database()` was `ytp`; no DB_URL; config not cached. 800700 was the only pending
+  migration.
+- **Applied:** `2026_12_26_800700_learning_certificates` as batch 47 (624 ms). No migration is pending.
+- **After:** `learning_certificates` and `learning_certificate_events` exist, empty; `talent_certifications` has
+  `source` and `learning_certificate_id`, and its one row is `self` and self-declared; the four guard triggers exist.
+  The web container was restarted; `/login`, `/learning` and `/certificates/verify` answer 200; an unknown reference
+  shows "We can't confirm this reference" (API 404); the API log has no database errors. The learning view, My
+  learning, Learners tab, profile certifications, CVs, course page, certificate check, admin certificate pages and data
+  download now have their tables.
+- **Evidence:** `m88-ytp-migrate.txt` and `m88-ytp-after.txt`.
