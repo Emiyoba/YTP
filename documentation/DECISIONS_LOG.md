@@ -6321,3 +6321,28 @@ the D-085 gates.
   and the admin certificate pages, and the data download.
 - **Evidence:** `m88-final-api-full.txt`, `m88-learning-api-full.txt`, `m88-web-build.txt`, `m88-g8b.txt`,
   `m88-g8a.txt`, `m88-g8a-2.txt`, `m88-g1.txt`, `m88-g2.txt`, `m88-g5.txt`.
+
+### D-255 — M8.8 accepted; 800700 inspected on `ytp` (2026-12-17)
+**Date:** 2026-12-17 · **Status:** The owner wrote "i accept M8.8, approve the ytp backup".
+- **M8.8 accepted** (D-254, `6a78994`).
+- **Gate 1 (read-only):**
+  - Connection: `ytp` on host `postgres`; APP_ENV local; no DB_URL; config not cached. The destructive-command guard
+    refuses.
+  - Pending: only `2026_12_26_800700_learning_certificates`. The highest batch is 46.
+  - Dry run: 28 lines. It creates `learning_certificates` and `learning_certificate_events` with their checks, keys
+    and four guard functions and triggers, and adds `source` and `learning_certificate_id` to `talent_certifications`.
+    The only drop is `talent_certifications_check_6`, re-added in the same statement with the `ytp_learning` branch.
+  - Data: 1 `talent_certifications` row, self-declared, so it meets the new check with the default source `self`;
+    0 courses, versions, enrolments, completions and quiz attempts; users 5; `failed_jobs` 0. The permission
+    `learning.certificates.manage` exists and is held by `iaz_admin` and `super_admin`; no seeder needed.
+- **Evidence:** `m88-ytp-inspect-identity.txt`, `m88-ytp-inspect-status.txt`, `m88-ytp-pretend.txt` and
+  `m88-ytp-inspect-data.txt`.
+
+### D-256 — `ytp` backed up before 800700 (2026-12-17)
+**Date:** 2026-12-17 · **Status:** Gate 2 done ("approve the ytp backup", D-255). Gate 3 not given: nothing applied.
+- **File:** `D:/Xampp/ytp-backups/ytp-before-before-m88-800700-20261217T163255Z.dump` (custom format, 990,048 bytes;
+  the doubled "before" comes from the tag, as the script adds its own). The sha256 is
+  `93560d0f3613f2b1b86c35a9fa29f9c633a5f2dc2227416028e28993ce043183`, stored beside the file and re-checked.
+- **Archive:** created 2026-12-17 16:32:57 UTC from `ytp`, with 1,595 TOC entries. `pg_restore --list` reads it and
+  shows the data of `users`, `documents`, `migrations`, `talent_certifications` and `learning_enrolments`.
+- **Evidence:** `m88-ytp-backup.txt` and `m88-ytp-backup-list.txt`.
