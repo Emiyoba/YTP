@@ -6359,3 +6359,17 @@ the D-085 gates.
   learning, Learners tab, profile certifications, CVs, course page, certificate check, admin certificate pages and data
   download now have their tables.
 - **Evidence:** `m88-ytp-migrate.txt` and `m88-ytp-after.txt`.
+
+### D-258 — M8.9 cohorts plan approved with S1 to S16 (2026-12-17)
+**Date:** 2026-12-17 · **Status:** The owner wrote "approve the M8.9 plan with S1–S16 as recommended".
+- **`M8_9_PLAN.md` v1.0 approved**, with S1 to S16 as recommended: cohorts run by `learning.manager` holders of
+  approved organisation providers (S1, S2); cohort-only courses (S3); invitations kept by email for 30 days, the same
+  answer whether or not an account exists (S4); an optional cohort link (S5); joining enrols in the cohort's courses,
+  linking existing enrolments (S6); learners may leave, the end date ends access (S7); sponsored cohorts linked by
+  managers to an approved agreement covering the organisation (S8); what learners are told (S9) and what
+  organisations see (S10); invitations in the app and by email now (S11); counts below 5 shown as "fewer than 5"
+  (S12); organisation and finance reports with CSV (S13); download and deletion, invitation emails cleared 90 days
+  after they end (S14); provider leaving closes cohorts (S15); limits (S16).
+- Migration `2026_12_27_800800_learning_cohorts` reaches `ytp` only through the D-085 gates. M8.10 is not approved.
+- Still for legal advice, not blocking: the lawful basis for sharing with organisations and sponsors, keeping
+  invitation emails, and the minimum group size (5 until decided).
