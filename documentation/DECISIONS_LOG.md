@@ -6503,3 +6503,28 @@ D-085 gates run in order.
   first pass).
 - **Before `800900` is applied to `ytp`:** the new screens fail there (learning notifications preferences, moderation
   pages, the dashboard, reports), and learner pages that read hidden items error.
+
+### D-264 — M8.10 accepted under D-260; `800900` applied to `ytp` as batch 49 (2026-12-18)
+**Date:** 2026-12-18 · **Status:** Accepted under the owner's standing approval for the rest of M8 (D-260).
+- **Accepted:** M8.10 meets `M8_10_PLAN.md` §7.
+  - The migration is on `ytp_test` and `ytp_e2e`.
+  - The API suite, web checks, `m8-10-safety` and G8a, G8b, G1, G2 and G5 pass (D-263).
+  - The security points are covered by `LearningModerationTest`, `LearningNoticeTest` and `M8SecurityTest`.
+  - The build commit is `14c99c0`.
+- **Gate 1 (inspect, read-only):** connected to `ytp` (`APP_ENV=local`, config not cached). `800900` was the only
+  pending migration; the highest batch was 48. `--pretend` listed 41 statements.
+- **Gate 2 (backup):** `D:/Xampp/ytp-backups/ytp-before-m810-800900-20261218T024105Z.dump`.
+  - Custom format, 1,052,362 bytes.
+  - sha256 `ad70d114a8848603171a01de533d1a4f7fd15c48cc230f492eb50a4fc903a64c`, stored beside it and re-checked.
+  - `pg_restore --list` reads it (1,682 TOC entries). It shows the data of `users`, `migrations`,
+    `learning_providers`, `learning_enrolments` and `learning_cohorts`.
+- **Gate 3 (apply):** `current_database()` was `ytp`. Only
+  `2026_12_28_800900_learning_safety` was applied, as batch 49 (189 ms). No migration is pending.
+- **After:**
+  - The five tables and four guard triggers exist, and all five tables are empty.
+  - The web container was restarted. `/login` and `/learning` answer 200. The new learning and admin pages redirect
+    to sign in when signed out, and the preferences API answers 401.
+  - No new database errors are in the API log.
+- **Evidence:** `m810-ytp-inspect.txt`, `m810-ytp-backup.txt`, `m810-ytp-backup-list.txt`, `m810-ytp-migrate.txt`,
+  `m810-ytp-after.txt`.
+- **Next:** M8.11 (security, regression and acceptance of M8), still under D-260, starting with its plan.
