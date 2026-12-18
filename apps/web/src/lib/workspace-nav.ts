@@ -97,6 +97,8 @@ export const learningAreaNav: readonly NavItem[] = [
   { href: "/app/learning", label: "Learning Centre", icon: "learning", available: true },
   // M8.6 (A13): the courses this person takes.
   { href: "/app/learning/my", label: "My learning", icon: "profile", available: true },
+  // M8.10 (N1): the learning notification list and "Emails about learning".
+  { href: "/app/learning/notifications", label: "Notifications", icon: "notifications", available: true },
 ];
 
 /** Employer workspace: the organisations list, notices and (when payments are on) the wallet. */
@@ -160,5 +162,7 @@ export const clientNav: readonly NavItem[] = [
 export const partnerNav: readonly NavItem[] = [
   { href: "/app/partner", label: "Overview", icon: "overview", available: true, exact: true },
   { href: "/app/partner/courses", label: "Courses", icon: "learning", available: true },
+  // M8.10 (N11): YTP moderation decisions about the trainer's provider record and courses.
+  { href: "/app/partner/moderation", label: "Moderation notices", icon: "moderation", available: true },
   { ...mentorshipItem },
 ];

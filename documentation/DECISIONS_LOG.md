@@ -6463,3 +6463,43 @@ D-085 gates run in order.
   form (N14).
 - Still for legal advice, not blocking: the formal copyright complaint and counter-notice process and wording; the
   retention of reports and moderation records.
+
+### D-263 — M8.10 notices, administration and moderation built and tested (2026-12-18)
+**Date:** 2026-12-18 · **Status:** Built and tested under the owner's standing approval for the rest of M8 (D-260).
+- **Built as `M8_10_PLAN.md` v1.0 (D-262).** It includes:
+  - migration `2026_12_28_800900_learning_safety`, with reports, moderation actions, appeals, hidden items and
+    learning notice preferences, each with CHECKs and guard triggers;
+  - learner notices, plus the access-ending reminder;
+  - reports from anyone who can see the course, item or provider (404 otherwise);
+  - moderation, with a reason the provider sees and one appeal decided by a different moderator;
+  - the staff learning dashboard, with learner counts below 5 suppressed;
+  - data download.
+- **Thirteen new routes** (the M8 route table now has 123).
+- **Web:**
+  - Learning → Notifications with "Emails about learning";
+  - Moderation notices for trainers (Partner) and organisations (their Learning page);
+  - admin Learning moderation and Learning dashboard;
+  - "Report a problem" in the learning view;
+  - the hidden-item marker in the learning view, editor, preview and review page.
+- **Build notes** (`M8_10_PLAN.md` §9):
+  - The reminder runs inside `ytp:learning-expire-enrolments`.
+  - A suspended course can't be edited.
+  - An author can't republish a version YTP unpublished.
+  - Organisation moderation notices go to the Employer list.
+  - Trainer review and provider notices now also go to the learning list.
+  - Reporting is in the learning view, because the public course page carries no internal ids (M8.5, B6). M8.11 is
+    to decide whether the course page needs a control.
+- **Tests:**
+  - New API tests: `LearningNoticeTest` 7 and `LearningModerationTest` 12.
+  - `M8SecurityTest` gains the new routes. The appeal route answers 404 for unknown actions before it validates.
+  - Two older assertions changed by design: the unread counts gain `learning`, and the trainer's course-approved
+    notice is also listed.
+  - Full API suite (`m810-c1`): 1,242 passed and those 2 failed. The re-run (`m810-c2`) passed 36 of 36.
+  - Identity and fingerprints are unchanged; pint is clean.
+  - Web lint, typecheck, 465 unit tests (10 new) and build pass.
+  - Browser: `m8-10-safety` 3 alone, G8b 19, G8a 13, G1 22, G2 7, G5 31, all passed.
+- **Evidence:** `m810-c1-*`, `m810-c2-*`, `m810-web-build.txt`, `m810-e2e-1-safety.txt`, `m810-g8b.txt`,
+  `m810-g8a.txt`, `m810-g1.txt`, `m810-g2.txt`, `m810-g5.txt`, `m810-extra.txt` (the G8a and G1 specs run after the
+  first pass).
+- **Before `800900` is applied to `ytp`:** the new screens fail there (learning notifications preferences, moderation
+  pages, the dashboard, reports), and learner pages that read hidden items error.

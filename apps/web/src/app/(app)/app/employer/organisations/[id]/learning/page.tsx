@@ -73,6 +73,14 @@ async function Learning({ params }: { params: PageProps<"/app/employer/organisat
             </Link>
           </p>
         )}
+        {/* M8.10 (N11): YTP moderation decisions, for the owners and learning managers who are told of them. */}
+        {data.provider && (data.you_are_owner || data.your_keys.includes("learning.manager")) && (
+          <p className="mt-2">
+            <Link href={`/app/employer/organisations/${data.organisation.id}/learning/moderation`} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-2">
+              Moderation notices
+            </Link>
+          </p>
+        )}
       </div>
     </>
   );

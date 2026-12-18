@@ -65,6 +65,7 @@ class Certificates
                 'provider_name' => $enrolment->course->provider->public_name, 'issued_at' => now(), 'status' => Certificate::VALID,
             ]);
             $this->event($certificate, 'issued', $user);
+            app(LearnerNotices::class)->certificateIssued($certificate); // M8.10 (N4)
 
             return $certificate;
         });
@@ -154,6 +155,7 @@ class Certificates
             TalentCertification::where('learning_certificate_id', $certificate->id)->delete();
             $this->event($certificate, 'revoked', $staff, $reason);
             $this->audit->record('learning.certificate.revoked', $staff, $certificate, metadata: ['reference' => $certificate->reference]);
+            app(LearnerNotices::class)->certificateRevoked($certificate); // M8.10 (N3): always emailed
 
             return $certificate;
         });
@@ -177,6 +179,7 @@ class Certificates
             $this->event($old, 'reissued', $staff, $reason);
             $this->event($new, 'issued', $staff, $reason);
             $this->audit->record('learning.certificate.reissued', $staff, $new, metadata: ['reference' => $new->reference, 'replaces' => $old->reference]);
+            app(LearnerNotices::class)->certificateReissued($new, trim($reason)); // M8.10 (N3): always emailed
 
             return $new;
         });
@@ -196,6 +199,7 @@ class Certificates
             ]);
             $this->event($certificate, $restore ? 'restored' : 'appeal_kept', $staff, $reason);
             $this->audit->record($restore ? 'learning.certificate.restored' : 'learning.certificate.appeal_kept', $staff, $certificate, metadata: ['reference' => $certificate->reference]);
+            app(LearnerNotices::class)->certificateAppealDecided($certificate); // M8.10 (N3): always emailed
 
             return $certificate;
         });

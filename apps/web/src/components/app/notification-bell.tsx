@@ -24,6 +24,8 @@ export function noticesChanged(): void {
 export function noticeWorkspace(pathname: string, workspaces: SessionUser["workspaces"]): NotificationWorkspace | null {
   // M7.8a (D-189): mentorship pages (the Mentor workspace and the mentee pages) show the mentorship list, open to everyone signed in.
   if (/^\/app\/(mentor|mentorship|talent\/mentorship)(\/|$)/.test(pathname)) return "mentorship";
+  // M8.10 (N1, D-262): the Learning Centre and the Partner workspace show the learning list.
+  if (/^\/app\/(learning|partner)(\/|$)/.test(pathname)) return "learning";
   const own = workspaces.map((w) => w.slug).filter((s): s is "talent" | "employer" => s === "talent" || s === "employer");
   const inPath = own.find((s) => pathname.startsWith(`/app/${s}`));
   return inPath ?? own[0] ?? null;

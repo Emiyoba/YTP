@@ -13,6 +13,7 @@ use App\Modules\Learning\Models\LearningVideoHost as VideoHost;
 use App\Modules\Learning\Services\CourseAuthors;
 use App\Modules\Learning\Services\CourseInstructors;
 use App\Modules\Learning\Services\CourseReview;
+use Illuminate\Support\Facades\DB;
 
 /** JSON shapes for course authoring (M8.3). Never another person's email. */
 class CoursePresenter
@@ -75,6 +76,7 @@ class CoursePresenter
     public static function content(Version $version, bool $keys = false): array
     {
         $version->loadMissing(['category', 'image', 'modules.lessons.items.document', 'modules.lessons.items.videoHost', 'modules.lessons.items.questions.options']);
+        $marks = self::moderationMarks($version);
 
         return [
             'version' => [
@@ -97,10 +99,41 @@ class CoursePresenter
                 'id' => $m->id, 'position' => $m->position, 'title' => $m->title, 'summary' => $m->summary,
                 'lessons' => $m->lessons->map(fn ($l) => [
                     'id' => $l->id, 'position' => $l->position, 'title' => $l->title, 'summary' => $l->summary,
-                    'items' => $l->items->map(fn (Item $i) => self::item($i, $keys))->all(),
+                    'items' => $l->items->map(fn (Item $i) => [...self::item($i, $keys), ...($marks[$i->id] ?? ['hidden_by_ytp' => false, 'hidden_earlier_in' => null])])->all(),
                 ])->all(),
             ])->all(),
         ];
+    }
+
+    /**
+     * M8.10 (N8): which of the version's items YTP hid, and which were copied from an item YTP hid in an earlier
+     * version (with that version's number), for the author and the reviewer.
+     *
+     * @return array<string, array{hidden_by_ytp: bool, hidden_earlier_in: ?int}>
+     */
+    public static function moderationMarks(Version $version): array
+    {
+        $items = $version->modules->flatMap(fn ($m) => $m->lessons->flatMap(fn ($l) => $l->items));
+        $ids = $items->pluck('id')->merge($items->pluck('copied_from_id'))->filter()->unique()->values()->all();
+        if ($ids === []) {
+            return [];
+        }
+        $hidden = DB::table('learning_hidden_items')->whereIn('learning_hidden_items.item_id', $ids)
+            ->join('learning_items', 'learning_items.id', '=', 'learning_hidden_items.item_id')
+            ->join('learning_lessons', 'learning_lessons.id', '=', 'learning_items.lesson_id')
+            ->join('learning_modules', 'learning_modules.id', '=', 'learning_lessons.module_id')
+            ->join('learning_course_versions', 'learning_course_versions.id', '=', 'learning_modules.version_id')
+            ->pluck('learning_course_versions.version_no', 'learning_hidden_items.item_id');
+        $marks = [];
+        foreach ($items as $item) {
+            $own = $hidden->has($item->id);
+            $earlier = $item->copied_from_id !== null && $hidden->has($item->copied_from_id) ? (int) $hidden[$item->copied_from_id] : null;
+            if ($own || $earlier !== null) {
+                $marks[$item->id] = ['hidden_by_ytp' => $own, 'hidden_earlier_in' => $earlier];
+            }
+        }
+
+        return $marks;
     }
 
     /**

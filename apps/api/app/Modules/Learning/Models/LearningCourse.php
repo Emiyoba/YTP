@@ -27,6 +27,9 @@ class LearningCourse extends Model
 
     public const ACTIVE = 'active';
 
+    /** M8.10 (N9): suspended by a moderator: off the catalogue, learners paused, no changes. */
+    public const SUSPENDED = 'suspended';
+
     protected $fillable = ['provider_id', 'slug', 'status', 'created_by'];
 
     /** @return BelongsTo<LearningProvider, $this> */

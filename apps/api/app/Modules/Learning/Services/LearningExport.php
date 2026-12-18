@@ -10,6 +10,7 @@ use App\Modules\Learning\Models\LearningCourse as Course;
 use App\Modules\Learning\Models\LearningCourseVersion as Version;
 use App\Modules\Learning\Models\LearningEnrolment as Enrolment;
 use App\Modules\Learning\Models\LearningItemCompletion as Completion;
+use App\Modules\Learning\Models\LearningNoticePreference;
 use App\Modules\Learning\Models\LearningProvider as Provider;
 use App\Modules\Learning\Models\LearningQuizAnswer as Answer;
 use App\Modules\Learning\Models\LearningQuizAttempt as Attempt;
@@ -83,6 +84,12 @@ class LearningExport
                     'cohort' => $i->cohort->name, 'organisation' => $i->cohort->organisation->name, 'status' => $i->status,
                     'sent_at' => $i->sent_at->toIso8601ZuluString(), 'decided_at' => $i->decided_at?->toIso8601ZuluString(),
                 ])->all(),
+            // M8.10 (N15): reports this person made (never the outcome for others), moderation actions about the
+            // providers they speak for, and their email choices.
+            'reports_made' => app(LearningReports::class)->madeBy($user),
+            'moderation_notices' => app(LearningModeration::class)->forPerson($user),
+            'notice_preferences' => LearningNoticePreference::where('user_id', $user->id)->orderBy('notice_group')->get(['notice_group', 'email', 'updated_at'])
+                ->map(fn (LearningNoticePreference $p) => ['group' => $p->notice_group, 'email' => $p->email, 'updated_at' => $p->updated_at?->toIso8601ZuluString()])->all(),
         ];
     }
 

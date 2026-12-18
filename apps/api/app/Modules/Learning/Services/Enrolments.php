@@ -59,6 +59,7 @@ class Enrolments
                     'status' => Enrolment::ACTIVE, 'enrolled_at' => now(), 'last_activity_at' => now(),
                 ]);
                 $this->event($enrolment, 'enrolled');
+                app(LearnerNotices::class)->enrolled($enrolment); // M8.10 (N4): the list only
 
                 return $enrolment;
             });
@@ -197,6 +198,7 @@ class Enrolments
                 $e->forceFill(['access_ends_at' => $ends])->save();
                 $this->event($e, 'access_ending');
             });
+        app(LearnerNotices::class)->closing($provider); // M8.10 (N4)
     }
 
     /** A10: the daily move of active enrolments whose access has ended. Completed enrolments stay completed. */
@@ -272,6 +274,7 @@ class Enrolments
             if ($p['done'] >= $p['required']) {
                 $enrolment->forceFill(['status' => Enrolment::COMPLETED, 'completed_at' => now()])->save();
                 $this->event($enrolment, 'completed');
+                app(LearnerNotices::class)->completed($enrolment); // M8.10 (N4)
             }
         }
 

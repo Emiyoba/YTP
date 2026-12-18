@@ -102,6 +102,10 @@ class CourseAuthors
                 return 'The organisation is suspended, so its courses can\'t be changed.';
             }
         }
+        // M8.10 (N9): a course YTP suspended can't be changed or sent for review until it is reinstated.
+        if ($course->status === Course::SUSPENDED && $provider->status === Provider::APPROVED) {
+            return 'YTP suspended this course while it is checked, so it can\'t be changed for now.';
+        }
 
         return match ($provider->status) {
             Provider::SUSPENDED => 'YTP suspended this provider, so its courses can\'t be changed for now.',

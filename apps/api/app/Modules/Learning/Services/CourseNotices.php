@@ -33,7 +33,8 @@ class CourseNotices
                 "/app/employer/organisations/{$provider->organisation_id}/learning/courses/{$course->id}?tab=review",
             ));
         } elseif ($provider->user !== null) {
-            Notification::send($provider->user, new OpportunityNotice('learning_course_'.$decision, 'learning', $subject, $lines, "/app/partner/courses/{$course->id}?tab=review", channels: ['mail']));
+            // M8.10 (N1, N4): in the trainer's learning notification list as well as by email.
+            Notification::send($provider->user, new OpportunityNotice('learning_course_'.$decision, 'learning', $subject, $lines, "/app/partner/courses/{$course->id}?tab=review"));
         }
     }
 }

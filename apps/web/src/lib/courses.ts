@@ -42,6 +42,9 @@ export type CourseItem = {
   summary: string | null;
   /** M8.7: a quiz's settings and questions. `is_correct` and `explanation` come only to the provider's authors and reviewers. */
   quiz: CourseQuiz | null;
+  /** M8.10 (N8): YTP hid this item in this version; or it was copied from an item YTP hid in that earlier version. */
+  hidden_by_ytp?: boolean;
+  hidden_earlier_in?: number | null;
 };
 
 export type QuizOption = { id: string; text: string; is_correct?: boolean };

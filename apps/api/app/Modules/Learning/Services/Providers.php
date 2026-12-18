@@ -4,6 +4,7 @@ namespace App\Modules\Learning\Services;
 
 use App\Models\User;
 use App\Modules\Audit\AuditLogger;
+use App\Modules\Learning\Models\LearningCourse;
 use App\Modules\Learning\Models\LearningProvider as Provider;
 use App\Modules\Learning\Models\LearningProviderEvent as Event;
 use App\Modules\Opportunities\Models\Organisation;
@@ -210,28 +211,29 @@ class Providers
         });
     }
 
-    public function suspend(User $staff, string $id, string $reason): Provider
+    /** M8.10 (N10): moderation suspends through here too, and sends its own notice instead (`$notify` false). */
+    public function suspend(User $staff, string $id, string $reason, bool $notify = true): Provider
     {
         return $this->decide($staff, $id, 'suspended', function (Provider $p) use ($staff, $reason) {
             abort_unless($p->status === Provider::APPROVED, 422, 'Only an active provider can be suspended.');
 
             return $this->move($p, $staff, Provider::SUSPENDED, 'suspended', $reason);
-        });
+        }, $notify);
     }
 
-    public function reinstate(User $staff, string $id): Provider
+    public function reinstate(User $staff, string $id, bool $notify = true): Provider
     {
         return $this->decide($staff, $id, 'reinstated', function (Provider $p) use ($staff) {
             abort_unless($p->status === Provider::SUSPENDED, 422, 'Only a suspended provider can be reinstated.');
 
             return $this->move($p, $staff, Provider::APPROVED, 'reinstated', null);
-        });
+        }, $notify);
     }
 
     // ---- Shared ---------------------------------------------------------------------------------
 
     /** @param  callable(Provider): Provider  $step */
-    private function decide(User $staff, string $id, string $event, callable $step): Provider
+    private function decide(User $staff, string $id, string $event, callable $step, bool $notify = true): Provider
     {
         $provider = DB::transaction(function () use ($id, $step) {
             $provider = Provider::whereKey($id)->lockForUpdate()->first();
@@ -239,7 +241,9 @@ class Providers
 
             return $step($provider);
         });
-        $this->notify($provider, $event);
+        if ($notify) {
+            $this->notify($provider, $event);
+        }
 
         return $provider;
     }
@@ -261,6 +265,12 @@ class Providers
         }
         if (in_array($to, [Provider::WITHDRAWN, Provider::SUSPENDED], true) && ! $provider->isTrainer()) {
             app(Cohorts::class)->closeForProvider($provider, $actor); // M8.9 (S15)
+        }
+        // M8.10 (N4): its learners are told their courses are paused, or back. A course suspended on its own stays paused.
+        if ($to === Provider::SUSPENDED || ($from === Provider::SUSPENDED && $to === Provider::APPROVED)) {
+            foreach (LearningCourse::where('provider_id', $provider->id)->where('status', LearningCourse::ACTIVE)->get() as $course) {
+                $to === Provider::SUSPENDED ? app(LearnerNotices::class)->paused($course) : app(LearnerNotices::class)->resumed($course);
+            }
         }
         $this->audit->record("learning.provider.{$event}", $actor, $provider, ['status' => $from], ['status' => $to], array_filter([
             'reason' => $reason, 'organisation_id' => $provider->organisation_id, 'kind' => $provider->isTrainer() ? 'trainer' : 'organisation',
@@ -316,8 +326,8 @@ class Providers
                 'learning_provider_'.$event, 'employer', $subject, [$line], "/app/employer/organisations/{$provider->organisation_id}/learning",
             ));
         } elseif ($provider->user !== null) {
-            // Trainers have no learning notice list yet (M8.10): an email, and the status on their own page.
-            Notification::send($provider->user, new OpportunityNotice('learning_provider_'.$event, 'learning', $subject, [$line], '/app/partner', channels: ['mail']));
+            // M8.10 (N1, N4): trainers get it in their learning notification list as well as by email.
+            Notification::send($provider->user, new OpportunityNotice('learning_provider_'.$event, 'learning', $subject, [$line], '/app/partner'));
         }
     }
 }

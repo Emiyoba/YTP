@@ -81,12 +81,21 @@ class M8SecurityTest extends IdentityTestCase
             // M8.9: a cohort, an invitation and a cohort link that are nobody's here.
             'cohort' => '01a27f00-0000-7000-8000-000000000004', 'invitation' => '01a27f00-0000-7000-8000-000000000005',
             'code' => 'ABCDEFGHJKLMNPQRSTUVWXYZ',
+            // M8.10: a report, a moderation action and an appeal that are nobody's here.
+            'report' => '01a27f00-0000-7000-8000-000000000006', 'action' => '01a27f00-0000-7000-8000-000000000007',
+            'appeal' => '01a27f00-0000-7000-8000-000000000008',
         ];
     }
 
+    /**
+     * M8.10: any signed-in person may report (N6) and set their learning email choices (N2). Called with the matrix's
+     * body these answer 422 (no target, no choices): nothing is written.
+     */
+    private const ANYONE_WRITES = ['api/v1/learning/reports', 'api/v1/learning/notice-preferences'];
+
     /** Lists and options any signed-in person may call: they answer with only that person's own courses. */
     private const OPEN_TO_ALL = ['api/v1/learning/authoring/courses', 'api/v1/learning/authoring/options', 'api/v1/learning/enrolments', 'api/v1/learning/courses/{slug}/enrolment', 'api/v1/learning/certificates',
-        'api/v1/learning/invitations', 'api/v1/learning/cohorts'];
+        'api/v1/learning/invitations', 'api/v1/learning/cohorts', 'api/v1/learning/moderation', 'api/v1/learning/notice-preferences'];
 
     /** @return Collection<int, RoutingRoute> */
     private function m8Routes(): Collection
@@ -119,7 +128,7 @@ class M8SecurityTest extends IdentityTestCase
     public function test_every_m8_route_refuses_signed_out_callers(): void
     {
         $routes = $this->m8Routes();
-        $this->assertSame(110, $routes->count(), 'The matrix reads the M8 routes from the route table (M8.2 19, M8.3 27, M8.4 16, M8.6 9, M8.7 8, M8.8 12, M8.9 19)');
+        $this->assertSame(123, $routes->count(), 'The matrix reads the M8 routes from the route table (M8.2 19, M8.3 27, M8.4 16, M8.6 9, M8.7 8, M8.8 12, M8.9 19, M8.10 13)');
         foreach ($routes as $route) {
             $response = $this->hit(null, $route);
             $this->assertSame(401, $response->status(), $this->method($route).' '.$route->uri());
@@ -143,9 +152,13 @@ class M8SecurityTest extends IdentityTestCase
                     if ($route->uri() === self::OPEN_TO_ALL[0]) {
                         $this->assertSame([], $response->json('data'), $name);
                         $this->assertSame([], $response->json('providers'), $name);
+                    } elseif ($route->uri() === 'api/v1/learning/notice-preferences') {
+                        $this->assertCount(4, $response->json('data.groups'), $name); // M8.10: their own email choices
                     } elseif (in_array($route->uri(), array_slice(self::OPEN_TO_ALL, 2), true)) {
                         $this->assertEmpty($response->json('data'), $name); // M8.6: only the caller's own enrolments, and they have none
                     }
+                } elseif (in_array($route->uri(), self::ANYONE_WRITES, true)) {
+                    $response->assertUnprocessable();
                 } else {
                     $this->assertContains($response->status(), [403, 404], $name);
                 }
@@ -170,7 +183,8 @@ class M8SecurityTest extends IdentityTestCase
         foreach ($this->m8Routes() as $route) {
             $response = $this->hit($trainer, $route);
             $name = $this->method($route).' '.$route->uri();
-            if (str_starts_with($route->uri(), 'api/v1/learning/provider') || (in_array($route->uri(), self::OPEN_TO_ALL, true) && $this->method($route) === 'GET')) {
+            if (str_starts_with($route->uri(), 'api/v1/learning/provider') || (in_array($route->uri(), self::OPEN_TO_ALL, true) && $this->method($route) === 'GET')
+                || in_array($route->uri(), self::ANYONE_WRITES, true)) {
                 $this->assertLessThan(500, $response->status(), $name);
             } else {
                 $this->assertContains($response->status(), [403, 404], $name);

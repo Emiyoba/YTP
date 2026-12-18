@@ -14,7 +14,8 @@ use Illuminate\Validation\Rule;
  */
 class NotificationController extends Controller
 {
-    public const WORKSPACES = ['talent', 'employer', 'mentorship'];
+    /** M7.8a added mentorship; M8.10 (N1, D-262) learning, open to every signed-in account. */
+    public const WORKSPACES = ['talent', 'employer', 'mentorship', 'learning'];
 
     public function index(Request $request): JsonResponse
     {

@@ -97,11 +97,11 @@ class InstantApplicationNoticeTest extends M39TestCase
 
     public function test_the_header_shows_unread_counts_per_workspace(): void
     {
-        $this->actingAs($this->owner)->getJson('/api/v1/me/notifications/unread')->assertOk()->assertJsonPath('data', ['talent' => 0, 'employer' => 0, 'mentorship' => 0]);
+        $this->actingAs($this->owner)->getJson('/api/v1/me/notifications/unread')->assertOk()->assertJsonPath('data', ['talent' => 0, 'employer' => 0, 'mentorship' => 0, 'learning' => 0]);
         [$applicant] = $this->applied();
         $this->applied();
         $this->actingAs($this->owner)->getJson('/api/v1/me/notifications/unread')->assertJsonPath('data.employer', 1);
-        $this->actingAs($applicant)->getJson('/api/v1/me/notifications/unread')->assertJsonPath('data', ['talent' => 1, 'employer' => 0, 'mentorship' => 0]);
+        $this->actingAs($applicant)->getJson('/api/v1/me/notifications/unread')->assertJsonPath('data', ['talent' => 1, 'employer' => 0, 'mentorship' => 0, 'learning' => 0]);
         $this->getJson('/api/v1/me/notifications/unread')->assertOk();
         auth()->forgetGuards();
         $this->getJson('/api/v1/me/notifications/unread')->assertUnauthorized();

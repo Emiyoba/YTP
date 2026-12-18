@@ -4,6 +4,7 @@ namespace App\Modules\Learning\Console;
 
 use App\Modules\Learning\Services\Cohorts;
 use App\Modules\Learning\Services\Enrolments;
+use App\Modules\Learning\Services\LearnerNotices;
 use Illuminate\Console\Command;
 
 /**
@@ -17,9 +18,11 @@ class ExpireEnrolments extends Command
 
     protected $description = 'End active enrolments whose access ended, and tidy cohort invitations';
 
-    public function handle(Enrolments $enrolments, Cohorts $cohorts): int
+    public function handle(Enrolments $enrolments, Cohorts $cohorts, LearnerNotices $notices): int
     {
         $this->info('Enrolments ended: '.$enrolments->expireEnded());
+        // M8.10 (N5): learners told once, 7 days before their access ends.
+        $this->info('Access reminders sent: '.$notices->remindAccessEnding());
         $this->info('Cohort invitations tidied: '.$cohorts->sweepInvitations());
 
         return self::SUCCESS;

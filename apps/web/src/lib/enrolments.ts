@@ -38,6 +38,8 @@ export type LearnerItem = {
   summary?: string | null;
   /** M8.7: the learner's standing on a quiz item; null for other items. */
   quiz?: QuizState | null;
+  /** M8.10 (N8): YTP hid this item; its content is withheld but it can still be marked done. */
+  hidden_by_ytp?: boolean;
 };
 
 /** M8.7 (K5, K7): where a learner stands on one quiz. */
@@ -73,6 +75,8 @@ export type LearnerModule = { id: string; title: string; summary: string | null;
 
 export type Enrolment = EnrolmentSummary & {
   done_item_ids: string[];
+  /** M8.10 (N6): the course and provider a learner can report from the learning view. */
+  report_targets?: { course_id: string; provider_id: string };
   /** M8.8 (L3): the name offered for printing. */
   default_name: string;
   version: {

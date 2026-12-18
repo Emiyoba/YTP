@@ -160,6 +160,7 @@ class Quizzes
                 ]);
             }
             $enrolment->forceFill(['last_activity_at' => now()])->save();
+            app(LearnerNotices::class)->quizResult($attempt, $enrolment); // M8.10 (N4): the list only
             $this->enrolments->settle($enrolment);
 
             return $attempt;

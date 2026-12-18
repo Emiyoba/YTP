@@ -94,7 +94,7 @@ describe("staff provider decisions (M8.2)", () => {
     expect(screen.getByRole("textbox", { name: /Reason, if you refuse/ })).toBeInTheDocument();
   });
 
-  it("the Learning tools follow the staff member's permissions (M8.2, M8.4)", () => {
+  it("the Learning tools follow the staff member's permissions (M8.2, M8.4, M8.10)", () => {
     const user = (permissions: string[]) =>
       ({
         id: "s1", first_name: "Ada", last_name: "Staff", full_name: "Ada Staff", email: "ada@example.org", email_verified: true, status: "active",
@@ -102,6 +102,8 @@ describe("staff provider decisions (M8.2)", () => {
       }) satisfies SessionUser;
     expect(adminTools(user(["learning.providers.manage"])).map((t) => t.title)).toEqual(["Learning providers", "Course categories", "Video hosts"]);
     expect(adminTools(user(["learning.review"])).map((t) => t.title)).toEqual(["Course reviews"]);
-    expect(adminTools(user(["learning.monitor"]))).toEqual([]);
+    // M8.10 (N13, N8): the dashboard and moderation have their own permissions.
+    expect(adminTools(user(["learning.monitor"])).map((t) => t.title)).toEqual(["Learning dashboard"]);
+    expect(adminTools(user(["learning.moderate"])).map((t) => t.title)).toEqual(["Learning moderation"]);
   });
 });

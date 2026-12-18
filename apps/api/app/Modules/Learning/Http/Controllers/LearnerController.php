@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Learning\Models\LearningCourse as Course;
 use App\Modules\Learning\Models\LearningEnrolment as Enrolment;
+use App\Modules\Learning\Models\LearningHiddenItem;
 use App\Modules\Learning\Services\Certificates;
 use App\Modules\Learning\Services\CourseAuthors;
 use App\Modules\Learning\Services\CourseFiles;
@@ -70,6 +71,7 @@ class LearnerController extends Controller
         $model = $this->enrolments->own($request->user(), $enrolment);
         $row = $this->enrolments->items($model->version_id)->firstWhere('id', $item);
         abort_if($row === null || $row->kind !== 'file' || $row->document_id === null, 404);
+        abort_if(LearningHiddenItem::where('item_id', $row->id)->exists(), 409, 'YTP has hidden this item.'); // M8.10 (N8)
         $doc = Document::find($row->document_id);
         abort_if($doc === null || ! $this->files->mayRead($request->user(), $doc, app(CourseAuthors::class)), 404);
 
@@ -156,6 +158,8 @@ class LearnerController extends Controller
         return [
             ...$summary,
             'done_item_ids' => $this->enrolments->progress($e)['done_ids'],
+            // M8.10 (N6): what the learner can report from here.
+            'report_targets' => ['course_id' => $e->course_id, 'provider_id' => $e->course->provider_id],
             'default_name' => app(Certificates::class)->defaultName($e->user),
             'version' => [
                 'title' => $v['title'], 'summary' => $v['summary'], 'objectives' => $v['objectives'], 'category' => $v['category'],
@@ -177,7 +181,14 @@ class LearnerController extends Controller
     /** @param array<string, mixed> $i @return array<string, mixed> an item as a learner sees it: no document ids */
     private function learnerItem(array $i): array
     {
+        // M8.10 (N8): a hidden item shows only that YTP hid it; it can still be marked done.
+        if ($i['hidden_by_ytp'] ?? false) {
+            return ['id' => $i['id'], 'kind' => $i['kind'], 'title' => $i['title'], 'required' => $i['required'], 'hidden_by_ytp' => true,
+                'body' => null, 'file' => null, 'url' => null, 'video_host' => null, 'summary' => null];
+        }
+
         return [
+            'hidden_by_ytp' => false,
             'id' => $i['id'], 'kind' => $i['kind'], 'title' => $i['title'], 'required' => $i['required'], 'body' => $i['body'],
             'file' => $i['file'] === null ? null : ['name' => $i['file']['name'] ?? null, 'extension' => $i['file']['extension'] ?? null, 'size_bytes' => $i['file']['size_bytes'] ?? null, 'mode' => $i['file']['mode'], 'available' => ($i['file']['scan_status'] ?? null) === 'clean'],
             'url' => $i['url'], 'video_host' => $i['video_host']['name'] ?? null, 'summary' => $i['summary'],

@@ -3,6 +3,8 @@
 use App\Modules\Learning\Http\Controllers\AdminAgreementLearningController as AdminAgreementLearning;
 use App\Modules\Learning\Http\Controllers\AdminCategoryController as Categories;
 use App\Modules\Learning\Http\Controllers\AdminCertificateController as AdminCertificates;
+use App\Modules\Learning\Http\Controllers\AdminLearningDashboardController as AdminDashboard;
+use App\Modules\Learning\Http\Controllers\AdminLearningModerationController as AdminModeration;
 use App\Modules\Learning\Http\Controllers\AdminProviderController as AdminProviders;
 use App\Modules\Learning\Http\Controllers\AdminReviewController as AdminReviews;
 use App\Modules\Learning\Http\Controllers\AdminVideoHostController as VideoHosts;
@@ -12,6 +14,7 @@ use App\Modules\Learning\Http\Controllers\CohortController as Cohorts;
 use App\Modules\Learning\Http\Controllers\CourseAuthoringController as Authoring;
 use App\Modules\Learning\Http\Controllers\LearnerCohortController as LearnerCohorts;
 use App\Modules\Learning\Http\Controllers\LearnerController as Learner;
+use App\Modules\Learning\Http\Controllers\LearningSafetyController as Safety;
 use App\Modules\Learning\Http\Controllers\OrganisationLearningController as OrgLearning;
 use App\Modules\Learning\Http\Controllers\TrainerProviderController as Trainer;
 use Illuminate\Support\Facades\Route;
@@ -215,6 +218,34 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
                 });
             });
         });
+
+    // M8.10 (D-262): reports (N6, N7), the moderation notices and appeals of the providers a person speaks for (N11),
+    // and "Emails about learning" (N2). The list itself is `me/notifications?workspace=learning` (N1).
+    Route::name('api.v1.learning.safety.')->group(function () {
+        Route::post('learning/reports', [Safety::class, 'report'])->middleware('throttle:learning-reports')->name('reports.store');
+        Route::get('learning/moderation', [Safety::class, 'notices'])->name('moderation.index');
+        Route::post('learning/moderation/{action}/appeal', [Safety::class, 'appeal'])->whereUuid('action')->middleware('throttle:learning-reports')->name('moderation.appeal');
+        Route::get('learning/notice-preferences', [Safety::class, 'preferences'])->name('notice-preferences.show');
+        Route::put('learning/notice-preferences', [Safety::class, 'updatePreferences'])->middleware('throttle:learning-writes')->name('notice-preferences.update');
+    });
+
+    // M8.10 (N8 to N12): staff moderation.
+    Route::prefix('admin/learning/moderation')->name('api.v1.admin.learning.moderation.')
+        ->middleware(['can:workspace.admin.access', 'can:learning.moderate'])->group(function () {
+            Route::get('reports', [AdminModeration::class, 'queue'])->name('queue');
+            Route::get('lists', [AdminModeration::class, 'lists'])->name('lists');
+            Route::get('reports/{report}', [AdminModeration::class, 'show'])->whereUuid('report')->name('show');
+            Route::post('reports/{report}/file-link', [AdminModeration::class, 'fileLink'])->whereUuid('report')->name('file-link');
+            Route::middleware('throttle:learning-writes')->group(function () {
+                Route::post('actions', [AdminModeration::class, 'act'])->name('act');
+                Route::post('reports/{report}/dismiss', [AdminModeration::class, 'dismiss'])->whereUuid('report')->name('dismiss');
+                Route::post('appeals/{appeal}/decide', [AdminModeration::class, 'decide'])->whereUuid('appeal')->name('decide');
+            });
+        });
+
+    // M8.10 (N13): the staff dashboard, counts only.
+    Route::get('admin/learning/dashboard', [AdminDashboard::class, 'show'])->middleware(['can:workspace.admin.access', 'can:learning.monitor'])
+        ->name('api.v1.admin.learning.dashboard');
 
     // The file itself: a signed, 5-minute link that also needs the reader's session (M8.3).
     Route::get('learning/files/{document}/content', [Authoring::class, 'content'])->whereUuid('document')->middleware('signed')->name('api.v1.learning.files.content');

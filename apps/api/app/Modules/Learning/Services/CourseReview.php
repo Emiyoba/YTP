@@ -14,6 +14,7 @@ use App\Modules\Learning\Models\LearningProvider as Provider;
 use App\Modules\Learning\Models\LearningQuizOption as Option;
 use App\Modules\Learning\Models\LearningQuizQuestion as Question;
 use App\Modules\Learning\Models\LearningReview as Review;
+use App\Modules\Learning\Models\LearningVersionEvent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -171,12 +172,21 @@ class CourseReview
             Course::whereKey($course->id)->lockForUpdate()->first();
             $version = $course->lastPublishedVersion();
             abort_if($version === null || $version->status !== Version::UNPUBLISHED, 409, 'There is no unpublished version to publish again.');
+            // M8.10 (N9): a version YTP unpublished comes back only through a new reviewed version (or an appeal).
+            abort_if(self::unpublishedByModeration($version->id), 409, 'YTP unpublished this version. Start a new version and send it for review instead.');
             $version = Version::whereKey($version->id)->lockForUpdate()->firstOrFail();
             VersionLog::move($version, Version::PUBLISHED, 'republished', $user, null, ['published_at' => now()]);
             $this->audit->record('learning.course.republished', $user, $course, metadata: ['course_id' => $course->id, 'version_id' => $version->id]);
 
             return $version;
         });
+    }
+
+    /** M8.10 (N9): was the version's latest unpublishing a moderator's? */
+    public static function unpublishedByModeration(string $versionId): bool
+    {
+        return LearningVersionEvent::where('version_id', $versionId)->where('event', 'unpublished')
+            ->orderByDesc('created_at')->orderByDesc('id')->value('reason') === 'moderation';
     }
 
     /** V12: a withdrawn provider's submissions go back to draft and its published versions are unpublished. */

@@ -90,6 +90,22 @@ export function adminTools(user: SessionUser): AdminTool[] {
       icon: "video",
       group: "Mentorship",
     },
+    // M8.10 (N13): counts and states of the Learning Centre, never a learner.
+    can("learning.monitor") && {
+      href: "/app/admin/learning/dashboard",
+      title: "Learning dashboard",
+      description: "Courses, reviews, providers, cohorts, reports and learner totals at a glance. Small numbers are hidden.",
+      icon: "monitoring",
+      group: "Learning",
+    },
+    // M8.10 (N8 to N12): reports about courses, items and providers, and appeals.
+    can("learning.moderate") && {
+      href: "/app/admin/learning/moderation",
+      title: "Learning moderation",
+      description: "Look at reports about courses and providers, act with a reason, and decide appeals.",
+      icon: "moderation",
+      group: "Learning",
+    },
     can("learning.review") && {
       href: "/app/admin/learning/reviews",
       title: "Course reviews",

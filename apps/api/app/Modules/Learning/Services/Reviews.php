@@ -128,6 +128,7 @@ class Reviews
             VersionLog::move($version, Version::APPROVED, 'approved', $user, null, ['decided_at' => now()], $review->id);
             VersionLog::move($version, Version::PUBLISHED, 'published', $user, null, ['published_at' => now()]);
             $this->notices->decision($version, Review::APPROVED, $message);
+            app(LearnerNotices::class)->newVersion($version); // M8.10 (N4): learners on older versions
 
             return 'approved';
         });

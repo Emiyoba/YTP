@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { FormMessage } from "@/components/forms/form-parts";
 import { CertificatePanel } from "@/components/learning/certificate-panel";
+import { LearningReportPanel } from "@/components/learning/learning-safety";
 import { PlainText } from "@/components/learning/course-preview";
 import { ProgressBar } from "@/components/learning/my-learning";
 import { Badge } from "@/components/ui/badge";
@@ -178,6 +179,15 @@ export function LearningView({ initial }: { initial: Enrolment }) {
         </section>
       ))}
 
+      {e.report_targets && (
+        <LearningReportPanel
+          courseId={e.report_targets.course_id}
+          providerId={e.report_targets.provider_id}
+          providerName={e.course.provider}
+          items={items.map((i) => ({ id: i.id, title: i.title }))}
+        />
+      )}
+
       {e.status === "active" && (
         <section aria-labelledby="leave-heading" className="space-y-2 rounded-xl border p-4">
           <h2 id="leave-heading" className="font-semibold">
@@ -205,6 +215,8 @@ export function LearningView({ initial }: { initial: Enrolment }) {
 }
 
 function ItemBody({ item, busy, onFile }: { item: LearnerItem; busy: boolean; onFile: () => void }) {
+  // M8.10 (N8): content withheld; finishing is never blocked.
+  if (item.hidden_by_ytp) return <p className="text-sm text-muted-foreground">YTP has hidden this item while it is checked. You can still mark it as done.</p>;
   if (item.kind === "text") return item.body ? <PlainText text={item.body} /> : null;
   if (item.kind === "file" && item.file) {
     return (

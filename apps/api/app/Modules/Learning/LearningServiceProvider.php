@@ -4,6 +4,8 @@ namespace App\Modules\Learning;
 
 use App\Modules\Identity\Events\RolesChanged;
 use App\Modules\Learning\Listeners\WithdrawTrainerWhenRoleRemoved;
+use App\Modules\Learning\Models\LearningNoticePreference;
+use App\Modules\Opportunities\Notifications\OpportunityNotice;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -26,6 +28,10 @@ class LearningServiceProvider extends ServiceProvider
         RateLimiter::for('cohort-invites', fn (Request $r) => Limit::perMinute(10)->by('cohort-invites:'.$r->user()?->id));
         RateLimiter::for('cohort-join', fn (Request $r) => Limit::perMinute(10)->by('cohort-join:'.$r->user()?->id));
         RateLimiter::for('learning-progress', fn (Request $r) => Limit::perMinute(120)->by('learning-progress:'.$r->user()?->id));
+        // M8.10 (N16): reports and appeals, per account (the daily limit of 10 reports is checked by the service).
+        RateLimiter::for('learning-reports', fn (Request $r) => Limit::perMinute(10)->by('learning-reports:'.$r->user()?->id));
+        // M8.10 (N2, N3): learning emails follow the person's choices; the list always keeps the notice.
+        OpportunityNotice::$channelFilters['learning'] = LearningNoticePreference::channelsFor(...);
         if ($this->app->runningInConsole()) {
             $this->commands([Console\ExpireEnrolments::class]);
         }

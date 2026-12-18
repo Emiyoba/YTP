@@ -209,7 +209,7 @@ class CourseReviewTest extends DocumentsTestCase
         $this->actingAsFresh($this->trainer)->getJson($this->c($course))->assertJsonPath('data.version.status', 'published')
             ->assertJsonPath('data.published.version_no', 1)->assertJsonPath('data.can.unpublish', true)->assertJsonPath('data.can.start_version', true)->assertJsonPath('data.published_version_no', 1);
         $this->assertSame(['approved', 'published'], LearningVersionEvent::where('version_id', $version)->whereIn('event', ['approved', 'published'])->orderBy('created_at')->orderBy('event')->pluck('event')->all());
-        Notification::assertSentTo($this->trainer, OpportunityNotice::class, fn (OpportunityNotice $n) => $n->kind === 'learning_course_approved' && $n->channels === ['mail']);
+        Notification::assertSentTo($this->trainer, OpportunityNotice::class, fn (OpportunityNotice $n) => $n->kind === 'learning_course_approved' && in_array('mail', $n->channels, true) && in_array('database', $n->channels, true)); // M8.10 (N1): also in the learning list
 
         // Staff see reviewer names.
         $staff = $this->actingAsFresh($this->reviewer)->getJson(self::ADMIN."/{$version}")->assertOk()->json('data.history');

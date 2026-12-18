@@ -168,3 +168,26 @@ groups (N2), list-only notices for enrolment and quiz results (N4), hidden items
 hideable (N8), exact operational counts on the dashboard (N13), and the one plain sentence on the copyright form
 (N14). Still for legal or data-protection advice, unchanged and not blocking the build: the copyright complaint and
 counter-notice process and wording; retention of reports and moderation records.
+
+## 9. Build notes (D-263)
+
+Built as planned, with these calls made under D-260:
+
+- **Access reminder (N5)** runs inside the existing daily `ytp:learning-expire-enrolments` command, which now also
+  prints "Access reminders sent: N". There is no new command or schedule entry. It is sent once per enrolment per
+  end date, keyed `learning_access_ending:{enrolment}:{date}`.
+- **A suspended course can't be changed at all**, not only kept from review. The editor says "YTP suspended this
+  course while it is checked, so it can't be changed for now."
+- **A version YTP unpublished can't be republished by its author.** The author gets "YTP unpublished this version.
+  Start a new version and send it for review instead." Only "Publish the course again" by a moderator lists it again.
+- **Organisation moderation notices** go to the Employer notification list (path: the organisation's
+  Learning → Moderation notices page). Trainers' notices go to the learning list (path: Partner → Moderation notices).
+  Trainer review and provider notices from M8.2 to M8.4 now also go to the list, as well as by email.
+- **Reporting is in the learning view.** A "Report a problem" panel lets the learner choose the course, its provider
+  or any item. The public course page has no Report control in M8.10, because it carries no internal ids (M8.5, B6).
+  A signed-in person who hasn't enrolled can still report through the API. M8.11 should decide whether the course
+  page needs the control.
+- **Hidden items (N8)** are kept in their own table because published versions are frozen. The learner sees "YTP has
+  hidden this item while it is checked. You can still mark it as done." The editor, preview and review page show
+  "Hidden by YTP in this version", and a copied item shows "Copied from an item YTP hid in version N".
+- **Data download** adds `reports_made`, `moderation_notices` and `notice_preferences`.

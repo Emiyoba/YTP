@@ -61,6 +61,17 @@ export function ItemView({ item, questions = true }: { item: CourseItem; questio
           {ITEM_KIND_LABEL[item.kind]} · {item.required ? "Required" : "Optional"}
         </span>
       </div>
+      {/* M8.10 (N8): authors and reviewers see what YTP hid. */}
+      {item.hidden_by_ytp && (
+        <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-red-800">
+          Hidden by YTP in this version. Learners can&apos;t open it. Remove or replace it in a new version.
+        </p>
+      )}
+      {!item.hidden_by_ytp && item.hidden_earlier_in != null && (
+        <p className="rounded-md border bg-muted px-3 py-2 text-sm">
+          Copied from an item YTP hid in version {item.hidden_earlier_in}. Change or remove it before sending this version for review.
+        </p>
+      )}
       {item.kind === "text" && item.body && <PlainText text={item.body} />}
       {item.kind === "file" && item.file && (
         <p className="flex items-center gap-2 text-sm">

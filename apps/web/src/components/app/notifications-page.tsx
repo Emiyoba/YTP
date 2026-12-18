@@ -12,6 +12,8 @@ const INTRO: Record<NotificationWorkspace, string> = {
     "Updates for the organisations you manage: verification, new applications, closing postings and YTP notices. They are also sent by email. Only you can see this list.",
   mentorship:
     "Updates on your mentorships, sessions, materials and programmes, as a mentor and as a mentee. They are also emailed unless you turn email off below. Only you can see this list.",
+  learning:
+    "Updates on the courses you take or provide: enrolments, progress, certificates, cohort invitations and YTP decisions. Most are also emailed unless you turn email off below. Only you can see this list.",
 };
 
 /** The notification list page of one workspace (M3.8, D-113). Server Component; render inside the workspace's access check. */
