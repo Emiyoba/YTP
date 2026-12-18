@@ -6445,3 +6445,21 @@ D-085 gates run in order.
   D-259 now have their tables.
 - **Evidence:** `m89-ytp-inspect.txt`, `m89-ytp-backup.txt`, `m89-ytp-backup-list.txt`, `m89-ytp-migrate.txt`,
   `m89-ytp-after.txt`.
+
+### D-262 — M8.10 notices, administration and moderation plan approved with N1 to N16 under D-260 (2026-12-18)
+**Date:** 2026-12-18 · **Status:** Recorded as approved under the owner's standing approval for the rest of M8 (D-260).
+- **`M8_10_PLAN.md` v1.0 approved**, with N1 to N16 as recommended: a learning notification list at
+  `/app/learning/notifications`, shown by the bell on Learning and Partner pages (N1); four email groups (N2); some
+  kinds always emailed (N3); which events are told, enrolment and quiz results in the list only (N4); a reminder 7 days
+  before access ends (N5); who may report what, 404 otherwise (N6); report reasons including copyright (N7); hidden
+  items stay completable and quizzes are not hidden on their own (N8); unpublish, suspend, reinstate and republish
+  courses (N9); warn, suspend and reinstate providers through the provider service (N10); provider contacts are told
+  and may appeal once to a different moderator (N11); moderators never act on their own organisation's or own
+  courses (N12); a staff dashboard with exact work-queue counts and learner counts suppressed below 5 (N13); the
+  copyright reason on the same path, with no legal text (N14); download and deletion (N15); limits (N16).
+- Migration `2026_12_28_800900_learning_safety` reaches `ytp` only through the D-085 gates. No new permission, role
+  or library.
+- **My own calls under D-260**, for the owner's report: N2, N4, N8, N13 and the one plain sentence on the copyright
+  form (N14).
+- Still for legal advice, not blocking: the formal copyright complaint and counter-notice process and wording; the
+  retention of reports and moderation records.
