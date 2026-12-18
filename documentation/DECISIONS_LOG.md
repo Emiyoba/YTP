@@ -6628,3 +6628,26 @@ the product owner's acceptance** (`M8_PLAN.md` §9 item 11).
   M8 listed in D-267.
 - **Next:** M8.12, the commercial design document (a document only, X30), still under D-260. D-260 ends with M8.12.
   After that, approval is asked again.
+
+### D-269 — M8.12 commercial integration design written; D-260 ends (2026-12-18)
+**Date:** 2026-12-18 · **Status:** Recorded under the owner's standing approval for the rest of M8 (D-260) as the
+M8.12 deliverable. It is a design document only (X30). **Nothing in it is approved to be built.**
+- **`M8_12_DESIGN.md` v1.0**, with Q1 to Q14 as recommended:
+  - **The free line:** core learning is free to learners and to its host, and is marked core only by Miotech staff
+    (Q1). Certificates, PDFs, profile rows and verification are never charged to learners (Q2).
+  - **Streams in the order of W9:**
+    - hosting fees first, as an M5a agreement and a `learning.published_courses` limit (Q3, Q4);
+    - sponsored places capped by an entitlement (Q5);
+    - results payments from the M8.9 report, invoiced outside YTP (Q6);
+    - certificates still need a passed final quiz (Q7);
+    - cohort-only courses for corporate training (Q8);
+    - paid courses parked, and learners would pay in credits only (Q9, Q10);
+    - paying through YTP only after organisation credits or M5b (Q11);
+    - trainer payouts parked (Q12);
+    - counts only for sponsors (Q13).
+  - **Builds:** B1 (core flag and hosting limit), B2 (sponsored places) and B3 (cohort-only courses), each with its
+    first real contract. B4 (paid enrolment) and B5 (trainer payouts) are parked (Q14).
+  - **No amounts** (W17). The legal, tax and commercial preconditions are in its §8.
+- **For the owner:** Q1 to Q14 are my recommendations. The owner's view is asked for, not assumed.
+- **D-260 ends with M8.12.** Any build (B1 to B5), any migration and the next milestone need the owner's own approval
+  again; migrations still follow the D-085 gates.
