@@ -5,7 +5,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { API, loadState, login, registerVerifiedUser } from "./support";
+import { API, loadState, login, openNavGroups, registerVerifiedUser } from "./support";
 
 /**
  * M3.4 acceptance in the browser (M3_PLAN §M3.4, D-106): a visitor who is not signed in finds a
@@ -172,7 +172,9 @@ test.describe.serial("M3 Stage 4: discovery", () => {
   test("a young person saves the opportunity and finds it in Jobs & Internships", async ({ browser }) => {
     test.setTimeout(120_000);
     const page = await signedIn(browser, youth, /\/app\/talent$/);
-    await page.getByRole("link", { name: "Jobs & Internships" }).first().click();
+    const nav = page.getByRole("complementary").getByRole("navigation", { name: "Talent workspace" });
+    await openNavGroups(nav);
+    await nav.getByRole("link", { name: "Jobs & Internships" }).click();
     await expect(page.getByText("Nothing saved yet")).toBeVisible();
     await page.getByRole("searchbox", { name: "Search opportunities" }).fill(word);
     await page.getByRole("button", { name: "Search" }).click();

@@ -5,7 +5,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { API, loadState, login, registerVerifiedUser } from "./support";
+import { API, loadState, login, openNavGroups, registerVerifiedUser } from "./support";
 
 /**
  * M4.6 acceptance in the browser (M4_PLAN §M4.6, D-122), on the isolated database with the payment
@@ -89,6 +89,7 @@ test.describe.serial("M4: credits and payments", () => {
   test("a young person buys credits in kwacha and sees success only after it is confirmed", async ({ browser }) => {
     test.setTimeout(180_000);
     const page = await signedIn(browser, youth, /\/app\/talent$/);
+    await openNavGroups(page.getByRole("complementary"));
     await page.getByRole("complementary").getByRole("link", { name: /Credits and payments/ }).click();
     await expect(page.getByRole("heading", { name: "Credits and payments", level: 1 })).toBeVisible();
     await expect(page.getByText("0 credits", { exact: true })).toBeVisible();

@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { login, registerVerifiedUser } from "./support";
+import { login, openNavGroups, registerVerifiedUser } from "./support";
 
 /**
  * M2 Stage 1 acceptance criteria (M2_PLAN §8): Youth workspace sidebar,
@@ -55,8 +55,15 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
 
     const nav = sidebar(page);
     await expect(nav).toBeVisible();
+    // Each group is a drop-down; on Overview (no group) they all start closed. Overview, Learning Centre and
+    // Account Settings stand alone (with Credits and payments, on in this run), so only those four are listed.
+    const groups = ["Profile and jobs", "Mentorship"];
+    for (const group of groups) await expect(nav.getByRole("button", { name: group })).toHaveAttribute("aria-expanded", "false");
+    await expect(nav.getByRole("link")).toHaveCount(4);
+    await page.screenshot({ path: path.join(EVIDENCE, "1-desktop-overview-groups-closed.png"), fullPage: true });
+    await openNavGroups(nav);
+    for (const group of groups) await expect(nav.getByRole("button", { name: group })).toHaveAttribute("aria-expanded", "true");
     await expect(nav.getByRole("link")).toHaveCount(sections.length); // 14 since U6a
-    for (const group of ["Profile and jobs", "Mentorship", "Learning and account"]) await expect(nav.getByText(group, { exact: true })).toBeVisible();
     for (const s of sections) await expect(nav.getByRole("link", { name: new RegExp(s.label) })).toBeVisible();
     await expect(nav.getByRole("link", { name: /Overview/ })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByText("Coming soon")).toHaveCount(1); // only Skills Marketplace (Learning Centre opened in M8.5)
@@ -102,6 +109,7 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     await login(page, youth.email, youth.password);
 
     for (const s of sections) {
+      await openNavGroups(sidebar(page));
       await sidebar(page).getByRole("link", { name: new RegExp(s.label) }).click();
       await expect(page).toHaveURL(new RegExp(`${s.href.replace(/\//g, "\\/")}$`));
       await expect(page.getByRole("heading", { level: 1, name: s.heading })).toBeVisible();
@@ -143,6 +151,8 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     await menu.click();
     const drawer = page.getByRole("dialog");
     await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole("link")).toHaveCount(4); // Overview, Learning Centre, Credits and payments, Account Settings; the groups are closed drop-downs
+    await openNavGroups(drawer);
     await expect(drawer.getByRole("link")).toHaveCount(sections.length); // the same links as the sidebar (U6a)
     await page.screenshot({ path: path.join(EVIDENCE, "4-mobile-drawer-open.png") });
 
@@ -160,6 +170,7 @@ test.describe.serial("M2 Stage 1: Talent workspace layout", () => {
     await expect(drawer).toBeHidden();
 
     await menu.click();
+    await page.getByRole("dialog").getByRole("button", { name: "Profile and jobs" }).click();
     await page.getByRole("dialog").getByRole("link", { name: /My CVs/ }).click();
     await expect(page).toHaveURL(/\/app\/talent\/cvs$/);
     await expect(page.getByRole("dialog")).toBeHidden();

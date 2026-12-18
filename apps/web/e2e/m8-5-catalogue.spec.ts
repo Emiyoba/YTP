@@ -5,7 +5,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { API, loadState, login, registerVerifiedUser } from "./support";
+import { API, loadState, login, openNavGroups, registerVerifiedUser } from "./support";
 
 /**
  * M8.5 acceptance in the browser (M8_5_PLAN §4.5, D-238), group G8: a published course appears in the public Learning
@@ -164,7 +164,9 @@ test.describe.serial("M8.5: Learning Centre and catalogue", () => {
   test("a signed-in learner reaches the catalogue from the Talent workspace", async ({ browser }) => {
     test.setTimeout(120_000);
     const page = await signedIn(browser, learner, /\/app\/talent$/);
-    await page.getByRole("complementary").getByRole("navigation", { name: "Talent workspace" }).getByRole("link", { name: /Learning Centre/ }).click();
+    const nav = page.getByRole("complementary").getByRole("navigation", { name: "Talent workspace" });
+    await openNavGroups(nav);
+    await nav.getByRole("link", { name: /Learning Centre/ }).click();
     await expect(page).toHaveURL(/\/app\/learning$/);
     await expect(page.getByRole("heading", { level: 1, name: "Learning Centre" })).toBeVisible();
     await page.goto(`/app/learning?q=${stamp}`);

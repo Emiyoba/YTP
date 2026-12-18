@@ -49,22 +49,40 @@ describe("talent navigation config", () => {
 });
 
 describe("WorkspaceSidebar", () => {
-  it("renders every section as a link, marking the current one", () => {
+  it("shows each group as a drop-down, with the current page's group open and the current page marked", () => {
     navigation.pathname = "/app/talent/cvs";
     render(<WorkspaceSidebar label="Talent workspace" items={talentNav} />);
 
     const nav = screen.getByRole("navigation", { name: "Talent workspace" });
+    const group = (name: string) => within(nav).getByRole("button", { name });
+    expect(group("Profile and jobs")).toHaveAttribute("aria-expanded", "true");
+    expect(group("Mentorship")).toHaveAttribute("aria-expanded", "false");
+    expect(within(nav).queryByRole("button", { name: "Learning and account" })).toBeNull(); // Learning Centre and Account Settings stand alone
+    const open = talentNav.filter((i) => !i.group || i.group === "Profile and jobs");
+    expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(open.map((i) => i.href));
+    expect(within(nav).getByRole("link", { name: /My CVs/ })).toHaveAttribute("aria-current", "page");
+
+    // Opening the others shows every section, in order, with only the current one marked.
+    fireEvent.click(group("Mentorship"));
+    expect(group("Mentorship")).toHaveAttribute("aria-expanded", "true");
     const links = within(nav).getAllByRole("link");
     expect(links.map((a) => a.getAttribute("href"))).toEqual(talentNav.map((i) => i.href));
-    expect(within(nav).getByRole("link", { name: /My CVs/ })).toHaveAttribute("aria-current", "page");
     expect(links.filter((a) => a.getAttribute("aria-current") === "page")).toHaveLength(1);
+
+    // And closing the current page's group hides it.
+    fireEvent.click(group("Profile and jobs"));
+    expect(group("Profile and jobs")).toHaveAttribute("aria-expanded", "false");
+    expect(within(nav).queryByRole("link", { name: /My CVs/ })).toBeNull();
+    expect(document.getElementById(group("Profile and jobs").getAttribute("aria-controls") ?? "")).not.toBeVisible();
   });
 
   it("labels unavailable sections Coming soon", () => {
     navigation.pathname = "/app/talent";
     render(<WorkspaceSidebar label="Talent workspace" items={talentNav} />);
     const nav = screen.getByRole("navigation", { name: "Talent workspace" });
+    fireEvent.click(within(nav).getByRole("button", { name: "Profile and jobs" }));
     expect(within(nav).getAllByText("Coming soon")).toHaveLength(1); // Jobs in M3.4, Mentorship in M7.4, Learning in M8.5
+    expect(within(nav).getByRole("link", { name: /Skills Marketplace/ })).toHaveTextContent("Coming soon");
     expect(within(within(nav).getByRole("link", { name: /Account Settings/ })).queryByText("Coming soon")).toBeNull();
   });
 
@@ -75,7 +93,10 @@ describe("WorkspaceSidebar", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const drawer = await screen.findByRole("dialog");
-    await waitFor(() => expect(within(drawer).getAllByRole("link")).toHaveLength(talentNav.length));
+    // Overview, Learning Centre and Account Settings, with the two groups closed until opened.
+    await waitFor(() => expect(within(drawer).getAllByRole("link")).toHaveLength(3));
+    for (const name of ["Profile and jobs", "Mentorship"]) fireEvent.click(within(drawer).getByRole("button", { name }));
+    expect(within(drawer).getAllByRole("link")).toHaveLength(talentNav.length);
     expect(within(drawer).getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
 });
@@ -133,9 +154,12 @@ describe("workspace navigation (U2)", () => {
     navigation.pathname = "/app/admin/finance/packages";
     render(<WorkspaceSidebar label="Administration" items={adminNavFor(staff(["payments.view_all", "users.view"]))} />);
     const nav = screen.getByRole("navigation", { name: "Administration" });
+    // The current page's group is open; the others are closed drop-downs.
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Finance"]);
+    expect(within(nav).getByRole("button", { name: "People" })).toHaveAttribute("aria-expanded", "false");
+    expect(within(nav).getByRole("button", { name: "Finance and audit" })).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(within(nav).getByRole("button", { name: "People" }));
     expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Users", "Finance"]);
-    expect(within(nav).getByText("People")).toBeInTheDocument();
-    expect(within(nav).getByText("Finance and audit")).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Finance" })).toHaveAttribute("aria-current", "page");
   });
 

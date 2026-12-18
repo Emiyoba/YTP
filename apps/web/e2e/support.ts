@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export const API = process.env.E2E_API_URL ?? "http://localhost:8000/api/v1";
 export const MAILPIT = process.env.E2E_MAILPIT_URL ?? "http://localhost:8025";
@@ -107,6 +107,16 @@ export async function logout(page: Page) {
   await expect(page).toHaveURL(/\/login$/);
 }
 
+/**
+ * Workspace sidebars show each titled group as a drop-down, with only the current page's group open. This opens
+ * every closed group in a sidebar or drawer, so its links can be reached.
+ */
+export async function openNavGroups(nav: Locator) {
+  await expect(nav).toBeVisible(); // straight after a sign-in the sidebar may not be on the page yet
+  const closed = nav.getByRole("button", { expanded: false });
+  while ((await closed.count()) > 0) await closed.first().click();
+}
+
 /** U6b (D-220): open one tab of a mentorship page, from its "Parts of this mentorship" tab bar. */
 export async function openMentorshipTab(page: Page, name: string) {
   const link = page.getByRole("navigation", { name: "Parts of this mentorship" }).getByRole("link", { name, exact: true });
@@ -121,5 +131,7 @@ export async function openMentorshipTab(page: Page, name: string) {
 export async function openOrganisationSection(page: Page, name: string) {
   const desktop = page.getByRole("navigation", { name: "Employer workspace" }).filter({ visible: true });
   if ((await desktop.count()) === 0) await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByRole("navigation", { name: "Employer workspace" }).filter({ visible: true }).getByRole("link", { name, exact: true }).click();
+  const nav = page.getByRole("navigation", { name: "Employer workspace" }).filter({ visible: true });
+  await openNavGroups(nav);
+  await nav.getByRole("link", { name, exact: true }).click();
 }

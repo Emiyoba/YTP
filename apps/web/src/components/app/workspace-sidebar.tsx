@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useId, useState } from "react";
 import {
   ActivityIcon,
   BadgeCheckIcon,
@@ -10,6 +11,7 @@ import {
   BriefcaseIcon,
   Building2Icon,
   CalendarIcon,
+  ChevronDownIcon,
   ClockIcon,
   FileTextIcon,
   FlagIcon,
@@ -82,69 +84,90 @@ const icons: Record<NavIcon, LucideIcon> = {
   privacy: LockIcon,
 };
 
-/** Items without a group first, then each group under its heading, in list order. */
+/** Each group under its heading, at its first item; items without a group stand alone where the list puts them. */
 function grouped(items: readonly NavItem[]): { group: string | null; items: NavItem[] }[] {
   const sections: { group: string | null; items: NavItem[] }[] = [];
   for (const item of items) {
     const group = item.group ?? null;
-    const section = sections.find((s) => s.group === group);
+    const last = sections[sections.length - 1];
+    const section = group === null ? (last?.group === null ? last : undefined) : sections.find((s) => s.group === group);
     if (section) section.items.push(item);
     else sections.push({ group, items: [item] });
   }
-  return sections.sort((a, b) => (a.group === null ? -1 : b.group === null ? 1 : 0));
+  return sections;
 }
 
 function NavList({ items, onNavigate }: { items: readonly NavItem[]; onNavigate?: boolean }) {
   const pathname = usePathname() ?? "";
   const current = currentItem(pathname, items);
+  const currentGroup = current?.group ?? null;
+  const baseId = useId();
+  // Each titled group is a drop-down. The group holding the current page is open unless the person closed it; the
+  // others are closed unless the person opened them. Their choices last while the sidebar is on screen.
+  const [chosen, setChosen] = useState<Readonly<Record<string, boolean>>>({});
+  const isOpen = (group: string) => chosen[group] ?? group === currentGroup;
+  const toggle = (group: string) => setChosen((prev) => ({ ...prev, [group]: !(prev[group] ?? group === currentGroup) }));
 
   return (
-    <div className="flex flex-col gap-4">
-      {grouped(items).map((section) => (
-        <div key={section.group ?? "_"}>
-          {section.group && (
-            <p className="px-3 pb-1 text-[0.7rem] font-semibold uppercase tracking-wider text-muted-foreground">{section.group}</p>
-          )}
-          <ul className="flex flex-col gap-0.5">
-            {section.items.map((item) => {
-              const Icon = icons[item.icon];
-              const isCurrent = item === current;
-              const className = cn(
-                "relative flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground/75 transition-colors hover:bg-secondary hover:text-foreground",
-                isCurrent &&
-                  "bg-secondary text-brand-navy before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-brand-gold",
-              );
-              const content = (
-                <>
-                  <Icon aria-hidden="true" className={cn("size-4 shrink-0", isCurrent ? "text-primary" : "text-muted-foreground")} />
-                  <span className="flex-1">{item.label}</span>
-                  {!item.available && (
-                    <Badge variant="outline" className="text-[0.65rem] font-normal">
-                      Coming soon
-                    </Badge>
-                  )}
-                </>
-              );
+    <div className="flex flex-col gap-1">
+      {grouped(items).map((section, index) => {
+        const expanded = section.group === null || isOpen(section.group);
+        const listId = `${baseId}-group-${index}`;
+        return (
+          <div key={section.group ?? `_${index}`}>
+            {section.group && (
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-controls={listId}
+                onClick={() => toggle(section.group as string)}
+                className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="flex-1">{section.group}</span>
+                <ChevronDownIcon aria-hidden="true" className={cn("size-4 shrink-0 transition-transform", expanded && "rotate-180")} />
+              </button>
+            )}
+            <ul id={listId} hidden={!expanded} className={cn("flex flex-col gap-0.5", section.group && "pb-2")}>
+              {section.items.map((item) => {
+                const Icon = icons[item.icon];
+                const isCurrent = item === current;
+                const className = cn(
+                  "relative flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground/75 transition-colors hover:bg-secondary hover:text-foreground",
+                  isCurrent &&
+                    "bg-secondary text-brand-navy before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-brand-gold",
+                );
+                const content = (
+                  <>
+                    <Icon aria-hidden="true" className={cn("size-4 shrink-0", isCurrent ? "text-primary" : "text-muted-foreground")} />
+                    <span className="flex-1">{item.label}</span>
+                    {!item.available && (
+                      <Badge variant="outline" className="text-[0.65rem] font-normal">
+                        Coming soon
+                      </Badge>
+                    )}
+                  </>
+                );
 
-              return (
-                <li key={item.href}>
-                  {onNavigate ? (
-                    <SheetClose
-                      render={<Link href={item.href} aria-current={isCurrent ? "page" : undefined} className={className} />}
-                    >
-                      {content}
-                    </SheetClose>
-                  ) : (
-                    <Link href={item.href} aria-current={isCurrent ? "page" : undefined} className={className}>
-                      {content}
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+                return (
+                  <li key={item.href}>
+                    {onNavigate ? (
+                      <SheetClose
+                        render={<Link href={item.href} aria-current={isCurrent ? "page" : undefined} className={className} />}
+                      >
+                        {content}
+                      </SheetClose>
+                    ) : (
+                      <Link href={item.href} aria-current={isCurrent ? "page" : undefined} className={className}>
+                        {content}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
     </div>
   );
 }

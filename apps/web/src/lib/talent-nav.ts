@@ -13,7 +13,7 @@ export { isCurrent };
 /** The shared workspace item shape (U2); the name stays for existing imports. */
 export type TalentNavItem = NavItem;
 
-/** U6a (D-220): grouped, with each mentorship page in the sidebar. */
+/** U6a (D-220): grouped, with each mentorship page in the sidebar. Learning Centre and Account Settings stand alone. */
 export const talentNav: readonly TalentNavItem[] = [
   { href: "/app/talent", label: "Overview", icon: "overview", available: true, exact: true },
   { href: "/app/talent/profile", label: "My Talent Profile", icon: "profile", available: true, group: "Profile and jobs" },
@@ -21,11 +21,11 @@ export const talentNav: readonly TalentNavItem[] = [
   { href: "/app/talent/jobs", label: "Jobs & Internships", icon: "jobs", available: true, group: "Profile and jobs" },
   { href: "/app/talent/marketplace", label: "Skills Marketplace", icon: "marketplace", available: false, group: "Profile and jobs" },
   ...menteeNav("/app/talent/mentorship"),
-  { href: "/app/learning", label: "Learning Centre", icon: "learning", available: true, group: "Learning and account" },
-  { href: "/app/talent/settings", label: "Account Settings", icon: "settings", available: true, group: "Learning and account" },
+  { href: "/app/learning", label: "Learning Centre", icon: "learning", available: true },
+  { href: "/app/talent/settings", label: "Account Settings", icon: "settings", available: true },
 ] as const;
 
-export const walletNavItem: TalentNavItem = { href: "/app/talent/wallet", label: "Credits and payments", icon: "wallet", available: true, group: "Learning and account" };
+export const walletNavItem: TalentNavItem = { href: "/app/talent/wallet", label: "Credits and payments", icon: "wallet", available: true };
 
 export function talentNavFor(payments: boolean): readonly TalentNavItem[] {
   if (!payments) return talentNav;
