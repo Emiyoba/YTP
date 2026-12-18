@@ -6651,3 +6651,11 @@ M8.12 deliverable. It is a design document only (X30). **Nothing in it is approv
 - **For the owner:** Q1 to Q14 are my recommendations. The owner's view is asked for, not assumed.
 - **D-260 ends with M8.12.** Any build (B1 to B5), any migration and the next milestone need the owner's own approval
   again; migrations still follow the D-085 gates.
+
+### D-270 — M8.12 Q1 to Q14 approved by the product owner (2026-12-18)
+**Date:** 2026-12-18 · **Status:** Approved. The owner wrote "I approve Q1 to Q14 as recommended".
+- `M8_12_DESIGN.md` v1.0 now stands as the owner's commercial design for the Learning Centre, with Q1 to Q14 as
+  recommended (D-269).
+- **This approves the design, not any build.** B1 (core flag and hosting limit), B2 (sponsored places) and B3
+  (cohort-only courses) each still need their own plan and the owner's approval, with a real contract in view (Q14).
+  B4 and B5 stay parked. Any migration follows the D-085 gates.

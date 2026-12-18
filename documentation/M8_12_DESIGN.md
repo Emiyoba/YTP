@@ -1,6 +1,6 @@
 # M8.12 Design: Commercial Integration of the Learning Centre
 
-**Version:** v1.0 (2026-12-18) · **Status:** a design document only (X30). It is recorded under the owner's standing
+**Version:** v1.0 (2026-12-18) · **Status:** **Q1 to Q14 approved by the product owner (D-270).** A design document only (X30), first recorded under the owner's standing
 approval for the rest of M8 (D-260) as the M8.12 deliverable. **Nothing in it is approved to be built.** Each build
 in §6 needs its own plan and the product owner's own approval; D-260 ends with M8.12 and does not cover them.
 **Baseline:** `M8_PLAN.md` v1.0 (D-210: §2, §4.8, X12, X26, X27, X30), `REVENUE_MODEL_PLAN.md` v1.0 (D-209: Stream D,
