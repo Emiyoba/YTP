@@ -6528,3 +6528,19 @@ D-085 gates run in order.
 - **Evidence:** `m810-ytp-inspect.txt`, `m810-ytp-backup.txt`, `m810-ytp-backup-list.txt`, `m810-ytp-migrate.txt`,
   `m810-ytp-after.txt`.
 - **Next:** M8.11 (security, regression and acceptance of M8), still under D-260, starting with its plan.
+
+### D-265 — M8.11 security, regression and acceptance plan approved with E1 to E10 under D-260 (2026-12-18)
+**Date:** 2026-12-18 · **Status:** Recorded as approved under the owner's standing approval for the rest of M8 (D-260).
+- **`M8_11_PLAN.md` v1.0 approved**, with E1 to E10 as recommended:
+  - a traceability table for `M8_PLAN` §7 (E1);
+  - `M8SecurityTest` gains an enrolled learner from another provider (E2) and a private-text scan for report details
+    and certificate appeal text (E3);
+  - `M8ConcurrencyTest` for enrolment, completion, quiz starts, certificates and a cohort's last place (E4);
+  - `M8ScenariosTest` for oversized files, expired links, script in text lessons and talent visibility (E5);
+  - no Report control on the public course page (E6);
+  - an `m8-11-sweep` browser spec for six screens not yet checked at 390 px (E7);
+  - full regression, G1 to G8 one at a time (E8);
+  - defects inside `M8_PLAN` are fixed, others listed (E9);
+  - one final M8 report, with the owner's acceptance left to the owner (E10).
+- No migration, so no `ytp` gate. No new permission, role or library.
+- **My own calls under D-260**, for the owner's report: E6 and the choice of the six screens in E7.
