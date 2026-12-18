@@ -6618,3 +6618,13 @@ the product owner's acceptance** (`M8_PLAN.md` §9 item 11).
   - The M2 `m2-stage4-skills-languages` phone test timed out once; it passed alone.
 - **Next:** M8.12, the commercial design document (a document only, X30), still under D-260. It does not delay M8's
   acceptance.
+
+### D-268 — M8 accepted by the product owner (2026-12-18)
+**Date:** 2026-12-18 · **Status:** Accepted. The owner wrote "I have accepted" in reply to the final M8 report (D-267).
+- `M8_PLAN.md` §9 item 11 is met. M8 (the Learning Centre, M8.1 to M8.11) is accepted. Migrations `800100` to
+  `800900` are on `ytp` (batches 41 to 49).
+- My own calls under D-260 listed in D-267 stand as built. The owner may still change any of them later.
+- Still open and not blocking: the legal and data-protection questions (`M8_PLAN.md` §11), and the two flakes outside
+  M8 listed in D-267.
+- **Next:** M8.12, the commercial design document (a document only, X30), still under D-260. D-260 ends with M8.12.
+  After that, approval is asked again.
