@@ -99,3 +99,22 @@ API classes are in `apps/api/tests/Feature/Learning`; browser specs in `apps/web
 - The full API suite, the web checks and G1 to G8 pass, with evidence.
 - It is committed without a trailer.
 - The final M8 report is written for the product owner's acceptance.
+
+## 7. Build notes
+
+- **E3** was built as its own class, **`M8PrivateTextTest`**, not inside `M8SecurityTest`. It needs real notifications
+  (array mailer, sync queue) to read the emails, while `M8SecurityTest` fakes them.
+- **E2** reshaped `M8SecurityTest`'s outsider loop into `assertReachesNothing()` and
+  `assertNothingOfTheOrganisationChanged()`, so the existing outsider and the new enrolled learner share one check.
+- **E4** runs as forked processes released together by a PostgreSQL advisory lock, outside the per-test
+  transaction, like the earlier concurrency tests.
+- **No product defect was found.** All three failures while writing the tests were mistakes in the tests:
+  - Marking the optional item after completion is refused (409), so only required items are completed.
+  - A new talent profile answers 201, not 200.
+  - The notifications address is `/api/v1/me/notifications?workspace=learning`.
+- **Two timing flakes outside M8, listed for the owner and not fixed (E9):**
+  - `Entitlements\AllowanceRequestTest`, "one open request and at most three in thirty days" (M5a). It failed once in
+    the full suite and passed 9 of 9 alone. `EntitlementRequest::latest()->value('id')` can tie on `created_at`; an
+    id tiebreak, as in D-218, would fix it.
+  - `m2-stage4-skills-languages`, "mobile: search and forms work without horizontal scrolling" (M2, G2). It timed
+    out once waiting for the "Add a language" box and passed 6 of 6 alone. M8 did not touch that screen.

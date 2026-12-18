@@ -31,6 +31,8 @@ use Tests\Feature\Identity\IdentityTestCase;
  */
 class M8SecurityTest extends IdentityTestCase
 {
+    use PublishesCourses;
+
     private const M8_URIS = '#^api/v1/(learning/|admin/learning/|employer/organisations/\{organisation\}/learning)#';
 
     private const SECRET = 'Internal note: documents did not match the register.';
@@ -141,39 +143,76 @@ class M8SecurityTest extends IdentityTestCase
         // A learner, an employer from elsewhere and a course reviewer: none may use any M8.2 to M8.4 route. The
         // reviewer sees the review queue, which holds nothing: this draft was never sent for review.
         foreach ([$this->user('youth'), $this->user('employer'), $this->user('learning_reviewer'), $this->user('mentor')] as $outsider) {
-            foreach ($this->m8Routes() as $route) {
-                $response = $this->hit($outsider, $route);
-                $name = $outsider->roles->pluck('slug')->implode(',').' '.$this->method($route).' '.$route->uri();
-                if ($route->uri() === 'api/v1/admin/learning/reviews' && $outsider->hasPermission('learning.review')) {
-                    $response->assertOk();
-                    $this->assertSame([], $response->json('data'), $name);
-                } elseif (in_array($route->uri(), self::OPEN_TO_ALL, true) && $this->method($route) === 'GET') {
-                    $response->assertOk();
-                    if ($route->uri() === self::OPEN_TO_ALL[0]) {
-                        $this->assertSame([], $response->json('data'), $name);
-                        $this->assertSame([], $response->json('providers'), $name);
-                    } elseif ($route->uri() === 'api/v1/learning/notice-preferences') {
-                        $this->assertCount(4, $response->json('data.groups'), $name); // M8.10: their own email choices
-                    } elseif (in_array($route->uri(), array_slice(self::OPEN_TO_ALL, 2), true)) {
-                        $this->assertEmpty($response->json('data'), $name); // M8.6: only the caller's own enrolments, and they have none
-                    }
-                } elseif (in_array($route->uri(), self::ANYONE_WRITES, true)) {
-                    $response->assertUnprocessable();
-                } else {
-                    $this->assertContains($response->status(), [403, 404], $name);
-                }
-                $this->assertStringNotContainsString(self::SECRET, $response->getContent(), $name);
-                $this->assertStringNotContainsString('Ndola Learning Hub', $response->getContent(), $name);
-            }
+            $this->assertReachesNothing($outsider);
         }
+        $this->assertSame(1, LearningCourse::count());
+        $this->assertNothingOfTheOrganisationChanged();
+    }
+
+    /**
+     * M8.11 (E2, D-265): a learner with an enrolment, a quiz attempt and a certificate of their own, in another
+     * provider's courses, reaches none of this organisation's records.
+     */
+    public function test_a_learner_enrolled_elsewhere_reaches_nothing_of_this_organisation(): void
+    {
+        $this->makeTrainer();
+        [, $record] = $this->publishCourse('Bookkeeping basics');
+        [, $quiz] = $this->publishCourse('Pricing for profit', quiz: true);
+        $learner = $this->user('youth');
+        $enrolment = $this->enrolIn($record, $learner);
+        foreach (collect($this->itemsOf($enrolment, $learner))->where('required', true) as $item) {
+            $this->actingAsFresh($learner)->postJson("/api/v1/learning/enrolments/{$enrolment}/items/{$item['id']}/complete")->assertOk();
+        }
+        $this->actingAsFresh($learner)->postJson("/api/v1/learning/enrolments/{$enrolment}/certificate", ['name' => 'Mutale Banda'])->assertCreated();
+        $second = $this->enrolIn($quiz, $learner);
+        $quizItem = collect($this->itemsOf($second, $learner))->firstWhere('kind', 'quiz')['id'];
+        $this->actingAsFresh($learner)->postJson("/api/v1/learning/enrolments/{$second}/items/{$quizItem}/attempts")->assertSuccessful();
+
+        $this->assertReachesNothing($learner, ownRecords: true);
+        $this->assertNothingOfTheOrganisationChanged();
+    }
+
+    /** Every M8 route, called by someone outside the organisation, with this organisation's ids. */
+    private function assertReachesNothing(User $outsider, bool $ownRecords = false): void
+    {
+        foreach ($this->m8Routes() as $route) {
+            $response = $this->hit($outsider, $route);
+            $name = $outsider->roles->pluck('slug')->implode(',').' '.$this->method($route).' '.$route->uri();
+            if ($route->uri() === 'api/v1/admin/learning/reviews' && $outsider->hasPermission('learning.review')) {
+                $response->assertOk();
+                $this->assertSame([], $response->json('data'), $name);
+            } elseif (in_array($route->uri(), self::OPEN_TO_ALL, true) && $this->method($route) === 'GET') {
+                $response->assertOk();
+                if ($route->uri() === self::OPEN_TO_ALL[0]) {
+                    $this->assertSame([], $response->json('data'), $name);
+                    $this->assertSame([], $response->json('providers'), $name);
+                } elseif ($route->uri() === 'api/v1/learning/notice-preferences') {
+                    $this->assertCount(4, $response->json('data.groups'), $name); // M8.10: their own email choices
+                } elseif ($ownRecords && in_array($route->uri(), ['api/v1/learning/enrolments', 'api/v1/learning/certificates'], true)) {
+                    $this->assertNotEmpty($response->json('data'), $name); // only their own, checked for this organisation's name below
+                } elseif (in_array($route->uri(), array_slice(self::OPEN_TO_ALL, 2), true)) {
+                    $this->assertEmpty($response->json('data'), $name); // M8.6: only the caller's own enrolments, and they have none
+                }
+            } elseif (in_array($route->uri(), self::ANYONE_WRITES, true)) {
+                $response->assertUnprocessable();
+            } else {
+                $this->assertContains($response->status(), [403, 404], $name);
+            }
+            $this->assertStringNotContainsString(self::SECRET, $response->getContent(), $name);
+            $this->assertStringNotContainsString('Ndola Learning Hub', $response->getContent(), $name);
+        }
+    }
+
+    private function assertNothingOfTheOrganisationChanged(): void
+    {
         $this->assertSame('refused', LearningProvider::findOrFail($this->ids['provider'])->status);
         $this->assertSame(0, DB::table('organisation_member_permissions')->count());
         // Nothing of the draft changed.
-        $this->assertSame(1, LearningCourse::count());
-        $this->assertSame('Ndola Learning Hub basics', LearningCourseVersion::value('title'));
-        $this->assertSame(3, LearningItem::count());
-        $this->assertSame([self::SECRET], LearningQuizQuestion::pluck('text')->all());
-        $this->assertSame(2, LearningQuizOption::count());
+        $this->assertSame(1, LearningCourse::where('provider_id', $this->ids['provider'])->count());
+        $this->assertSame('Ndola Learning Hub basics', LearningCourseVersion::where('course_id', $this->ids['course'])->value('title'));
+        $this->assertSame(3, LearningItem::whereHas('lesson', fn ($q) => $q->where('id', $this->ids['lesson']))->count());
+        $this->assertSame([self::SECRET], LearningQuizQuestion::where('id', $this->ids['question'])->pluck('text')->all());
+        $this->assertSame(2, LearningQuizOption::where('question_id', $this->ids['question'])->count());
         $this->assertSame(1, LearningVideoHost::where('name', 'YouTube')->where('active', true)->count());
     }
 
