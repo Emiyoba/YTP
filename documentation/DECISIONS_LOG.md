@@ -6544,3 +6544,77 @@ D-085 gates run in order.
   - one final M8 report, with the owner's acceptance left to the owner (E10).
 - No migration, so no `ytp` gate. No new permission, role or library.
 - **My own calls under D-260**, for the owner's report: E6 and the choice of the six screens in E7.
+
+### D-266 — M8.11 security, regression and acceptance built and tested (2026-12-18)
+**Date:** 2026-12-18 · **Status:** Built and tested under the owner's standing approval for the rest of M8 (D-260).
+- **Built as `M8_11_PLAN.md` v1.0 (D-265)**, commit `af0d4bc`. Tests only: no migration, route, permission, role or
+  library.
+  - `M8SecurityTest` gains a learner enrolled with another provider, who reaches nothing of the organisation (E2).
+  - `M8PrivateTextTest` (1): report details live only in `learning_reports.details` and certificate appeals only in
+    `learning_certificates.appeal_text`. Every text and JSON column is scanned, and no email or provider view
+    carries them (E3).
+  - `M8ConcurrencyTest` (5): enrolment, completion, quiz starts, certificate requests and a cohort's last place each
+    give exactly one result (E4).
+  - `M8ScenariosTest` (4): a file over 5 MB is refused; expired and tampered file links fail; script in a text
+    lesson stays plain text; learning never changes a talent profile's visibility or consent (E5).
+  - `m8-11-sweep` (3): six screens at 390 px with axe, 44 px targets and no sideways scrolling (E7).
+- **Build notes** (`M8_11_PLAN.md` §7): E3 is its own class because it needs real notifications. No product defect
+  was found.
+- **Tests:**
+  - New tests alone (`m811-t3`): 9 passed.
+  - Full API suite (`m811-c1`): 1,254 passed, 1 failed. The failure is the M5a `AllowanceRequestTest` timing flake,
+    which passed 9 of 9 alone (`m811-c2`).
+  - Identity and fingerprints are unchanged in every run; pint is clean.
+  - Web lint, typecheck, 465 unit tests and build pass. The only `dangerouslySetInnerHTML` is the JSON-LD on the
+    opportunity page; there is none in learning.
+  - Browser, one group at a time (E8): G8b 22, G8a 10, G1 22, G2 27 of 28, G3 19, G4 23, G5 31, G6 7, G7a 20 and
+    G7b 25. The G2 failure is the M2 `m2-stage4-skills-languages` phone test timing out once, and it passed 6 of 6
+    alone (`m811-g2-rerun`).
+- **Evidence:** `m811-t1-*` to `m811-t3-*`, `m811-c1-*`, `m811-c2-*`, `m811-web-lint.txt`, `m811-web-tsc.txt`,
+  `m811-web-unit.txt`, `m811-web-build.txt`, `m811-web-innerhtml.txt`, `m811-g1.txt` to `m811-g8b.txt`,
+  `m811-g2-rerun.txt`.
+
+### D-267 — M8.11 accepted under D-260; final M8 report for the owner's acceptance (2026-12-18)
+**Date:** 2026-12-18 · **Status:** M8.11 accepted under the owner's standing approval (D-260). **M8 itself waits for
+the product owner's acceptance** (`M8_PLAN.md` §9 item 11).
+- **M8.11 accepted:** it meets `M8_11_PLAN.md` §6 (D-266, `af0d4bc`). No migration, so there was no `ytp` gate.
+- **Final M8 report, against `M8_PLAN.md` §9:**
+  1. Learning Centre, catalogue, search, categories and filters: M8.5 (D-240), G8b.
+  2. Organisations and trainers author courses: M8.2, M8.3, G8a.
+  3. Submission, review, publishing and versions, with no self-approval: M8.4, `M8SecurityTest`.
+  4. Files and links are secure: M8.3, M8.6, `M8ScenariosTest`, `M8SecurityTest`.
+  5. Enrolment, learning and progress decided by the server: M8.6 (D-244, D-245), `M8ConcurrencyTest`.
+  6. Quizzes are secure and correctly marked: M8.7 (D-249, D-250), `M8ConcurrencyTest`.
+  7. Certificates, PDFs, verification, revocation and audit: M8.8 (D-254, D-255), `M8PrivateTextTest`.
+  8. Cohorts and sponsored learning with counts-only reporting: M8.9 (D-259, D-261).
+  9. Notices, administration and moderation: M8.10 (D-263, D-264).
+  10. Privacy, permission, security, accessibility and regression: M8.11 (D-266).
+  11. Documentation is complete; **the owner's acceptance is still to be recorded.**
+- **Migrations on `ytp`:** `800100` to `800900`, the last as batch 49 (D-264), each through the D-085 gates.
+- **My own calls under D-260**, for the owner to confirm or change:
+  - M8.9 was accepted and `800800` applied under D-260 (D-261); its plan, S1 to S16, the owner approved (D-258).
+  - M8.10: N2 (four email groups), N4 (which events are emailed), N8 (hidden items stay completable; quizzes are not
+    hidden on their own), N13 (exact work-queue counts, learner counts suppressed below 5) and the one plain sentence
+    on the copyright form (N14).
+  - M8.11: no Report control on the public course page (E6), and the six screens in the phone sweep (E7).
+- **Known limitations** (by design, from the stage plans):
+  - No short answers marked by a person, timed quizzes or question banks (M8.7).
+  - No reports from people without an account, and no learning safeguarding officer role (M8.10).
+  - Counts below 5 are never shown exactly on dashboards or sponsor reports (Z3).
+  - Video only as links from allow-listed hosts. The web Content-Security-Policy is still deferred (D-093).
+  - Reporting is from the learning view; the public course page has no Report control (E6).
+  - No paid courses, live classes or accreditation (`M8_PLAN.md` §2).
+- **Open legal and data-protection questions (`M8_PLAN.md` §11), not blocking:**
+  - the copyright complaint, counter-notice and removal process and wording;
+  - certificate and record wording, and the "not an accreditation" statement;
+  - the lawful basis for sharing learners' first names and progress with providers, and counts with sponsors;
+  - retention of learning records, quiz attempts, certificates, reports and moderation records;
+  - provider terms (content licences, withdrawal);
+  - third-party cookies in embedded video;
+  - the minors policy (D-035).
+- **For the owner, outside M8 (E9), not fixed:**
+  - The M5a `AllowanceRequestTest` timing flake: `latest()` ties on `created_at`. An id tiebreak, as in D-218, would
+    fix it.
+  - The M2 `m2-stage4-skills-languages` phone test timed out once; it passed alone.
+- **Next:** M8.12, the commercial design document (a document only, X30), still under D-260. It does not delay M8's
+  acceptance.
