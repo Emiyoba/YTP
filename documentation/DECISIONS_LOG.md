@@ -6659,3 +6659,14 @@ M8.12 deliverable. It is a design document only (X30). **Nothing in it is approv
 - **This approves the design, not any build.** B1 (core flag and hosting limit), B2 (sponsored places) and B3
   (cohort-only courses) each still need their own plan and the owner's approval, with a real contract in view (Q14).
   B4 and B5 stay parked. Any migration follows the D-085 gates.
+
+### D-271 — Quiz questions keep the author's order (2026-12-20)
+**Date:** 2026-12-20 · **Status:** Approved. Asked for in this session: the questions a trainer adds to a quiz showed
+to learners from last to first. Given the choice, the reply was "Option 1, keep the questions in my order".
+- This changes part of **K8** (D-248). Each attempt now shows the questions in the order the author set in the course
+  editor. The answer options are still shuffled for each attempt, and true or false is still never shuffled.
+- The order is still stored with each attempt (`question_order`). Attempts started before this change keep their
+  shuffled order until they are submitted.
+- `Quizzes.php` only, with no migration. `QuizTest` checks the author's order.
+- The 2026-12-18 workspace sidebar change (drop-down groups; Learning Centre and Account Settings as their own links,
+  4e6f6a0) was committed at the user's request ("commit as it stands") without an entry of its own. It is noted here.

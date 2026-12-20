@@ -76,13 +76,14 @@ class Quizzes
                 return $attempts->firstWhere('id', $state['open_attempt_id']);
             }
             abort_if($state['out_of_attempts'], 409, "You've used all your attempts at this quiz.");
-            $questions = Question::with('options')->where('item_id', $item->id)->get();
+            $questions = Question::with('options')->where('item_id', $item->id)->orderBy('position')->get();
             abort_if($questions->isEmpty(), 409, 'This quiz has no questions.');
 
             $attempt = Attempt::create([
                 'enrolment_id' => $enrolment->id, 'item_id' => $item->id, 'attempt_no' => ((int) $attempts->max('attempt_no')) + 1,
                 'status' => Attempt::STARTED, 'started_at' => now(),
-                'question_order' => $questions->shuffle()->map(fn (Question $q) => [
+                // D-271: questions in the author's order; options are still shuffled (K8), except true or false.
+                'question_order' => $questions->map(fn (Question $q) => [
                     'q' => $q->id,
                     'o' => ($q->kind === Question::TRUE_FALSE ? $q->options : $q->options->shuffle())->pluck('id')->values()->all(),
                 ])->values()->all(),
@@ -168,7 +169,7 @@ class Quizzes
     }
 
     /**
-     * What the learner sees of one attempt. While open: the questions in their shuffled order with the options chosen
+     * What the learner sees of one attempt. While open: the questions in the order stored at the start (the author's, D-271) with the options chosen
      * so far. Once submitted: the score and whether it passed, and (K9) right or wrong with the explanations only once
      * the quiz is passed or every attempt is used. Never which options are right.
      *

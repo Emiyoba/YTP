@@ -279,6 +279,9 @@ class QuizTest extends DocumentsTestCase
         $this->assertNoKeys($first);
         $this->start($e, $item)->assertOk()->assertJsonPath('data.id', $first->json('data.id'));
         $attempt = $first->json('data');
+        // D-271: the questions come in the author's order, numbered from 1.
+        $this->assertSame(['Which book records cash?', 'Which are costs?', 'Profit is sales minus costs.'], array_column($attempt['questions'], 'text'));
+        $this->assertSame([1, 2, 3], array_column($attempt['questions'], 'number'));
         $this->assertSame(['True', 'False'], array_column(collect($attempt['questions'])->firstWhere('kind', 'true_false')['options'], 'text'));
         $this->assertArrayNotHasKey('explanation', $attempt['questions'][0]);
         // Answers: only this question's options; one answer means one.
